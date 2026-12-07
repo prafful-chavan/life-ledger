@@ -33,3 +33,8 @@ test("nameFromBody reads the greeting", () => {
 test("SBI card password uses the card's last four digits with the full birth date", () => {
   assert.equal(S.passwordCandidates("sbi-card", { dob: "1990-02-03", cardLast4: "1234" })[0], "030219901234");
 });
+test("Federal and Bank of Maharashtra passwords use the name letters in their own case", () => {
+  const h = { dob: "1990-02-03", name: "Test Person" };
+  assert.equal(S.passwordCandidates("federal-bank", h)[0], "TEST0302");
+  assert.equal(S.passwordCandidates("bom-bank", h)[0], "test0302");
+});

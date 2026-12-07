@@ -32,7 +32,7 @@ function dobParts(dob) {
 /**
  * Passwords to try for a source, best guess first. hints: { dob, name, cardLast4, mobile (optional, older SBI format) }.
  * Banks differ: IDFC = DDMMYYYY (bank) or DDMM (card); ICICI card = first 4 letters (lowercase) + DDMM;
- * AU = first 4 letters (UPPER) + DDMM; SBI card = DDMMYYYY + last 4 digits of the card (since late 2026; before that mobile last 5 + DDMMYY). Others are unencrypted.
+ * AU = first 4 letters (UPPER) + DDMM; SBI card = DDMMYYYY + last 4 digits of the card (since late 2026; before that mobile last 5 + DDMMYY). Federal (via INDmoney) = first 4 letters UPPER + DDMM; Bank of Maharashtra = first 4 letters lowercase + DDMM.
  */
 function passwordCandidates(source, hints) {
   const p = dobParts(hints && hints.dob);
@@ -47,6 +47,8 @@ function passwordCandidates(source, hints) {
   else if (source === "yes-card") { add(p.d + p.m + p.y); }
   else if (source === "au-card") { if (name4) { add(name4.toUpperCase() + p.d + p.m); add(name4.toLowerCase() + p.d + p.m); } add(p.d + p.m); }
   else if (source === "sbi-card" || source === "sbi-bank") { const c4 = String((hints && hints.cardLast4) || "").replace(/\D/g, "").slice(-4); if (c4.length === 4) add(p.d + p.m + p.y + c4); if (mob4) add(p.d + p.m + p.y + mob4); if (mob5) add(mob5 + p.d + p.m + p.yy); add(p.d + p.m + p.y); }
+  else if (source === "federal-bank") { if (name4) { add(name4.toUpperCase() + p.d + p.m); add(name4.toLowerCase() + p.d + p.m); } add(p.d + p.m + p.y); }
+  else if (source === "bom-bank") { if (name4) { add(name4.toLowerCase() + p.d + p.m); add(name4.toUpperCase() + p.d + p.m); } add(p.d + p.m + p.y); }
   else { add(""); add(p.d + p.m + p.y); }
   return out;
 }

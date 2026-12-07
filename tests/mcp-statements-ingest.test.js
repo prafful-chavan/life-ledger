@@ -74,3 +74,10 @@ test("appendBank refuses a partial overlap that disagrees", () => {
   const r = I.appendBank(acct(), stmt([{ date: "2026-11-01", amount: 100, balance: 600 }, { date: "2026-11-02", amount: -49, balance: 551 }]));
   assert.equal(r.status, "differs");
 });
+test("appendBank takes only the new tail of a statement that repeats the whole history", () => {
+  const r = I.appendBank(acct(), stmt([{ date: "2026-11-01", amount: 100, balance: 600 }, { date: "2026-11-02", amount: -50, balance: 550 }, { date: "2026-12-05", amount: 25, balance: 575 }]));
+  assert.equal(r.status, "new");
+  assert.equal(r.added, 1);
+  assert.equal(r.account.lines.length, 3);
+  assert.equal(r.account.closing, 575);
+});

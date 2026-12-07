@@ -51,7 +51,11 @@ function appendBank(account, parsed) {
   const key = (d, a, b) => `${d}|${a}|${b}`, have = new Set(account.lines.map((l) => key(l.d, l.a, l.b)));
   const fresh = lines.filter((l) => !have.has(key(l.date, l.amount, l.balance)));
   if (!fresh.length) return { status: "same", added: 0, account, problems };
-  if (fresh.length !== lines.length) {
+  const last = account.lines.length ? account.lines[account.lines.length - 1].b : null;
+  // Some banks (Federal) always send the whole history: loaded lines first, then the new ones. Take the new tail if it carries on.
+  const tail = lines.slice(lines.length - fresh.length);
+  const carriesOn = tail.every((l, i) => l === fresh[i]) && fresh.every((l, i) => { const prev = i ? fresh[i - 1].balance : last; return prev == null || Math.abs(prev + l.amount - l.balance) <= 0.011; });
+  if (fresh.length !== lines.length && !carriesOn) {
     // One statement can split or net transactions differently from another (a 0.01 credit and a 220 debit shown as one 219.99 debit).
     // Equal if on every day both show, they end on the same balance, and the last day agrees.
     const endBal = (rows, d, b) => { const m = new Map(); for (const l of rows) m.set(d(l), b(l)); return m; };
@@ -60,8 +64,7 @@ function appendBank(account, parsed) {
     const lastMine = [...mine.keys()].sort().pop();
     if (common.length && common.every((d) => mine.get(d) === theirs.get(d)) && theirs.has(lastMine)) return { status: "same", added: 0, account, problems: ["same balances on the same days; lines are split differently"] };
   }
-  if (fresh.length !== lines.length) return { status: "differs", added: 0, account, problems: ["the statement partly overlaps what is loaded; nothing was changed"] };
-  const last = account.lines.length ? account.lines[account.lines.length - 1].b : null;
+  if (fresh.length !== lines.length && !carriesOn) return { status: "differs", added: 0, account, problems: ["the statement partly overlaps what is loaded; nothing was changed"] };
   let prev = last;
   for (const l of fresh) { if (prev != null && Math.abs(prev + l.amount - l.balance) > 0.011) { problems.push(`${l.date}: the statement does not continue from the loaded balance ${prev}`); break; } prev = l.balance; }
   if (problems.length) return { status: "gap", added: 0, account, problems };
