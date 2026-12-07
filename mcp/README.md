@@ -40,3 +40,10 @@ claude mcp add life-ledger -- node /Users/praffulchavan/Documents/Life-Ledger/mc
 ## Limits
 - Prices are as fresh as the last time the app was open on any device (the vault carries the last fetched prices). `data_freshness` reports the age.
 - Rules of thumb only; not licensed investment or tax advice.
+
+## Monthly statements from Gmail
+1. In a Claude session with the Gmail connector: search for new statement mails (senders in `statement-mail.js`), download each PDF, write a manifest `[{source, file, messageId, name}]` (`name` = greeting name from the mail body).
+2. `node mcp/statements-open.js MANIFEST.json TEXTDIR [--mobile DIGITS]` — opens the PDFs (passwords built in memory from the vault birth date).
+3. `node mcp/statements-run.js TEXTDIR` — dry run; each statement must prove itself (balance arithmetic) and fit what is loaded. `--write` saves. A statement already loaded reports SAME and changes nothing.
+Sources done: idfc-card, icici-card, au-card, yes-card, sbi-card, idfc-bank, icici-bank. Not yet: federal-bank, bom-bank, sbi-bank. SBI card password = DDMMYYYY + last 4 card digits (read from the vault bills; nothing to supply).
+Manual banks (Federal, Bank of Maharashtra, SBI savings): download from the bank app, then open with sources `federal-bank` / `bom-bank` and run `statements-run.js`. `node mcp/statements-status.js` shows last loaded day per account. A scheduled reminder (`manual-bank-statements-reminder`, 2nd of each month) tells you which to fetch.
