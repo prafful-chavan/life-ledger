@@ -921,6 +921,35 @@ const SCANNER = `(${function scan() {
     check("bank accounts: a button first; a missing Drive file is said plainly", bka.idle && bka.missing, JSON.stringify(bka));
     check("bank accounts: after opening, each account says it adds up, markup is plain text, and typing and the direction filter narrow the lines", bka.shown && !bka.xss && !bka.img && bka.search && bka.dir, JSON.stringify(bka));
     check("bank accounts: stay in the page only, never saved into the app's data", bka.untouched, JSON.stringify(bka));
+    // The real round trip: files sealed by the Mac loaders must open in the app with the vault's own key (nothing faked but Drive)
+    const salt = await cdp.eval(`(()=>{ for (let i=0;i<localStorage.length;i++){ try { const v=JSON.parse(localStorage.getItem(localStorage.key(i))); if (v && typeof v.salt==='string' && v.salt.length>10) return v.salt; } catch (e) {} } return null; })()`);
+    const made = { made: "2030-01-08T00:00:00Z", accounts: [{ id: "a1", bank: "Bank A", label: "Bank A Savings", opening: 1000, closing: 900, lines: [{ d: "2030-01-05", t: "SEALED BANK LINE", a: -100, b: 900 }] }] };
+    const sealedBank = salt && await require("../../mcp/bank-load.js").seal(made, PW, salt);
+    const sealedCard = salt && await require("../../mcp/card-lines-load.js").seal([{ card: "Alpha", stmt: "2030-02-10", date: "2030-01-15", text: "SEALED CARD LINE", kind: "Purchase", category: "Food", amount: 100 }], PW, salt);
+    const rt = JSON.parse(await cdp.eval(`(async()=>{ const w=(ms)=>new Promise(r=>setTimeout(r,ms)); const D=window.LifeLedgerDrive, keep=[D.isConnected,D.downloadRemoteFileByName]; const files={'bank-lines.enc.json':${JSON.stringify(sealedBank || null)},'card-lines.enc.json':${JSON.stringify(sealedCard || null)}};
+      D.isConnected=()=>true; D.downloadRemoteFileByName=async(n)=>({buffer:new TextEncoder().encode(JSON.stringify(files[n])).buffer}); const out={};
+      const open=async(view,box,act)=>{ LifeLedgerNav.goToView(view); await w(300); const b=document.getElementById(box); const btn=b.querySelector('[data-act="'+act+'"]'); if(btn){ out[act]=btn.textContent; btn.click(); await w(1500); } return b.textContent; };
+      bankUi.status='idle'; cardLinesUi.status='idle'; bankUi.ui={q:'',account:'',category:'',direction:''}; cardLinesUi.ui={q:'',card:'',category:''}; LifeLedgerApp.renderAll(); await w(200);
+      const bt=await open('bank','bankBody','bk-open'); out.bank=/SEALED BANK LINE/.test(bt);  out.card=/SEALED CARD LINE/.test(await open('cards','cardsBody','cl-open'));
+      [D.isConnected,D.downloadRemoteFileByName]=keep; return JSON.stringify(out); })()`));
+    check("bank and card files sealed by the Mac loaders open in the app with the vault's own key", rt.bank && rt.card, JSON.stringify(rt));
+    check("bank accounts: the button reads 'Show my statements'", rt["bk-open"] === "Show my statements", rt["bk-open"]);
+    await view("bank"); await sleep(200);
+    for (const w of [360, 390, 768, 1280]) {
+      await viewport(w, 900); await sleep(300);
+      const fit = await cdp.eval(`(()=>{ const long='AVeryLongUnbrokenNarrationThatKeepsGoingAndGoingForeverEverAndEver'; bankUi.accounts=LifeLedgerBank.cleanAccounts([{id:'a1',bank:'B',label:long,opening:0,closing:99999999.99,lines:[{d:'2030-01-05',t:long+long,a:99999999.99,b:99999999.99}]}]); bankUi.lines=LifeLedgerBank.allLines(bankUi.accounts); bankUi.status='ready'; bankUi.ui={q:'',account:'',category:'',direction:''}; document.getElementById('bankBody').innerHTML=LifeLedgerBankViews.panel(bankUi);
+        const p=document.getElementById('bankBody'); const bad=[]; if (p.scrollWidth-p.clientWidth>1) bad.push('panel '+(p.scrollWidth-p.clientWidth)); p.querySelectorAll('b,select,input,li,h4').forEach(e=>{ const r=e.getBoundingClientRect(); if (r.width>0&&(r.right>innerWidth+1||r.left<-1)) bad.push(e.tagName+' off screen'); }); return JSON.stringify({page:document.documentElement.scrollWidth-document.documentElement.clientWidth, bad:bad.slice(0,4)}); })()`);
+      const fj = JSON.parse(fit); check(`bank accounts at ${w}px: fits, nothing off screen, no sideways scroll`, fj.bad.length === 0 && fj.page <= 1, fit);
+    }
+    await view("cards"); await sleep(200);
+    for (const w of [360, 390, 1280]) {
+      await viewport(w, 900); await sleep(300);
+      const fit = await cdp.eval(`(()=>{ const long='AVeryLongUnbrokenNarrationThatKeepsGoingAndGoingForeverEverAndEver'; cardLinesUi.lines=LifeLedgerCardLines.cleanLines([{card:long,stmt:'2030-02-10',date:'2030-01-15',text:long+long,kind:'Purchase',category:long,amount:99999999.99}]); cardLinesUi.status='ready'; cardLinesUi.ui={q:'',card:'',category:''}; document.getElementById('cardLinesBox').innerHTML=LifeLedgerCardLinesViews.panel(cardLinesUi);
+        const p=document.getElementById('cardLinesBox'); const bad=[]; if (p.scrollWidth-p.clientWidth>1) bad.push('panel '+(p.scrollWidth-p.clientWidth)); p.querySelectorAll('b,select,input,li,h4').forEach(e=>{ const r=e.getBoundingClientRect(); if (r.width>0&&(r.right>innerWidth+1||r.left<-1)) bad.push(e.tagName+' off screen'); }); return JSON.stringify({page:document.documentElement.scrollWidth-document.documentElement.clientWidth, bad:bad.slice(0,4)}); })()`);
+      const fj = JSON.parse(fit); check(`card line items at ${w}px: fits, nothing off screen, no sideways scroll`, fj.bad.length === 0 && fj.page <= 1, fit);
+    }
+    await cdp.eval(`(()=>{ bankUi.status='idle'; bankUi.accounts=[]; bankUi.lines=[]; cardLinesUi.status='idle'; cardLinesUi.lines=[]; LifeLedgerApp.renderAll(); return 0; })()`);
+    await viewport(1280, 900); await sleep(300);
     await view("cards"); await sleep(200);
     for (const w of [360, 390, 768, 1024, 1280, 1600]) {
       await viewport(w, 900); await sleep(300);

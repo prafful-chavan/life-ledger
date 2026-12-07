@@ -81,3 +81,16 @@ test("appendBank takes only the new tail of a statement that repeats the whole h
   assert.equal(r.account.lines.length, 3);
   assert.equal(r.account.closing, 575);
 });
+test("mergeCard allows SBI's rupee rounding between months but not a real gap", () => {
+  const have = { statements: [{ card: "SBI Cashback Card", date: "2026-11-03", closing: 12740 }], lines: [] };
+  const rec = (opening) => ({ statement: { card: "SBI Cashback Card", date: "2026-12-03", opening, closing: 1 }, lines: [] });
+  assert.equal(I.mergeCard(have, rec(12739.9)).status, "new");
+  assert.equal(I.mergeCard(have, rec(12741)).status, "new");
+  assert.equal(I.mergeCard(have, rec(12741.5)).status, "gap");
+  assert.equal(I.mergeCard(have, rec(12000)).status, "gap");
+});
+test("cardRecord records fees that the statement shows only in its summary", () => {
+  const r = I.cardRecord({ statement: { card: "SBI Cashback Card", stmt: "2026-12-03", opening: 0, closing: 217, feesOutsideLines: 117, points: null }, lines: [{ date: "2026-12-01", text: "SHOP", amount: 100 }] });
+  assert.equal(r.statement.fees, 117);
+  assert.equal(r.statement.purchases, 100);
+});

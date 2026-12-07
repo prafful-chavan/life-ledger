@@ -28,12 +28,12 @@
   function panel(s) {
     if (s.status === "ready") {
       const ui = s.ui || {};
-      return `<div class="up-card"><h4>Card line items</h4><p class="dv-note">${s.lines.length.toLocaleString("en-IN")} lines from ${date(s.lines.reduce((a, l) => (l.date < a ? l.date : a), s.lines[0].date))} to ${date(s.lines.reduce((a, l) => (l.date > a ? l.date : a), s.lines[0].date))}, read from your encrypted file in Drive. They stay in this page only and are not saved into the app.</p>`
+      return `<div class="dc-panel cc-panel"><div class="up-card"><h4>Card line items</h4><p class="dv-note">${s.lines.length.toLocaleString("en-IN")} lines from ${date(s.lines.reduce((a, l) => (l.date < a ? l.date : a), s.lines[0].date))} to ${date(s.lines.reduce((a, l) => (l.date > a ? l.date : a), s.lines[0].date))}, read from your encrypted file in Drive. They stay in this page only and are not saved into the app.</p>`
         + `<div class="cl-filters"><input id="clQ" type="search" placeholder="Search a shop or words" value="${h(ui.q || "")}" autocomplete="off"><label>Card <select id="clCard">${opts(uniq(s.lines, "card"), ui.card)}</select></label><label>Category <select id="clCat">${opts(uniq(s.lines, "category"), ui.category)}</select></label></div>`
-        + `<div id="clResults">${results(s)}</div></div>`;
+        + `<div id="clResults" class="dc-panel cc-panel">${results(s)}</div></div></div>`;
     }
     const msg = s.status === "loading" ? "Opening the file from Drive…" : s.status === "error" ? `<span class="up-warn">${h(s.error || "Could not open the line items.")}</span>` : "Every line of every card statement can be searched and added up here. The file is encrypted and kept in your Google Drive.";
-    return `<div class="up-card"><h4>Card line items</h4><p class="dv-note">${msg}</p>${s.status === "loading" ? "" : `<button type="button" class="ghost-button up-btn" data-act="cl-open">${s.status === "error" ? "Try again" : "Open line items"}</button>`}</div>`;
+    return `<div class="dc-panel cc-panel"><div class="up-card"><h4>Card line items</h4><p class="dv-note">${msg}</p>${s.status === "loading" ? "" : `<button type="button" class="ghost-button up-btn" data-act="cl-open">${s.status === "error" ? "Try again" : "Open line items"}</button>`}</div></div>`;
   }
   return { panel, results };
 });

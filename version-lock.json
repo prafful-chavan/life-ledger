@@ -36,8 +36,8 @@
     "sha256": "87c9494c30b1880b6da3bdd7800b4d106707992f282c444d4add24021671e0a1"
   },
   "bank-views.js": {
-    "version": "1.0.0",
-    "sha256": "eb65ccff799d79e07200060097d429507a5bde40bdb81ba06483b2250bdb94db"
+    "version": "1.0.2",
+    "sha256": "a596c923f7bdda48e056d20c431bf1c7f8b45c591c3df1a0d334fbe6009ab3c6"
   },
   "breakdown-core.js": {
     "version": "1.0.0",
@@ -56,8 +56,8 @@
     "sha256": "e6e6de17560d977f0ae28105b0882ae2e1bc6cc00521fa8e93d04beba00a1cad"
   },
   "card-lines-views.js": {
-    "version": "1.0.0",
-    "sha256": "214135638e576dd46d0ea530f1ba4d68893d80cb11c689cef494add07a48a645"
+    "version": "1.0.1",
+    "sha256": "395867654963dd6b9312588a04c42751221da9a04df6080aed0bac7656088462"
   },
   "cards-core.js": {
     "version": "1.0.2",
@@ -144,8 +144,8 @@
     "sha256": "03353d379a45e375571fdb0a354abaa202d1ade875e2b65a6a8add223ea57434"
   },
   "layout.css": {
-    "version": "1.8.57",
-    "sha256": "51e3d2fbc79fb2839931fdef33be2d8fcbfd20feab8ea4300d37efec4194de8b"
+    "version": "1.8.58",
+    "sha256": "8ee890f6ddc1105c5e729d8161829a53071dfac9375a77ebda3936b70ac3582c"
   },
   "liability-calc.js": {
     "version": "1.0.0",

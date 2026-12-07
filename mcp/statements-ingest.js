@@ -22,7 +22,7 @@ function cardRecord(parsed) {
   const s = parsed.statement, sum = (k, sign) => r2(parsed.lines.filter((l) => kindOf(l) === k).reduce((t, l) => t + l.amount, 0) * (sign || 1));
   const lines = parsed.lines.map((l) => { const kind = kindOf(l); return { card: s.card, stmt: s.stmt, date: l.date, text: l.text, kind, category: kind === "Purchase" ? "Other" : kind, amount: l.amount }; });
   const payments = sum("Payment"), refunds = r2(parsed.lines.filter((l) => l.amount < 0 && kindOf(l) !== "Payment").reduce((t, l) => t + l.amount, 0));
-  const fees = sum("Fee"), gst = sum("GST on fees"), interest = sum("Interest"), emi = sum("EMI principal");
+  const fees = r2(sum("Fee") + (s.feesOutsideLines || 0)), gst = sum("GST on fees"), interest = sum("Interest"), emi = sum("EMI principal");
   const purchases = r2(parsed.lines.filter((l) => kindOf(l) === "Purchase").reduce((t, l) => t + l.amount, 0));
   const statement = { card: s.card, date: s.stmt, opening: s.opening, payments, movement: r2(s.closing - s.opening - payments), closing: s.closing, txDiff: 0, purchases, refunds, emi, fees, gst, interest, fuel: 0, cashback: s.cashback || 0, points: s.points };
   return { statement, lines };
@@ -39,7 +39,8 @@ function mergeCard(have, rec) {
     return { status: same ? "same" : "differs", problems: same ? [] : [`${id} is already loaded and does not agree with the new statement`] };
   }
   const prev = (have.statements || []).filter((s) => s.card === rec.statement.card && s.date < rec.statement.date).sort((a, b) => a.date.localeCompare(b.date)).pop();
-  if (prev && Math.abs(prev.closing - rec.statement.opening) > 0.011) problems.push(`opens at ${rec.statement.opening} but the ${prev.date} statement closed at ${prev.closing} (a statement is missing between them)`);
+  // Within a rupee: SBI prints the total rounded and opens the next month at the exact figure (the app's own checks allow the same).
+  if (prev && Math.abs(prev.closing - rec.statement.opening) > 1) problems.push(`opens at ${rec.statement.opening} but the ${prev.date} statement closed at ${prev.closing} (a statement is missing between them)`);
   return { status: problems.length ? "gap" : "new", problems };
 }
 

@@ -149,7 +149,7 @@ function sbiCard(text) {
   const dsum = r2(lines.filter((l) => l.amount > 0).reduce((a, l) => a + l.amount, 0)), csum = r2(-lines.filter((l) => l.amount < 0).reduce((a, l) => a + l.amount, 0));
   if (dsum !== r2(debits)) problems.push(`debit lines add to ${dsum} but the summary says ${debits}`);
   if (csum !== r2(credits)) problems.push(`credit lines add to ${csum} but the summary says ${credits}`);
-  return { statement: { card: "SBI Cashback Card", stmt, from: per ? iso(per[1], per[2], per[3]) : "", to: per ? iso(per[4], per[5], per[6]) : stmt, dueDate: due ? iso(due[1], due[2], due[3]) : "", opening, purchases: debits, emi: 0, credits, closing, minDue: minM ? num(minM[1]) : null, points: null, cashback: cb ? num(cb[1]) : 0 }, lines, ok: problems.length === 0, problems };
+  return { statement: { card: "SBI Cashback Card", stmt, from: per ? iso(per[1], per[2], per[3]) : "", to: per ? iso(per[4], per[5], per[6]) : stmt, dueDate: due ? iso(due[1], due[2], due[3]) : "", opening, purchases: debits, emi: 0, credits, closing, feesOutsideLines: fees, minDue: minM ? num(minM[1]) : null, points: null, cashback: cb ? num(cb[1]) : 0 }, lines, ok: problems.length === 0, problems };
 }
 
 module.exports = { idfcCard, iciCard, auCard, yesCard, sbiCard };

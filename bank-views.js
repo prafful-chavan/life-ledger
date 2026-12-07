@@ -17,7 +17,7 @@
   function accountCards(accounts) {
     return `<div class="up-card"><h4>Accounts</h4><ul class="up-list">${accounts.map((a) => {
       const ck = B.check(a);
-      return `<li class="dc-row"><div class="dc-main"><b>${h(a.label)}</b><small>${ck.lines.toLocaleString("en-IN")} lines, ${ck.first ? date(ck.first) : "—"} to ${ck.last ? date(ck.last) : "—"} · ${ck.ok ? "every line adds up to the balance" : `<span class="up-warn">${ck.breaks.length} lines do not add up</span>`}</small></div><b>${a.closing == null ? "" : rs(a.closing)}</b></li>`;
+      return `<li class="dc-row"><div class="dc-main"><b>${h(a.label)}</b><small>${ck.lines.toLocaleString("en-IN")} ${ck.lines === 1 ? "line" : "lines"}, ${ck.first ? date(ck.first) : "—"} to ${ck.last ? date(ck.last) : "—"} · ${ck.ok ? "every line adds up to the balance" : `<span class="up-warn">${ck.breaks.length} lines do not add up</span>`}</small></div><b>${a.closing == null ? "" : rs(a.closing)}</b></li>`;
     }).join("")}</ul><p class="dv-note">The balance shown is the account's last statement balance, not today's.</p></div>`;
   }
 
@@ -35,13 +35,13 @@
   function panel(s) {
     if (s.status === "ready") {
       const ui = s.ui || {}, cats = [...new Set(s.lines.map((l) => l.c))].sort();
-      return accountCards(s.accounts)
+      return `<div class="dc-panel cc-panel">` + accountCards(s.accounts)
         + `<div class="up-card"><h4>Search every line</h4><p class="dv-note">Read from your encrypted file in Drive. The lines stay in this page only and are not saved into the app. Categories come from keywords in the bank's own text; anything unclear stays "Other".</p>`
         + `<div class="cl-filters"><input id="bkQ" type="search" placeholder="Search a name or words" value="${h(ui.q || "")}" autocomplete="off"><label>Account <select id="bkAcct">${opts(s.accounts.map((a) => [a.id, a.label]), ui.account)}</select></label><label>Category <select id="bkCat">${opts(cats, ui.category)}</select></label><label>Direction <select id="bkDir">${opts([["in", "Money in"], ["out", "Money out"]], ui.direction)}</select></label></div>`
-        + `<div id="bkResults">${results(s)}</div></div>`;
+        + `<div id="bkResults" class="dc-panel cc-panel">${results(s)}</div></div></div>`;
     }
     const msg = s.status === "loading" ? "Opening the file from Drive…" : s.status === "error" ? `<span class="up-warn">${h(s.error || "Could not open the bank accounts.")}</span>` : "Every line of your bank statements, checked so that each balance adds up. The file is encrypted and kept in your Google Drive.";
-    return `<div class="up-card"><h4>Bank accounts</h4><p class="dv-note">${msg}</p>${s.status === "loading" ? "" : `<button type="button" class="ghost-button up-btn" data-act="bk-open">${s.status === "error" ? "Try again" : "Open bank accounts"}</button>`}</div>`;
+    return `<div class="dc-panel cc-panel"><div class="up-card"><h4>Bank accounts</h4><p class="dv-note">${msg}</p>${s.status === "loading" ? "" : `<button type="button" class="ghost-button up-btn" data-act="bk-open">${s.status === "error" ? "Try again" : "Show my statements"}</button>`}</div></div>`;
   }
   return { panel, results };
 });

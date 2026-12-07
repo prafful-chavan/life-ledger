@@ -1271,3 +1271,7 @@ details[open] > .bt-summary::before { transform: rotate(90deg); }
   .dc-folders { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 380px) { .dc-folders { grid-template-columns: 1fr; } }
+
+/* Card line and bank search filters: wrap, and never let a long name push a dropdown off a phone */
+.cl-filters { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.cl-filters > *, .cl-filters select, .cl-filters input { min-width: 0; max-width: 100%; }

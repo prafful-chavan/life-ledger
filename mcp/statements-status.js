@@ -11,6 +11,6 @@ const MANUAL = { federal: "Federal Bank (INDmoney/app)", bom: "Bank of Maharasht
     const last = a.lines.length ? a.lines[a.lines.length - 1].d : "";
     const days = last ? Math.round((Date.parse(today) - Date.parse(last)) / 864e5) : null;
     const key = Object.keys(MANUAL).find((k) => a.id.startsWith(k));
-    console.log(`${(a.label || a.id).padEnd(30)} last line ${last || "none"} (${days} days ago)${key ? "  <- download by hand: " + MANUAL[key] : ""}`);
+    console.log(`${(a.label || a.id).padEnd(30)} last line ${last || "none"} (${days} days ago)${key && (key === "sbi" || days == null || days > 45) ? "  <- download by hand: " + MANUAL[key] : ""}`);
   }
 })().catch((e) => { console.error(String(e.message || e)); process.exit(1); });
