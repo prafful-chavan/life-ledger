@@ -864,6 +864,76 @@ const SCANNER = `(${function scan() {
     }
     await cdp.eval(`(()=>{ LifeLedgerApp.getState().outgoings=window.__origOut||[]; LifeLedgerApp.renderAll(); return 0; })()`);
     await viewport(1280, 900); await sleep(300);
+    // Credit cards page: bills, checks, mark paid; card data never touches expenses or net worth
+    console.log("\nCredit cards");
+    await viewport(1280, 900); await sleep(300); await view("cards"); await sleep(300);
+    const cc = JSON.parse(await cdp.eval(`(async()=>{ const w=(ms)=>new Promise(r=>setTimeout(r,ms)); const out={}; const S=LifeLedgerApp.getState(); window.__origCards=[S.cardStatements,S.cardBills,S.cardGaps,S.cardPaid];
+      const before=JSON.stringify([S.expenses,S.liabilities,S.netWorthHistory]); const box=()=>document.getElementById('cardsBody');
+      S.cardStatements=[]; S.cardBills=[]; S.cardGaps=[]; S.cardPaid={}; LifeLedgerApp.renderAll(); out.empty=/No card statements are loaded/.test(box().textContent);
+      const iso=(n)=>{ const d=new Date(); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+      S.cardStatements=LifeLedgerCards.cleanStatements([{card:'Alpha',date:iso(-10),opening:0,movement:1000,payments:0,closing:1000,txDiff:0},{card:'<img src=x onerror=window.__cx=1>',date:iso(-5),opening:0,movement:10,payments:0,closing:50,txDiff:0}]);
+      S.cardBills=LifeLedgerCards.cleanBills([{card:'Alpha',last4:'1111',statementDate:iso(-10),due:iso(3),amount:1000},{card:'Beta',statementDate:iso(-40),due:iso(-2),amount:500}]);
+      LifeLedgerApp.renderAll(); await w(200);
+      out.text=box().textContent.replace(/\\s+/g,' '); out.xss=window.__cx||0; out.img=!!box().querySelector('img');
+      const btn=()=>box().querySelector('[data-act="card-paid"][data-id^="Alpha"]'); btn().click(); await w(300);
+      out.paid=/₹500 in 1 unpaid bill/.test(box().textContent) && /Settled \\(1\\)/.test(box().textContent) && btn().textContent==='Undo' && Object.values(S.cardPaid)[0].done===true;
+      btn().click(); await w(300); out.undone=/₹1,500 in 2 unpaid bills/.test(box().textContent) && Object.values(S.cardPaid)[0].done===false;
+      out.untouched=before===JSON.stringify([S.expenses,S.liabilities,S.netWorthHistory]);
+      return JSON.stringify(out); })()`));
+    check("cards: says so when nothing is loaded, then shows unpaid bills with the total, the past-due one and the one due soon", cc.empty && /₹1,500 in 2 unpaid bills · 1 past due/.test(cc.text) && /past due by 2 days/.test(cc.text) && /due in 3 days/.test(cc.text), JSON.stringify(cc));
+    check("cards: a statement that does not add up is flagged, and markup in a name is plain text", /do not add up to the closing balance \(off by ₹40\)/.test(cc.text) && /Due date not recorded/.test(cc.text) && !cc.xss && !cc.img, JSON.stringify(cc));
+    check("cards: Mark paid moves the bill to settled and Undo brings it back", cc.paid && cc.undone, JSON.stringify(cc));
+    check("cards: expenses, debts and net worth history are not touched", cc.untouched, JSON.stringify(cc));
+    // Card line items: opened from an encrypted Drive file on request, searchable, in memory only
+    const cl = JSON.parse(await cdp.eval(`(async()=>{ const w=(ms)=>new Promise(r=>setTimeout(r,ms)); const out={}; const S=LifeLedgerApp.getState(); const box=()=>document.getElementById('cardsBody');
+      const D=window.LifeLedgerDrive, A=window.LifeLedgerAuth, keep=[D.isConnected,D.downloadRemoteFileByName,A.openSideFile]; const before=JSON.stringify([S.cardStatements,S.expenses]);
+      D.isConnected=()=>true; D.downloadRemoteFileByName=async()=>null; LifeLedgerApp.renderAll(); await w(150);
+      out.idle=!!box().querySelector('[data-act="cl-open"]'); box().querySelector('[data-act="cl-open"]').click(); await w(300);
+      out.missing=/not in your Drive yet/.test(box().textContent);
+      D.downloadRemoteFileByName=async()=>({buffer:new TextEncoder().encode('{"salt":"s","iv":"i","ciphertext":"c"}').buffer});
+      A.openSideFile=async()=>({kind:'card-lines',lines:[{card:'Alpha',stmt:'2030-02-10',date:'2030-01-15',text:'ZOMATO ONLINE IND',kind:'Purchase',category:'Food',amount:100},{card:'Alpha',stmt:'2030-02-10',date:'2030-01-20',text:'<img src=x onerror=window.__cl=1>',kind:'Purchase',category:'Other',amount:50},{card:'Alpha',stmt:'2030-02-10',date:'2030-01-25',text:'PAYMENT RECEIVED',kind:'Payment',category:'Payment',amount:-150}]});
+      box().querySelector('[data-act="cl-open"]').click(); await w(300);
+      out.shown=/3 lines/.test(box().textContent) && /Spend by category/.test(box().textContent); out.xss=window.__cl||0; out.img=!!box().querySelector('#clResults img');
+      const q=document.getElementById('clQ'); q.value='zomato'; q.dispatchEvent(new Event('input',{bubbles:true})); await w(150);
+      out.search=/1 line ·/.test(document.getElementById('clResults').textContent) && !/PAYMENT RECEIVED/i.test(document.getElementById('clResults').textContent);
+      out.untouched=before===JSON.stringify([S.cardStatements,S.expenses]) && !JSON.stringify(S).includes('ZOMATO');
+      [D.isConnected,D.downloadRemoteFileByName,A.openSideFile]=keep; return JSON.stringify(out); })()`));
+    check("card lines: a button first; a missing Drive file is said plainly", cl.idle && cl.missing, JSON.stringify(cl));
+    check("card lines: after opening, lines are shown, markup is plain text, and typing narrows them", cl.shown && !cl.xss && !cl.img && cl.search, JSON.stringify(cl));
+    check("card lines: stay in the page only, never saved into the app's data", cl.untouched, JSON.stringify(cl));
+    // Bank accounts: its own page, opened on request from an encrypted Drive file, searchable, in memory only
+    await view("bank"); await sleep(300);
+    const bka = JSON.parse(await cdp.eval(`(async()=>{ const w=(ms)=>new Promise(r=>setTimeout(r,ms)); const out={}; const S=LifeLedgerApp.getState(); const box=()=>document.getElementById('bankBody');
+      const D=window.LifeLedgerDrive, A=window.LifeLedgerAuth, keep=[D.isConnected,D.downloadRemoteFileByName,A.openSideFile]; const before=JSON.stringify([S.expenses,S.liabilities,S.netWorthHistory]);
+      D.isConnected=()=>true; D.downloadRemoteFileByName=async()=>null; LifeLedgerApp.renderAll(); await w(150);
+      out.idle=!!box().querySelector('[data-act="bk-open"]'); box().querySelector('[data-act="bk-open"]').click(); await w(300);
+      out.missing=/not in your Drive yet/.test(box().textContent);
+      D.downloadRemoteFileByName=async()=>({buffer:new TextEncoder().encode('{"salt":"s","iv":"i","ciphertext":"c"}').buffer});
+      A.openSideFile=async()=>({kind:'bank-lines',accounts:[{id:'a1',bank:'Bank A',label:'Bank A Savings',opening:1000,closing:850,lines:[{d:'2030-01-05',t:'UPI/ZOMATO ONLINE',a:-100,b:900},{d:'2030-01-06',t:'<img src=x onerror=window.__bk=1>',a:-50,b:850}]},{id:'a2',bank:'Bank B',label:'Bank B Salary',opening:0,closing:5000,lines:[{d:'2030-01-07',t:'NEFT ACME SALARY',a:5000,b:5000}]}]});
+      box().querySelector('[data-act="bk-open"]').click(); await w(300);
+      out.shown=/3 lines/.test(box().textContent) && /every line adds up to the balance/.test(box().textContent) && /By category/.test(box().textContent); out.xss=window.__bk||0; out.img=!!box().querySelector('img');
+      const q=document.getElementById('bkQ'); q.value='zomato'; q.dispatchEvent(new Event('input',{bubbles:true})); await w(150);
+      out.search=/1 line ·/.test(document.getElementById('bkResults').textContent) && !/SALARY/.test(document.getElementById('bkResults').textContent);
+      q.value=''; q.dispatchEvent(new Event('input',{bubbles:true})); const dir=document.getElementById('bkDir'); dir.value='in'; dir.dispatchEvent(new Event('change',{bubbles:true})); await w(150);
+      out.dir=/1 line ·/.test(document.getElementById('bkResults').textContent) && /Salary/.test(document.getElementById('bkResults').textContent);
+      out.untouched=before===JSON.stringify([S.expenses,S.liabilities,S.netWorthHistory]) && !JSON.stringify(S).includes('ACME');
+      [D.isConnected,D.downloadRemoteFileByName,A.openSideFile]=keep; return JSON.stringify(out); })()`));
+    check("bank accounts: a button first; a missing Drive file is said plainly", bka.idle && bka.missing, JSON.stringify(bka));
+    check("bank accounts: after opening, each account says it adds up, markup is plain text, and typing and the direction filter narrow the lines", bka.shown && !bka.xss && !bka.img && bka.search && bka.dir, JSON.stringify(bka));
+    check("bank accounts: stay in the page only, never saved into the app's data", bka.untouched, JSON.stringify(bka));
+    await view("cards"); await sleep(200);
+    for (const w of [360, 390, 768, 1024, 1280, 1600]) {
+      await viewport(w, 900); await sleep(300);
+      const fit = await cdp.eval(`(()=>{ const S=LifeLedgerApp.getState(); S.cardStatements=LifeLedgerCards.cleanStatements([{card:'AVeryLongUnbrokenCardNameThatKeepsGoingAndGoingForeverEver',date:'2026-01-01',opening:0,movement:1,payments:0,closing:99999999,txDiff:0}]); S.cardBills=LifeLedgerCards.cleanBills([{card:'AVeryLongUnbrokenCardNameThatKeepsGoingAndGoingForeverEver',last4:'1111',statementDate:'2026-01-01',due:'2026-01-20',amount:99999999,min:99999}]); S.cardGaps=[{card:'G',cycle:'AnUnbrokenCycleNameThatKeepsGoingAndGoingAndGoingForever',note:'n '.repeat(60)}]; LifeLedgerApp.renderAll(); document.querySelectorAll('#cardsBody details').forEach(d=>d.open=true);
+        const bad=[]; const p=document.getElementById('cardsBody'); if (p.scrollWidth-p.clientWidth>1) bad.push('panel '+(p.scrollWidth-p.clientWidth)); p.querySelectorAll('b,button,li,summary,h4').forEach(e=>{ const r=e.getBoundingClientRect(); if (r.width>0&&(r.right>innerWidth+1||r.left<-1)) bad.push((e.dataset.act||e.tagName)+' off screen'); }); const small=Math.min(...[...p.querySelectorAll('b,p,summary,li,small,button')].map(e=>parseFloat(getComputedStyle(e).fontSize))); if (small<12) bad.push('font '+small);
+        return JSON.stringify({w:innerWidth, page:document.documentElement.scrollWidth-document.documentElement.clientWidth, bad:bad.slice(0,4)}); })()`);
+      const fj = JSON.parse(fit); check(`cards at ${w}px: fits, text at least 12px, nothing off screen, no sideways scroll`, fj.bad.length === 0 && fj.page <= 1, fit);
+    }
+    await viewport(390, 844); await sleep(300);
+    const cm = JSON.parse(await cdp.eval(`(async()=>{ const w=(ms)=>new Promise(r=>setTimeout(r,ms)); const out={}; LifeLedgerNav.goToView('dashboard'); await w(300); const item=[...document.querySelectorAll('#moreSheet .more-item')].find(b=>/Credit cards/.test(b.textContent)); out.has=!!item; if(item){ item.click(); await w(500); out.went=!document.getElementById('cards').hidden; } return JSON.stringify(out); })()`));
+    check("cards: on a phone the page is reachable from the More sheet", cm.has && cm.went, JSON.stringify(cm));
+    await cdp.eval(`(()=>{ const S=LifeLedgerApp.getState(), o=window.__origCards||[[],[],[],{}]; S.cardStatements=o[0]; S.cardBills=o[1]; S.cardGaps=o[2]; S.cardPaid=o[3]; LifeLedgerApp.renderAll(); return 0; })()`);
+    await viewport(1280, 900); await sleep(300);
     // Documents page: folders like Drive, search, the collect list
     console.log("\nDocuments");
     await viewport(1280, 900); await sleep(300); await view("documents"); await sleep(300);
@@ -872,7 +942,7 @@ const SCANNER = `(${function scan() {
       const mons=['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar']; const rows=[]; let n=0;
       mons.forEach((m,i)=>rows.push({name:m+'-'+(i<9?2019:2020)+'_BlazeClan.pdf',type:'Salary slip / payroll',person:'Prafful',fy:'FY2019-20',status:'Readable',url:url(n++),path:'02_Tax-Documents/02_Salary-and-Form16/Payslips/BlazeClan/FY2019-20/'+m+'-'+(i<9?2019:2020)+'_BlazeClan.pdf'}));
       ['Dec-2020','Jan-2021'].forEach(m=>rows.push({name:m+'_HashedIn.pdf',type:'Salary slip / payroll',person:'Prafful',status:'Readable',url:url(n++),path:'02_Tax-Documents/02_Salary-and-Form16/Payslips/HashedIn/FY2020-21/'+m+'_HashedIn.pdf'}));
-      rows.push({name:'2026-05-23_Rokde_diamond_ring_invoice.jpg',type:'Gold & jewellery',person:'Archana',fy:'FY2026-27',status:'Readable',about:'Diamond ring, Rokde',url:url(n++),path:'10_Gold-and-Jewellery/Diamond-Ring_Archana_Rokde/2026-05-23_Rokde_diamond_ring_invoice.jpg'});
+      rows.push({name:'2026-05-23_Jeweller_diamond_ring_invoice.jpg',type:'Gold & jewellery',person:'Archana',fy:'FY2026-27',status:'Readable',about:'Diamond ring, Jeweller',url:url(n++),path:'10_Gold-and-Jewellery/Diamond-Ring_Archana_Jeweller/2026-05-23_Jeweller_diamond_ring_invoice.jpg'});
       for(let i=0;i<70;i++) rows.push({name:'Bill_'+String(i).padStart(3,'0')+'.jpeg',type:'Medical',person:i%3===0?'Archana':'Prafful',status:'Readable',url:url(n++),path:'11_Medical/Bills/Bill_'+String(i).padStart(3,'0')+'.jpeg'});
       rows.push({name:'<img src=x onerror=window.__xss=1>.pdf',type:'Other',person:'Prafful',status:'Readable',path:'99_Odd/<b onmouseover=window.__xss=1>x/<img src=x onerror=window.__xss=1>.pdf',url:'javascript:window.__xss=1'});
       rows.push({name:'hidden.docx',type:'Other',status:'Ignore (set aside)',path:'important-but-ignore-for-rearragent/hidden.docx',url:url(n++)});
@@ -898,7 +968,7 @@ const SCANNER = `(${function scan() {
       // long folder: 60 then more
       await click('.dc-folder[data-path="11_Medical"]'); await click('.dc-folder[data-path="11_Medical/Bills"]'); out.bills=box.querySelectorAll('.dc-row').length; await click('[data-act="docs-more"]'); out.bills2=box.querySelectorAll('.dc-row').length; await click('.dc-crumb[data-path=""]');
       // search: typing finds the paper, keeps the cursor, shows its folder; none → message; clear
-      const q=box.querySelector('[data-field="q"]'); q.focus(); q.value='rokde ring'; q.dispatchEvent(new Event('input',{bubbles:true})); await w(200);
+      const q=box.querySelector('[data-field="q"]'); q.focus(); q.value='jeweller ring'; q.dispatchEvent(new Event('input',{bubbles:true})); await w(200);
       out.searchRows=box.querySelectorAll('.dc-row').length; out.searchName=(box.querySelector('.dc-row b')||{}).textContent; out.focusKept=document.activeElement&&document.activeElement.matches('[data-field="q"]'); out.qKept=box.querySelector('[data-field="q"]').value; out.noFolders=!box.querySelector('.dc-folders'); out.where=(box.querySelector('.dc-where[data-path]')||{}).textContent;
       { const e=box.querySelector('[data-field="q"]'); e.value='zzzz'; e.dispatchEvent(new Event('input',{bubbles:true})); await w(150); out.none=/No paper matches/.test(box.textContent); }
       await click('[data-act="docs-clear"]'); out.cleared=!!box.querySelector('.dc-folders')&&box.querySelector('[data-field="q"]').value==='';
@@ -919,7 +989,7 @@ const SCANNER = `(${function scan() {
     check("documents: the path at the top takes you back up a step, and 'show all files inside' lists every file below with its folder, which you can jump to", dc.up === "BlazeClan,HashedIn" && dc.upCrumb === "Payslips" && dc.flatRows === dc.flatExp && dc.flatExp === 14 && dc.flatBack && /Payslips.*HashedIn.*FY2020-21/.test(dc.jumped) && dc.jumpedRows === 2, JSON.stringify(dc));
     check("documents: markup in a file or folder name shows as plain text, nothing runs, and a link that is not Drive is not drawn", dc.xssCrumb && dc.xssText && dc.xssNoLink && dc.xss === 0, JSON.stringify(dc));
     check("documents: a long folder shows 60 files and Show more adds the rest", dc.bills === 60 && dc.bills2 === 70, JSON.stringify(dc));
-    check("documents: typing finds the paper with its folder, keeps the cursor and the words, says so when nothing matches, and Clear brings the folders back", dc.searchRows === 1 && /Rokde/.test(dc.searchName) && dc.focusKept && dc.qKept === "rokde ring" && dc.noFolders && /Gold and Jewellery/.test(dc.where) && dc.none && dc.cleared, JSON.stringify(dc));
+    check("documents: typing finds the paper with its folder, keeps the cursor and the words, says so when nothing matches, and Clear brings the folders back", dc.searchRows === 1 && /Jeweller/.test(dc.searchName) && dc.focusKept && dc.qKept === "jeweller ring" && dc.noFolders && /Gold and Jewellery/.test(dc.where) && dc.none && dc.cleared, JSON.stringify(dc));
     check("documents: a kind and a person filter show exactly what the logic finds", Number(dc.medical) === dc.medicalExp && dc.medicalExp === 70 && Number(dc.both) === dc.bothExp && dc.bothExp > 0 && dc.bothExp < 70 && dc.filtersOpen, JSON.stringify(dc));
     check("documents: the To collect tab: a tick is saved and lowers the open count by one (also in the tab name); the note is kept; an item already had cannot be un-ticked", dc.collectTab && Number(dc.open1) === Number(dc.open0) - 1 && dc.saved && /To collect/.test(dc.tabLabel) && dc.noteSaved && dc.noteShown === "asked the agent" && dc.haveLocked && dc.backToFolders, JSON.stringify(dc));
     for (const w of [360, 390, 768, 1024, 1280, 1600]) {

@@ -50,6 +50,10 @@ const defaultData = {
   documents: [],
   docCollectItems: [],
   docCollect: {},
+  cardStatements: [],
+  cardBills: [],
+  cardGaps: [],
+  cardPaid: {},
   brokerChoices: [],
   studies: [],
   workouts: [],
@@ -589,6 +593,8 @@ function bootstrapApp(initialState) {
     bindBroker();
     bindOutgo();
     bindDocs();
+    bindCards();
+    bindBank();
     initStockCSVImport();
     bindCareerTabs();
     bindImports();
@@ -1237,6 +1243,10 @@ function normalizeDataCore(data) {
     documents: docsCleanList(data.documents),
     docCollectItems: Array.isArray(data.docCollectItems) ? data.docCollectItems.slice(0, 500) : [],
     docCollect: data.docCollect && typeof data.docCollect === "object" && !Array.isArray(data.docCollect) ? data.docCollect : {},
+    cardStatements: cardsClean("cleanStatements", data.cardStatements),
+    cardBills: cardsClean("cleanBills", data.cardBills),
+    cardGaps: cardsClean("cleanGaps", data.cardGaps),
+    cardPaid: data.cardPaid && typeof data.cardPaid === "object" && !Array.isArray(data.cardPaid) ? data.cardPaid : {},
     studies: ensureIds(data.studies || [], "study").map(s => {
       if (s.owner === "Me" || s.owner) return s;
       return { ...s, owner: "Me" };
@@ -4623,6 +4633,8 @@ function renderAll() {
   renderBroker();
   renderOutgo();
   renderDocs();
+  renderCards();
+  renderBank();
   renderFinance();
   renderCareer();
   renderGoals();
@@ -5836,6 +5848,95 @@ function bindOutgo() {
       state.outgoings = [...(state.outgoings || []), { id: "out-" + Date.now().toString(36) + Math.random().toString(16).slice(2, 6), ...rec }];
       renderAll(); await saveData(true, "outgoings"); toast("Outgoing added to the calendar.");
     }
+  });
+}
+
+// ── Credit cards: statements and bills, kept apart from expenses ─────────────
+function cardsCoreFn() { return (typeof window !== "undefined" && window.LifeLedgerCards) || (typeof require === "function" ? require("./cards-core.js") : null); }
+function cardsViewsFn() { return (typeof window !== "undefined" && window.LifeLedgerCardsViews) || (typeof require === "function" ? require("./cards-views.js") : null); }
+function cardsClean(fn, rows) { const C = cardsCoreFn(); return C ? C[fn](rows) : (Array.isArray(rows) ? rows : []); }
+
+function renderCards() {
+  const box = document.getElementById("cardsBody");
+  const C = cardsCoreFn(), V = cardsViewsFn();
+  if (!box || !C || !V) return;
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  box.innerHTML = V.panel(C.summary(state, today)) + `<div id="cardLinesBox"></div>`;
+  renderCardLines();
+}
+
+// Card line items: one encrypted file in Drive, opened on request and kept in memory only (never saved into the vault)
+const cardLinesUi = { status: "idle", error: "", lines: [], ui: { q: "", card: "", category: "" } };
+function renderCardLines() {
+  const box = document.getElementById("cardLinesBox"), V = typeof window !== "undefined" && window.LifeLedgerCardLinesViews;
+  if (box && V) box.innerHTML = V.panel(cardLinesUi);
+}
+async function openCardLines() {
+  const CL = window.LifeLedgerCardLines;
+  cardLinesUi.status = "loading"; renderCardLines();
+  try {
+    if (!window.LifeLedgerDrive || !window.LifeLedgerDrive.isConnected()) throw new Error("Connect Google Drive in the settings panel first.");
+    const file = await window.LifeLedgerDrive.downloadRemoteFileByName("card-lines.enc.json");
+    if (!file) throw new Error("The line items file is not in your Drive yet. Run the card line loader on your Mac.");
+    const inner = await window.LifeLedgerAuth.openSideFile(JSON.parse(new TextDecoder().decode(file.buffer)));
+    if (!inner || inner.kind !== "card-lines") throw new Error("This file does not hold card line items.");
+    cardLinesUi.lines = CL.cleanLines(inner.lines);
+    if (!cardLinesUi.lines.length) throw new Error("The file has no lines.");
+    cardLinesUi.status = "ready"; cardLinesUi.error = "";
+  } catch (e) { cardLinesUi.status = "error"; cardLinesUi.error = e.message || "Could not open the line items."; cardLinesUi.lines = []; }
+  renderCardLines();
+}
+
+// Bank accounts: one encrypted file in Drive, opened on request and kept in memory only (never saved into the vault)
+const bankUi = { status: "idle", error: "", accounts: [], lines: [], ui: { q: "", account: "", category: "", direction: "" } };
+function renderBank() {
+  const box = document.getElementById("bankBody"), V = typeof window !== "undefined" && window.LifeLedgerBankViews;
+  if (box && V) box.innerHTML = V.panel(bankUi);
+}
+async function openBank() {
+  const B = window.LifeLedgerBank;
+  bankUi.status = "loading"; renderBank();
+  try {
+    if (!window.LifeLedgerDrive || !window.LifeLedgerDrive.isConnected()) throw new Error("Connect Google Drive in the settings panel first.");
+    const file = await window.LifeLedgerDrive.downloadRemoteFileByName("bank-lines.enc.json");
+    if (!file) throw new Error("The bank accounts file is not in your Drive yet. Run the bank loader on your Mac.");
+    const inner = await window.LifeLedgerAuth.openSideFile(JSON.parse(new TextDecoder().decode(file.buffer)));
+    if (!inner || inner.kind !== "bank-lines") throw new Error("This file does not hold bank accounts.");
+    bankUi.accounts = B.cleanAccounts(inner.accounts, { employers: [...new Set((state.income || []).map((i) => i && i.organization).filter(Boolean))] });
+    bankUi.lines = B.allLines(bankUi.accounts);
+    if (!bankUi.lines.length) throw new Error("The file has no lines.");
+    bankUi.status = "ready"; bankUi.error = "";
+  } catch (e) { bankUi.status = "error"; bankUi.error = e.message || "Could not open the bank accounts."; bankUi.accounts = []; bankUi.lines = []; }
+  renderBank();
+}
+function bindBank() {
+  const box = document.getElementById("bankBody");
+  if (!box) return;
+  const refresh = () => { const r = document.getElementById("bkResults"), V = window.LifeLedgerBankViews; if (r && V) r.innerHTML = V.results(bankUi); };
+  box.addEventListener("input", (e) => { if (e.target.id === "bkQ") { bankUi.ui.q = e.target.value; refresh(); } });
+  box.addEventListener("change", (e) => {
+    const k = { bkAcct: "account", bkCat: "category", bkDir: "direction" }[e.target.id];
+    if (k) { bankUi.ui[k] = e.target.value; refresh(); }
+  });
+  box.addEventListener("click", (e) => { if (e.target.closest('[data-act="bk-open"]')) openBank(); });
+}
+
+function bindCards() {
+  const box = document.getElementById("cardsBody");
+  if (!box) return;
+  const refresh = () => { const r = document.getElementById("clResults"), V = window.LifeLedgerCardLinesViews; if (r && V) r.innerHTML = V.results(cardLinesUi); };
+  box.addEventListener("input", (event) => { if (event.target.id === "clQ") { cardLinesUi.ui.q = event.target.value; refresh(); } });
+  box.addEventListener("change", (event) => {
+    if (event.target.id === "clCard") { cardLinesUi.ui.card = event.target.value; refresh(); }
+    if (event.target.id === "clCat") { cardLinesUi.ui.category = event.target.value; refresh(); }
+  });
+  box.addEventListener("click", (event) => {
+    if (event.target.closest('[data-act="cl-open"]')) { openCardLines(); return; }
+    const btn = event.target.closest('[data-act="card-paid"]');
+    if (!btn) return;
+    state.cardPaid = { ...(state.cardPaid || {}), [btn.dataset.id]: { done: btn.dataset.v === "1" } };
+    renderCards(); saveData(true, "cardPaid");
   });
 }
 
@@ -15504,6 +15605,8 @@ function viewTitle(view) {
       todo: "Your tasks and notes",
       protection: "Your protection",
       documents: "Your papers, in Drive",
+      cards: "Card bills and statements",
+      bank: "Bank accounts and statements",
       tax: "Your tax plan",
       exercise: "Exercise & Workout Tracker",
       habits: "Habit Tracker & Streaks",

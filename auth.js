@@ -1094,6 +1094,13 @@
   }
 
   const LifeLedgerAuth = {
+    /** Opens a file sealed with the vault's own key and salt (the card line items kept in Drive). Rejects when it was sealed with another key. */
+    async openSideFile(sealed) {
+      if (!sealed || !sealed.salt || !sealed.iv || !sealed.ciphertext) throw new Error("This is not a Life Ledger data file.");
+      if (!vaultMeta || sealed.salt !== vaultMeta.salt) throw new Error("This file was made with a different vault password. Make it again with the loader.");
+      return decryptRemoteVault(sealed);
+    },
+
     isConfigured() {
       return Boolean(vaultMeta);
     },

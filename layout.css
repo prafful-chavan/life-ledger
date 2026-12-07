@@ -1253,6 +1253,8 @@ details[open] > .bt-summary::before { transform: rotate(90deg); }
 .dc-main { min-width: 0; display: grid; gap: 2px; justify-items: start; }
 .dc-main b { overflow-wrap: anywhere; }
 .dc-main small, .dc-collect small { font-size: 12px; color: var(--muted); }
+.cc-panel, .cc-panel .up-card, .cc-panel .up-list, .cc-panel details { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.cc-panel b, .cc-panel small, .cc-panel p { overflow-wrap: anywhere; min-width: 0; }
 .dc-about { margin: 2px 0 0; font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
 .dc-tag { font-size: 12px; font-weight: 700; }
 .dc-open, .dc-nolink { white-space: nowrap; align-self: center; font-size: 12.5px; }

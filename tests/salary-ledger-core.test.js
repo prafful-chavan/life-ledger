@@ -128,15 +128,15 @@ p = L.planImport([{ id: "i", person: "Me", source: "TCS", date: "2026-07-01", ty
 p = L.planImport(null, null); assert.deepStrictEqual([p.adds, p.updates, p.same, p.conflicts, p.untouched], [[], [], 0, [], []]);
 
 // ── carrying the plan out ──
-const old = Object.freeze({ id: "keep-me", person: "Me", source: "Quantiphi", organization: "Quantiphi", date: "2022-04-01", type: "Salary", sheetName: "Quantiphi-Salary", grossEarnings: 120194, netSalary: 98867, amount: 98867, basicSalary: 62500, hra: 31250, lta: 9375, specialAllowance: 15269, conveyanceAllowance: 1800, taxTds: 19327, pf: 1800 });
-const q = L.fromLedgerRows([{ [H.person]: "Me", [H.employer]: "Quantiphi", [H.month]: "2022-04", [label("basicSalary")]: 62500, [label("hra")]: 31250, [label("lta")]: 9375, [label("specialAllowance")]: 15269, [label("fuelVehicle")]: 1800, [H.gross]: 120194, [label("pf")]: 1800, [label("professionalTax")]: 200, [label("taxTds")]: 19327, [H.net]: 98867, [H.note]: "", [H.basis]: "Payslip" }]).records;
+const old = Object.freeze({ id: "keep-me", person: "Me", source: "Quantiphi", organization: "Quantiphi", date: "2022-04-01", type: "Salary", sheetName: "Quantiphi-Salary", grossEarnings: 110000, netSalary: 93000, amount: 93000, basicSalary: 55000, hra: 27500, lta: 8250, specialAllowance: 17450, conveyanceAllowance: 1800, taxTds: 15000, pf: 1800 });
+const q = L.fromLedgerRows([{ [H.person]: "Me", [H.employer]: "Quantiphi", [H.month]: "2022-04", [label("basicSalary")]: 55000, [label("hra")]: 27500, [label("lta")]: 8250, [label("specialAllowance")]: 17450, [label("fuelVehicle")]: 1800, [H.gross]: 110000, [label("pf")]: 1800, [label("professionalTax")]: 200, [label("taxTds")]: 15000, [H.net]: 93000, [H.note]: "", [H.basis]: "Payslip" }]).records;
 const plan = L.planImport([old], q);
 assert.deepStrictEqual(Object.keys(plan.updates[0].changes).sort(), ["conveyanceAllowance", "fuelVehicle", "grossDeductions", "professionalTax"], "vehicle fuel moves out of 'conveyance', professional tax appears");
 let n = 0;
 const out = L.applyPlan([old], plan, () => "new-" + ++n);
 assert.strictEqual(out.length, 1); assert.strictEqual(out[0].id, "keep-me", "the row keeps its id"); assert.strictEqual(out[0].sheetName, "Quantiphi-Salary", "and its other fields"); assert.strictEqual(out[0].date, "2022-04-01", "and its date");
-assert.strictEqual(out[0].conveyanceAllowance, 0, "the stale value is cleared"); assert.strictEqual(out[0].fuelVehicle, 1800); assert.strictEqual(out[0].professionalTax, 200); assert.strictEqual(out[0].grossDeductions, 21327);
-assert.deepStrictEqual(out[0].components, { basicSalary: 62500, hra: 31250, lta: 9375, specialAllowance: 15269, fuelVehicle: 1800 }); assert.deepStrictEqual(out[0].deductions, { pf: 1800, professionalTax: 200, taxTds: 19327 });
+assert.strictEqual(out[0].conveyanceAllowance, 0, "the stale value is cleared"); assert.strictEqual(out[0].fuelVehicle, 1800); assert.strictEqual(out[0].professionalTax, 200); assert.strictEqual(out[0].grossDeductions, 17000);
+assert.deepStrictEqual(out[0].components, { basicSalary: 55000, hra: 27500, lta: 8250, specialAllowance: 17450, fuelVehicle: 1800 }); assert.deepStrictEqual(out[0].deductions, { pf: 1800, professionalTax: 200, taxTds: 15000 });
 assert.strictEqual(old.professionalTax, undefined, "the input list was not changed");
 assert.ok(L.totals(out[0]).itemised && L.totals(out[0]).balanced, "after the import the row adds up");
 // adds get a fresh id, existing rows not in the plan are left exactly as they were

@@ -62,8 +62,8 @@ function build(now = new Date()) {
       { id: "e4", date: monthsAgo(1, 9), amount: 10000, category: "Groceries", note: "food", paidBy: "Wife" },
       { id: "e6", date: monthsAgo(1, 12), amount: 15000, category: "Shopping", note: "clothes", paidBy: "Me" },
       // long notes, an unbroken word, and two identical purchases on one day (real life, not a double import)
-      { id: "e7", date: monthsAgo(1, 14), amount: 4090, category: "Clothes, Shoes etc", note: "Archana's office clothes 5 dresses like a cord set from the Mahal shop Nagpur", paidBy: "Wife" },
-      { id: "e8", date: monthsAgo(1, 15), amount: 861, category: "Fuel and Maintenance", note: "Didi_activa_5G_insurance_by_acko_purchase_receipt_number_1234567890", paidBy: "Me" },
+      { id: "e7", date: monthsAgo(1, 14), amount: 4090, category: "Clothes, Shoes etc", note: "office clothes, five dresses like a cord set from the market shop near the station", paidBy: "Wife" },
+      { id: "e8", date: monthsAgo(1, 15), amount: 861, category: "Fuel and Maintenance", note: "scooter_insurance_policy_purchase_receipt_number_1234567890", paidBy: "Me" },
       { id: "e9", date: monthsAgo(1, 16), amount: 10, category: "Eating Out", note: "Chai", paidBy: "Me" },
       { id: "e10", date: monthsAgo(1, 16), amount: 10, category: "Eating Out", note: "Chai", paidBy: "Me" },
       // this month has expenses but no income yet: savings must compare LAST month's income with LAST month's spending

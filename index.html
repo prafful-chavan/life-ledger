@@ -28,7 +28,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" />
     <link rel="stylesheet" href="styles.css?v=1.0.24" />
     <link rel="stylesheet" href="theme.css?v=1.1.7" />
-    <link rel="stylesheet" href="layout.css?v=1.8.56" />
+    <link rel="stylesheet" href="layout.css?v=1.8.57" />
     <script defer src="script-gate.js?v=1.0.1"></script>
     <script defer src="config.example.js"></script>
     <script defer src="config.js"></script>
@@ -61,6 +61,12 @@
     <script defer src="day-meter-core.js?v=1.0.0"></script>
     <script defer src="outgo-calendar-core.js?v=1.0.0"></script>
     <script defer src="outgo-calendar-views.js?v=1.0.0"></script>
+    <script defer src="cards-core.js?v=1.0.2"></script>
+    <script defer src="cards-views.js?v=1.0.3"></script>
+    <script defer src="card-lines-core.js?v=1.0.1"></script>
+    <script defer src="card-lines-views.js?v=1.0.0"></script>
+    <script defer src="bank-core.js?v=1.0.2"></script>
+    <script defer src="bank-views.js?v=1.0.0"></script>
     <script defer src="docs-vault-core.js?v=1.0.1"></script>
     <script defer src="docs-vault-views.js?v=1.0.1"></script>
     <script defer src="broker-trades-core.js?v=1.0.8"></script>
@@ -71,15 +77,15 @@
     <script defer src="networth-weekly.js?v=1.0.0"></script>
     <script defer src="mf-panel-core.js?v=1.0.0"></script>
     <script defer src="stocks-panel-core.js?v=1.0.0"></script>
-    <script defer src="app.js?v=1.0.161"></script>
+    <script defer src="app.js?v=1.0.165"></script>
     <script defer src="cmdk-core.js?v=1.0.0"></script>
-    <script defer src="nav.js?v=1.1.8"></script>
+    <script defer src="nav.js?v=1.1.10"></script>
     <script defer src="holdings-integrity.js?v=1.0.1"></script>
     <script defer src="sync-engine.js?v=1.1.3"></script>
     <script defer src="sync-client.js?v=1.0.5"></script>
     <script defer src="app-version.js?v=1.0.0"></script>
     <script defer src="remember-core.js?v=1.0.0"></script>
-    <script defer src="auth.js?v=1.0.45"></script>
+    <script defer src="auth.js?v=1.0.46"></script>
     <script defer src="sync-ui.js?v=1.0.3"></script>
     <script defer src="price-history.js?v=1.0.1"></script>
     <script defer src="networth-close.js?v=1.0.6"></script>
@@ -211,6 +217,14 @@
           <button class="nav-item" type="button" data-view="tax">
             <span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"></path><path d="M9 8h6M9 12h6"></path></svg></span>
             <span>Tax</span>
+          </button>
+          <button class="nav-item" type="button" data-view="cards">
+            <span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 10h18M7 15h4"></path></svg></span>
+            <span>Credit cards</span>
+          </button>
+          <button class="nav-item" type="button" data-view="bank">
+            <span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6"></path><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"></path></svg></span>
+            <span>Bank accounts</span>
           </button>
           <button class="nav-item" type="button" data-view="documents">
             <span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"></path></svg></span>
@@ -1775,6 +1789,26 @@
             </div>
           </div>
           <div id="protectionBody" class="prot-body"></div>
+        </section>
+
+        <section class="view" id="cards" aria-labelledby="cardsTitle" hidden>
+          <div class="section-heading">
+            <div>
+              <h2 id="cardsTitle">Credit cards</h2>
+              <p>What is due, what is missing, and whether each statement adds up.</p>
+            </div>
+          </div>
+          <div id="cardsBody" class="prot-body"></div>
+        </section>
+
+        <section class="view" id="bank" aria-labelledby="bankTitle" hidden>
+          <div class="section-heading">
+            <div>
+              <h2 id="bankTitle">Bank accounts</h2>
+              <p>Every line of every statement, checked so each balance adds up, and searchable.</p>
+            </div>
+          </div>
+          <div id="bankBody" class="prot-body"></div>
         </section>
 
         <section class="view" id="documents" aria-labelledby="documentsTitle" hidden>

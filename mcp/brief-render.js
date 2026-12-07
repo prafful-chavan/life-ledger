@@ -105,6 +105,7 @@ function notices(pack, today) {
   for (const c of (law.changes || []).slice(0, 2)) out.push({ tone: "info", text: `Tax law update: ${c.headline}${c.effect ? `, ${c.effect}` : ""}. Ask your CA to confirm, then enter the new rates in the app under Tax → Rules.` });
   if (law.stale && law.checkedOn) out.push({ tone: "mute", text: `The monthly tax-law check last ran on ${dateLong(law.checkedOn)}.` });
   else if (law.stale) out.push({ tone: "mute", text: "The monthly tax-law check has not run yet." });
+  for (const n of Array.isArray(pack.cardNotices) ? pack.cardNotices : []) if (n && n.text) out.push({ tone: n.tone === "warn" ? "warn" : "info", text: String(n.text) });
   const hc = pack.holdingsCheck;
   if (hc && hc.status === "gaps") out.push({ tone: "warn", text: `Your holdings differ from INDmoney: ${hc.gaps.filter((g) => g.confirmed).slice(0, 2).map((g) => `${g.name} (${who(g.who)})`).join(", ")}. Please check these in the broker's own app.` });
   else if (!hc || !hc.checkedOn) out.push({ tone: "mute", text: "The weekly check of your holdings against INDmoney has no result yet." });

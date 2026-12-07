@@ -11,18 +11,18 @@ const cal = (items) => O.build(items, TODAY);
 
 // a household with premiums, rent and PPF
 {
-  const items = [it("a", "Car insurance", 12190, "Yearly", "2027-04-01", { source: "insurance", kind: "Insurance", owner: "Me" }), it("b", "LIC", 13250, "Half-yearly", "2026-11-28", { source: "insurance", kind: "Insurance" }), it("c", "Rent", 18000, "Monthly", "2026-12-01", { kind: "Rent" }), it("d", "PPF", 5000, "Monthly", "2026-11-20", { kind: "Investment" })];
+  const items = [it("a", "Car insurance", 11800, "Yearly", "2027-04-01", { source: "insurance", kind: "Insurance", owner: "Me" }), it("b", "LIC", 12600, "Half-yearly", "2026-11-28", { source: "insurance", kind: "Insurance" }), it("c", "Rent", 18000, "Monthly", "2026-12-01", { kind: "Rent" }), it("d", "PPF", 5000, "Monthly", "2026-11-20", { kind: "Investment" })];
   const c = cal(items), html = V.panel(c, [{ id: "c", name: "Rent", amount: 18000, frequency: "Monthly", nextDate: "2026-12-01", kind: "Rent", owner: "Both" }], o), t = text(html);
-  assert.ok(/₹2,96,690 goes out over the next 12 months \(to D:2027-10-31\), about ₹24,724 a month/.test(t));
-  assert.ok(/Heaviest: May 2027 ₹36,250, Apr 2027 ₹35,190, Dec 2026 ₹23,000/.test(t));
+  assert.ok(/₹2,95,000 goes out over the next 12 months \(to D:2027-10-31\), about ₹24,583 a month/.test(t));
+  assert.ok(/Heaviest: May 2027 ₹35,600, Apr 2027 ₹34,800, Dec 2026 ₹23,000/.test(t));
   assert.strictEqual((html.match(/<details class="oc-month"/g) || []).length, 12);
   // the current month and the heaviest three are open; the rest are closed
   const open = [...html.matchAll(/<details class="oc-month"( open)? data-month="([^"]+)"/g)].filter((m) => m[1]).map((m) => m[2]).sort();
   assert.deepStrictEqual(open, ["2026-11", "2026-12", "2027-04", "2027-05"]);
   // a month row: label, total, bar scaled to the heaviest month, the items with date, name, amount, kind and source
-  assert.ok(/May 2027/.test(t) && /₹36,250/.test(t)); assert.ok(html.includes('style="width:100%"'), "the heaviest month's bar is full");
-  assert.ok(/D:2026-11-28 LIC ₹13,250 Insurance · half-yearly · from Protection · Both of you/.test(t)); assert.ok(/D:2026-11-20 PPF ₹5,000 Investment · monthly · yours/.test(t));
-  assert.ok(/Paid out by the end of Nov 2026, from today: ₹18,250/.test(t) && /by the end of Oct 2027, from today: ₹2,96,690/.test(t));
+  assert.ok(/May 2027/.test(t) && /₹35,600/.test(t)); assert.ok(html.includes('style="width:100%"'), "the heaviest month's bar is full");
+  assert.ok(/D:2026-11-28 LIC ₹12,600 Insurance · half-yearly · from Protection · Both of you/.test(t)); assert.ok(/D:2026-11-20 PPF ₹5,000 Investment · monthly · yours/.test(t));
+  assert.ok(/Paid out by the end of Nov 2026, from today: ₹17,600/.test(t) && /by the end of Oct 2027, from today: ₹2,95,000/.test(t));
   // the household's own list
   assert.ok(/Rent Rent · Both of you ₹18,000 Monthly D:2026-12-01/.test(t)); assert.ok(/data-act="oc-del" data-id="c"/.test(html));
 }

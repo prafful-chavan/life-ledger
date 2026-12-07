@@ -218,37 +218,37 @@ test("Portfolio Aggregation and Owner Segregation", () => {
   assert.strictEqual(wifeValue, (20 * rate22k) + (5 * rate22k));
 });
 
-test("INDmoney Reference Asset: 29.88g 22K Kada exact valuation match", () => {
+test("Reference asset: 10g 22K bangle exact valuation match", () => {
   const goldPriceState = {
     price22k: 13709.00,
     price24k: 14955.27
   };
 
-  const kada = {
-    name: "Gold hand kada",
+  const bangle = {
+    name: "Test bangle",
     category: "Other",
     carat: "22K",
-    weightGrams: 29.88,
-    date: "2025-10-18",
-    purchasePricePerGram: 7731.04
+    weightGrams: 10,
+    date: "2025-01-15",
+    purchasePricePerGram: 7000
   };
 
-  const val = calcGoldItemValues(kada, goldPriceState);
+  const val = calcGoldItemValues(bangle, goldPriceState);
 
   // 1. Current 22K Rate must be ₹13,709.00/g
   assert.strictEqual(val.currentRate, 13709.00);
 
-  // 2. Invested Amount: 29.88 * 7731.04 = ₹2,31,003.48
-  assert.strictEqual(val.invested, 231003.48);
+  // 2. Invested Amount: 10 * 7000 = ₹70,000
+  assert.strictEqual(val.invested, 70000);
 
-  // 3. Current Value: 29.88 * 13709.00 = ₹4,09,624.92
-  assert.strictEqual(val.currentValue, 409624.92);
+  // 3. Current Value: 10 * 13709.00 = ₹1,37,090
+  assert.strictEqual(val.currentValue, 137090);
 
-  // 4. Returns / P&L: 409624.92 - 231003.48 = +₹1,78,621.44
-  assert.strictEqual(val.pl, 178621.44);
+  // 4. Returns / P&L: 137090 - 70000 = +₹67,090
+  assert.strictEqual(val.pl, 67090);
 
-  // 5. P&L Percentage: +77.32%
-  assert.strictEqual(val.plPct, 77.32);
+  // 5. P&L Percentage: +95.84%
+  assert.strictEqual(val.plPct, 95.84);
 });
 
 test("Consistent valuation across Table, Stats Grid, and Net Worth sync", () => {
@@ -259,13 +259,13 @@ test("Consistent valuation across Table, Stats Grid, and Net Worth sync", () => 
 
   const holdings = [
     {
-      id: "gold-kada",
-      name: "Gold hand kada",
+      id: "gold-bangle",
+      name: "Test bangle",
       category: "Jewellery",
       carat: "22K",
-      weightGrams: 29.88,
-      date: "2025-10-18",
-      purchasePricePerGram: 7731.04,
+      weightGrams: 10,
+      date: "2025-01-15",
+      purchasePricePerGram: 7000,
       owner: "Me"
     }
   ];
@@ -279,11 +279,11 @@ test("Consistent valuation across Table, Stats Grid, and Net Worth sync", () => 
   // Net worth gold contribution
   const netWorthGoldContribution = holdings.reduce((sum, item) => sum + calcGoldItemValues(item, goldPriceState).currentValue, 0);
 
-  assert.strictEqual(tableVal.currentValue, 409624.92);
-  assert.strictEqual(statsTotalVal, 409624.92);
-  assert.strictEqual(netWorthGoldContribution, 409624.92);
-  assert.strictEqual(tableVal.invested, 231003.48);
-  assert.strictEqual(tableVal.pl, 178621.44);
+  assert.strictEqual(tableVal.currentValue, 137090);
+  assert.strictEqual(statsTotalVal, 137090);
+  assert.strictEqual(netWorthGoldContribution, 137090);
+  assert.strictEqual(tableVal.invested, 70000);
+  assert.strictEqual(tableVal.pl, 67090);
 });
 
 test("Historical rate estimation does not overwrite today's Current Value", () => {
@@ -292,25 +292,25 @@ test("Historical rate estimation does not overwrite today's Current Value", () =
     price24k: 14955.27
   };
 
-  const kada = {
-    name: "Gold hand kada",
+  const bangle = {
+    name: "Test bangle",
     category: "Other",
     carat: "22K",
-    weightGrams: 29.88,
-    date: "2025-10-18",
-    purchasePricePerGram: 7731.04
+    weightGrams: 10,
+    date: "2025-01-15",
+    purchasePricePerGram: 7000
   };
 
   // Historical estimate for 2025:
-  const histRate2025_22k = estimateHistoricalGoldRate("2025-10-18", "22K");
+  const histRate2025_22k = estimateHistoricalGoldRate("2025-01-15", "22K");
   assert.strictEqual(histRate2025_22k, Math.round(7550 * (22 / 24))); // ~6921
 
-  const val = calcGoldItemValues(kada, goldPriceState);
+  const val = calcGoldItemValues(bangle, goldPriceState);
 
   // Verify that historical rate did NOT displace the latest 22K market rate
   assert.notStrictEqual(val.currentRate, histRate2025_22k);
   assert.strictEqual(val.currentRate, 13709.00);
-  assert.strictEqual(val.currentValue, 409624.92);
+  assert.strictEqual(val.currentValue, 137090);
 });
 
 console.log("==========================================");

@@ -65,7 +65,7 @@ const URL = `https://drive.google.com/file/d/${ID}/view`;
 // ---- search and filters
 const mk = (name, o = {}) => D.record({ name, type: "Other", person: "Prafful", fy: "", status: "Readable", path: "p/" + name, ...o });
 const docs = D.clean([
-  mk("Gold_bill_Rokde.pdf", { type: "Gold & jewellery", person: "Archana", fy: "FY2025-26", about: "Diamond ring invoice" }),
+  mk("Gold_bill_Jeweller.pdf", { type: "Gold & jewellery", person: "Archana", fy: "FY2025-26", about: "Diamond ring invoice" }),
   mk("Form16_FY2024-25_TCS_Part-A.pdf", { type: "Form 16 / TDS", fy: "FY2024-25", url: URL }),
   mk("Form16_FY2023-24_TCS_Part-A.pdf", { type: "Form 16 / TDS", fy: "FY2023-24" }),
   mk("Altroz_RC.jpg", { type: "Vehicle" }),
@@ -76,12 +76,12 @@ const docs = D.clean([
   const names = (l) => l.map((d) => d.name);
   assert.strictEqual(D.search(docs, "").length, 5, "the set-aside file is hidden by default");
   assert.strictEqual(D.search(docs, "", { showSetAside: true }).length, 6);
-  assert.deepStrictEqual(names(D.search(docs, "GOLD")), ["Gold_bill_Rokde.pdf"], "case does not matter");
-  assert.deepStrictEqual(names(D.search(docs, "ring archana")), ["Gold_bill_Rokde.pdf"], "every word must match, in any order, in the note or the person");
+  assert.deepStrictEqual(names(D.search(docs, "GOLD")), ["Gold_bill_Jeweller.pdf"], "case does not matter");
+  assert.deepStrictEqual(names(D.search(docs, "ring archana")), ["Gold_bill_Jeweller.pdf"], "every word must match, in any order, in the note or the person");
   assert.deepStrictEqual(D.search(docs, "ring altroz"), [], "one word matching is not enough");
   assert.deepStrictEqual(names(D.search(docs, "   form16   tcs ")), ["Form16_FY2024-25_TCS_Part-A.pdf", "Form16_FY2023-24_TCS_Part-A.pdf"], "newest year first");
   assert.deepStrictEqual(names(D.search(docs, "", { type: "Form 16 / TDS", fy: "FY2023-24" })), ["Form16_FY2023-24_TCS_Part-A.pdf"]);
-  assert.deepStrictEqual(names(D.search(docs, "", { person: "Archana" })), ["Gold_bill_Rokde.pdf"]);
+  assert.deepStrictEqual(names(D.search(docs, "", { person: "Archana" })), ["Gold_bill_Jeweller.pdf"]);
   assert.deepStrictEqual(names(D.search(docs, "", { status: "Locked" })), ["Locked_thing.pdf"]);
   assert.deepStrictEqual(D.search(docs, "", { type: "Nope" }), []); assert.deepStrictEqual(D.search(null, "x"), []);
   assert.deepStrictEqual(names(D.search(docs, "rc")).includes("Altroz_RC.jpg"), true);
@@ -137,7 +137,7 @@ console.log("docs-vault-core: limits and columns passed");
   assert.strictEqual(D.folderLabel("Car-Loan_Bank-of-Maharashtra"), "Car Loan Bank of Maharashtra"); assert.strictEqual(D.folderLabel("14_Education-and-Certificates"), "Education and Certificates");
   assert.strictEqual(D.folderLabel("2026_notes"), "2026 notes", "only a one or two digit number is a numbering prefix"); assert.strictEqual(D.folderLabel("99_To-Review"), "To Review"); assert.strictEqual(D.folderLabel("100_x"), "100 x");
   assert.strictEqual(D.folderLabel("02_"), "02_", "nothing left → the original name"); assert.strictEqual(D.folderLabel(""), ""); assert.strictEqual(D.folderLabel(null), "");
-  assert.strictEqual(D.dateKey("2026-05-23_Rokde.jpg"), 20260523); assert.strictEqual(D.dateKey("Feb-2019_BlazeClan.pdf"), 20190200); assert.strictEqual(D.dateKey("Apr-2019_x"), 20190400); assert.strictEqual(D.dateKey("December-2020_x"), 20201200);
+  assert.strictEqual(D.dateKey("2026-05-23_Jeweller.jpg"), 20260523); assert.strictEqual(D.dateKey("Feb-2019_BlazeClan.pdf"), 20190200); assert.strictEqual(D.dateKey("Apr-2019_x"), 20190400); assert.strictEqual(D.dateKey("December-2020_x"), 20201200);
   assert.strictEqual(D.dateKey("Fab-2019_x"), null); assert.strictEqual(D.dateKey("passport.pdf"), null); assert.strictEqual(D.dateKey("2026-5-2_x"), null);
 }
 {

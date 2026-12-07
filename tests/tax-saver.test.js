@@ -80,7 +80,7 @@ assert.deepStrictEqual(sp.missingMonths, ["Jun"]); assert.strictEqual(sp.remaini
 assert.ok(H.build(gap, "2026-10-20").actions.some((a) => a.id === "missing-Me"), "the gap is flagged so the real payslip can be added");
 
 // ── real-world date mix: the salary sheet dates a month's pay on the 1st, manual entries use the credit date ──
-const mix = { income: ["2026-04-01", "2026-05-01", "2026-06-01", "2026-07-01", "2026-08-31", "2026-09-30"].map((d, i) => row("Me", d, [326726, 251126, 282440, 340164, 261564, 261564][i], 47961)), taxProfile: {} };
+const mix = { income: ["2026-04-01", "2026-05-01", "2026-06-01", "2026-07-01", "2026-08-31", "2026-09-30"].map((d, i) => row("Me", d, [320000, 250000, 280000, 340000, 260000, 260000][i], 48000)), taxProfile: {} };
 const mp = H.salaryProjection(mix, "Me", "2026-27");
 assert.strictEqual(mp.months, 6); assert.deepStrictEqual(mp.missingMonths, [], "nothing is missing: April to September are all there");
 assert.strictEqual(mp.remainingMonths, 6); assert.strictEqual(mp.lastPaidMonth, "Sep");

@@ -1,0 +1,12 @@
+const assert = require("assert");
+const V = require("../card-lines-views.js"), CL = require("../card-lines-core.js");
+const lines = CL.cleanLines([{ card: "Card A", stmt: "2030-02-10", date: "2030-01-15", text: "<img src=x onerror=alert(1)>", kind: "Purchase", category: "Food", amount: 100 }, { card: "Card A", stmt: "2030-02-10", date: "2030-01-16", text: "SHOP", kind: "Payment", category: "Payment", amount: -50 }]);
+const ready = V.panel({ status: "ready", lines, ui: {} });
+assert.ok(!ready.includes("<img"), "text from the file is escaped"); assert.ok(ready.includes("&lt;img"));
+assert.ok(ready.includes("clResults") && ready.includes("clQ"));
+assert.ok(V.panel({ status: "idle", lines: [] }).includes('data-act="cl-open"'));
+assert.ok(V.panel({ status: "error", error: "<b>x</b>", lines: [] }).includes("&lt;b&gt;"));
+assert.ok(!V.panel({ status: "loading", lines: [] }).includes("data-act"), "no button while loading");
+assert.ok(V.results({ lines, ui: { q: "nothing here" } }).includes("Nothing matches"));
+assert.ok(V.results({ lines, ui: {}, limit: 1 }).includes("Showing the latest 1 of 2"));
+console.log("card-lines-views: all passed");

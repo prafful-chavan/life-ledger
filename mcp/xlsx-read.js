@@ -29,10 +29,31 @@ function unzip(buf) {
 
 const colIndex = (letters) => letters.split("").reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1;
 
+/** The zip path of the sheet with this tab name. */
+function sheetPath(files, name) {
+  const text = (p) => (files[p] ? files[p].toString("utf8") : "");
+  const attr = (tag, a) => { const m = tag.match(new RegExp("\\s" + a + '="([^"]*)"')); return m ? unesc(m[1]) : ""; };
+  const tag = [...text("xl/workbook.xml").matchAll(/<sheet\b[^>]*>/g)].map((m) => m[0]).find((t) => attr(t, "name") === name);
+  const rel = tag && [...text("xl/_rels/workbook.xml.rels").matchAll(/<Relationship\b[^>]*>/g)].map((m) => m[0]).find((t) => attr(t, "Id") === attr(tag, "r:id"));
+  if (!rel) throw new Error(`The workbook has no "${name}" sheet.`);
+  const target = attr(rel, "Target").replace(/^\//, "");
+  return target.startsWith("xl/") ? target : "xl/" + target;
+}
+
 /** Rows of cell text from the first sheet. Empty rows come back as []. */
 function readXlsx(buf) {
   const files = unzip(buf);
-  const sheetName = Object.keys(files).filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a, b) => parseInt(a.match(/(\d+)\.xml/)[1]) - parseInt(b.match(/(\d+)\.xml/)[1]))[0];
+  const first = Object.keys(files).filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a, b) => parseInt(a.match(/(\d+)\.xml/)[1]) - parseInt(b.match(/(\d+)\.xml/)[1]))[0];
+  return rowsOf(files, first);
+}
+
+/** The same for the sheet with this tab name. */
+function readSheet(buf, name) {
+  const files = unzip(buf);
+  return rowsOf(files, sheetPath(files, name));
+}
+
+function rowsOf(files, sheetName) {
   if (!sheetName || !files[sheetName]) throw new Error("The workbook has no sheet to read.");
   const strings = [];
   if (files["xl/sharedStrings.xml"]) for (const m of files["xl/sharedStrings.xml"].toString("utf8").matchAll(/<si>([\s\S]*?)<\/si>/g)) strings.push(unesc([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((x) => x[1]).join("")));
@@ -67,4 +88,4 @@ function excelDateTime(n) {
 /** Rows as CSV text (cells with a comma, quote or line break are quoted). */
 const toCSV = (rows) => rows.map((r) => r.map((c) => (/[",\n\r]/.test(String(c)) ? '"' + String(c).replace(/"/g, '""') + '"' : String(c))).join(",")).join("\n");
 
-module.exports = { unzip, readXlsx, excelDate, excelDateTime, toCSV };
+module.exports = { unzip, readXlsx, readSheet, excelDate, excelDateTime, toCSV };

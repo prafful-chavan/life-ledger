@@ -104,7 +104,7 @@ assert.ok(Ch.columns({ rows: [{ ym: "2026-01", values: { x: 5 } }], series: [{ k
 const long48 = Array.from({ length: 48 }, (_, i) => ({ ym: `${2022 + Math.floor((10 + i) / 12)}-${String(((10 + i) % 12) + 1).padStart(2, "0")}`, values: { a: 100 + i } })); svg = Ch.columns({ rows: long48, series: [{ key: "a", cls: "k" }] }); noOverlap(svg, "48 months"); noNaN(svg);
 
 // ── bridge ──
-svg = Ch.bridge({ items: [{ label: "Gross pay", value: 261564, kind: "total" }, { label: "Income tax (TDS)", value: -47961, kind: "delta" }, { label: "Provident fund", value: -9672, kind: "delta" }, { label: "Other deductions", value: -4000, kind: "delta" }, { label: "In your account", value: 199931, kind: "total", cls: "dc-b-net" }], label: "<x>" });
+svg = Ch.bridge({ items: [{ label: "Gross pay", value: 260000, kind: "total" }, { label: "Income tax (TDS)", value: -48000, kind: "delta" }, { label: "Provident fund", value: -9600, kind: "delta" }, { label: "Other deductions", value: -4000, kind: "delta" }, { label: "In your account", value: 198400, kind: "total", cls: "dc-b-net" }], label: "<x>" });
 noNaN(svg); inside(svg, 640, 260); noOverlap(svg, "bridge"); assert.ok(svg.includes('aria-label="&lt;x&gt;"')); assert.strictEqual((svg.match(/class="dc-connect"/g) || []).length, 4, "a connector between each pair");
 assert.ok(svg.includes("dc-b-total") && svg.includes("dc-b-down") && svg.includes("dc-b-net"), "totals, falls and the final figure are styled apart"); assert.ok(svg.includes(">−₹48k<") || svg.includes(">−₹47.9k<") || /−₹4\d(\.\d)?k</.test(svg), "a fall is written with a minus sign");
 {
@@ -117,7 +117,7 @@ assert.strictEqual(Ch.bridge({ items: [] }), ""); noNaN(Ch.bridge({ items: [{ la
 noOverlap(Ch.bridge({ items: Array.from({ length: 7 }, (_, i) => ({ label: "A fairly long label number " + i, value: 1000 * (i + 1), kind: "total" })), width: 360 }), "narrow bridge");
 
 // ── ladder ──
-svg = Ch.ladder({ items: [{ label: "Blazeclan", value: 29027, text: "" }, { label: "HashedIn by Deloitte", value: 44033, text: "+52%" }, { label: "Quantiphi", value: 120194, text: "+173%" }, { label: "Jaguar Land Rover", value: 204208, text: "+56%" }, { label: "TCS", value: 261564, text: "+9%" }], label: "Pay by job" });
+svg = Ch.ladder({ items: [{ label: "Job A", value: 30000, text: "" }, { label: "Job B", value: 45000, text: "+52%" }, { label: "Job C", value: 120000, text: "+173%" }, { label: "Job D", value: 190000, text: "+56%" }, { label: "Job E", value: 210000, text: "+9%" }], label: "Pay by job" });
 noNaN(svg); inside(svg, 720, 280); noOverlap(svg, "ladder"); for (const t of ["+52%", "+173%", "+56%", "+9%"]) assert.ok(svg.includes(`>${t}<`), t); assert.ok(!svg.includes(">+0%<"));
 { const bars = [...svg.matchAll(/<rect class="dc-b-total" x="[\d.]+" y="([\d.]+)"/g)].map((m) => +m[1]); assert.ok(bars.every((v, i) => i === 0 || v < bars[i - 1]), "each higher-paid job has a taller column"); }
 assert.strictEqual(Ch.ladder({ items: [] }), ""); noNaN(Ch.ladder({ items: [{ label: "Only", value: 100, text: "" }] })); noOverlap(Ch.ladder({ items: [{ label: "Only", value: 100, text: "" }, { label: "Second company with a long name", value: 50, text: "−50%" }], width: 340 }));

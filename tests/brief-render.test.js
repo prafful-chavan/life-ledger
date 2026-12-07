@@ -123,6 +123,9 @@ const strip = (h) => h.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/
   // ── Notices appear only when something is off ──
   const fine = { brief: { dataFreshness: { mutualFundsHoursOld: 1, stocksHoursOld: 1, usStocksHoursOld: 1 }, integrity: { alerts: [] } }, lawWatch: { stale: false, changes: [] }, holdingsCheck: { checkedOn: "2026-10-19", status: "ok", gaps: [] }, balanceSync: { checkedOn: "2026-10-20", status: "ok", updated: [], held: [] } };
   assert.deepStrictEqual(R.notices(fine, "2026-10-21"), [], "nothing to say when all is fine");
+  const cn = R.notices({ ...fine, cardNotices: [{ tone: "warn", kind: "due", text: "Card A bill of ₹500 is due 25 Oct, in 4 days." }, { tone: "info", kind: "new", text: "New statement" }, { text: "" }, null] }, "2026-10-21");
+  assert.deepStrictEqual(cn.map((n) => n.tone + ":" + n.text), ["warn:Card A bill of ₹500 is due 25 Oct, in 4 days.", "info:New statement"], "card notices are shown as given; empty ones are dropped");
+  assert.deepStrictEqual(R.notices({ ...fine, cardNotices: "x" }, "2026-10-21"), [], "a damaged card notices list is ignored");
   assert.ok(R.notices({ ...fine, brief: { ...fine.brief, dataFreshness: { mutualFundsHoursOld: 40 } } }, "2026-10-21")[0].text.includes("40 hours old"), "old prices");
   assert.ok(/saved copy from 20 Oct 2026/.test(R.notices({ ...fine, dataSource: { fromCache: true, cachedAt: "2026-10-20T04:30:00Z" } }, "2026-10-21")[0].text), "the saved-copy fallback is announced");
   assert.ok(/INDmoney: Alpha \(Prafful\)/.test(R.notices({ ...fine, holdingsCheck: { checkedOn: "2026-10-19", status: "gaps", gaps: [{ name: "Alpha", who: "Me", confirmed: true }, { name: "Gone", who: "Wife", confirmed: false }] } }, "2026-10-21")[0].text), "only gaps seen twice are reported");

@@ -89,3 +89,17 @@ assert.strictEqual(F.tradeFileText(put("p.csv", "a,b\n1,2\n")), "a,b\n1,2\n", "a
 assert.throws(() => F.tradeFileText(put("o.xlsx", xlsx([["just", "some"], ["other", "sheet"]]))), /no Groww, Upstox or INDmoney trade table/);
 fs.rmSync(dir, { recursive: true });
 console.log("mcp-xlsx-read tests passed");
+
+// A sheet can be asked for by its tab name, whatever its file number
+{
+  const sheet = (v) => `<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>${v}</t></is></c></row></sheetData></worksheet>`;
+  const book = zip([
+    { name: "xl/workbook.xml", data: '<workbook><sheets><sheet name="One" sheetId="1" r:id="rId1"/><sheet name="Bills &amp; Gaps" sheetId="2" r:id="rId2"/></sheets></workbook>' },
+    { name: "xl/_rels/workbook.xml.rels", data: '<Relationships><Relationship Id="rId1" Target="worksheets/sheet2.xml"/><Relationship Id="rId2" Target="/xl/worksheets/sheet1.xml"/></Relationships>' },
+    { name: "xl/worksheets/sheet1.xml", data: sheet("bills") }, { name: "xl/worksheets/sheet2.xml", data: sheet("one") },
+  ]);
+  assert.deepStrictEqual(X.readSheet(book, "One"), [["one"]]);
+  assert.deepStrictEqual(X.readSheet(book, "Bills & Gaps"), [["bills"]]);
+  assert.throws(() => X.readSheet(book, "Two"), /no "Two" sheet/);
+  assert.throws(() => X.readSheet(Buffer.from("not a zip"), "One"), /not an \.xlsx/);
+}

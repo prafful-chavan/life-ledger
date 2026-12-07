@@ -13,6 +13,7 @@ const Fit = require("./fitness.js");
 const Cal = require("./calendar.js");
 const LawWatch = require("./lawwatch.js");
 const BriefRender = require("./brief-render.js");
+const CardNotices = require("./card-notices.js");
 const HealthWatch = require("./health-watch.js");
 const TaxOracle = require("../tax-oracle.js");
 const { taxPlan } = require("./taxplan.js");
@@ -157,6 +158,7 @@ async function buildPack(s, a, ctx) {
     // How far the numbers can be trusted: the tax engine against its official reference cases, and where the data came from
     selfCheck: { taxCases: (() => { const r = TaxOracle.run(TaxCore.engine); return { total: r.total, passed: r.passed }; })() },
     dataSource: s.__source || { fromCache: false },
+    cardNotices: CardNotices.cardNotices(s, today),
   };
 }
 

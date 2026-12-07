@@ -44,9 +44,9 @@ assert.deepStrictEqual(dates({ frequency: "Monthly", nextDate: "2026-12-05", day
 
 // ── the calendar ──
 const HOUSEHOLD = [
-  item({ id: "car", name: "Car insurance", kind: "Insurance", amount: 12190, frequency: "Yearly", nextDate: "2027-04-01" }),
+  item({ id: "car", name: "Car insurance", kind: "Insurance", amount: 11800, frequency: "Yearly", nextDate: "2027-04-01" }),
   item({ id: "health", name: "Health", kind: "Insurance", amount: 0, frequency: "Yearly", nextDate: "2027-04-01" }),
-  item({ id: "lic", name: "LIC", kind: "Insurance", amount: 13250, frequency: "Half-yearly", nextDate: "2026-11-28" }),
+  item({ id: "lic", name: "LIC", kind: "Insurance", amount: 12600, frequency: "Half-yearly", nextDate: "2026-11-28" }),
   item({ id: "rent", name: "Rent", kind: "Rent", amount: 18000, frequency: "Monthly", nextDate: "2026-12-01" }),
   item({ id: "ppf", name: "PPF", kind: "Investment", amount: 5000, frequency: "Monthly", nextDate: "2026-11-20" }),
 ];
@@ -55,14 +55,14 @@ const HOUSEHOLD = [
   assert.strictEqual(c.months.length, 12); assert.strictEqual(c.months[0].key, "2026-11"); assert.strictEqual(c.months[11].key, "2027-10");
   assert.deepStrictEqual([c.from, c.to], [TODAY, "2027-10-31"]);
   const tot = Object.fromEntries(c.months.map((m) => [m.key, m.total]));
-  assert.strictEqual(tot["2026-11"], 13250 + 5000, "only what is still to come this month: LIC on the 28th, PPF on the 20th; rent starts in December");
-  assert.strictEqual(tot["2026-12"], 18000 + 5000); assert.strictEqual(tot["2027-04"], 18000 + 5000 + 12190); assert.strictEqual(tot["2027-05"], 18000 + 5000 + 13250);
+  assert.strictEqual(tot["2026-11"], 12600 + 5000, "only what is still to come this month: LIC on the 28th, PPF on the 20th; rent starts in December");
+  assert.strictEqual(tot["2026-12"], 18000 + 5000); assert.strictEqual(tot["2027-04"], 18000 + 5000 + 11800); assert.strictEqual(tot["2027-05"], 18000 + 5000 + 12600);
   assert.strictEqual(tot["2027-10"], 23000);
   // totals add up, cumulative runs, average is over the 12 months
-  assert.strictEqual(c.total, c.months.reduce((t, m) => t + m.total, 0)); assert.strictEqual(c.months[11].cumulative, c.total); assert.strictEqual(c.months[0].cumulative, 18250); assert.strictEqual(c.months[1].cumulative, 18250 + 23000);
+  assert.strictEqual(c.total, c.months.reduce((t, m) => t + m.total, 0)); assert.strictEqual(c.months[11].cumulative, c.total); assert.strictEqual(c.months[0].cumulative, 17600); assert.strictEqual(c.months[1].cumulative, 17600 + 23000);
   assert.strictEqual(c.perMonthAverage, Math.round((c.total / 12) * 100) / 100);
   assert.deepStrictEqual(c.heaviest.map((m) => m.key), ["2027-05", "2027-04", "2026-12"], "the three heaviest months, biggest first; ties by the earlier month");
-  assert.strictEqual(c.heaviest[0].total, 36250);
+  assert.strictEqual(c.heaviest[0].total, 35600);
   // a premium with no amount is listed, not counted, and still appears in its month
   assert.deepStrictEqual(c.missing.map((x) => x.id), ["health"]); assert.strictEqual(c.missing[0].next, "2027-04-01");
   const april = c.months.find((m) => m.key === "2027-04"); assert.ok(april.items.some((i) => i.name === "Health" && i.amount === null));
@@ -92,13 +92,13 @@ assert.strictEqual(O.build([item({ id: "a", amount: 0.1, frequency: "Once", next
 
 // ── from what the app holds ──
 {
-  const ins = O.fromInsurance([{ id: "1", type: "Car", policyName: "Altroz", insurer: "Digit", person: "Me", premium: 12190, frequency: "Yearly", nextDue: "2027-04-01" }, { id: "2", type: "Term life", premium: 0, nextDue: "" }, { id: "3", type: "Other", insurer: "LIC", premium: 13250, frequency: "Half-yearly", nextDue: "2026-11-28T00:00:00Z", person: "Both" }, null]);
-  assert.strictEqual(ins.length, 2, "no due date, not in the calendar"); assert.strictEqual(ins[0].name, "Car · Altroz"); assert.strictEqual(ins[0].amount, 12190); assert.strictEqual(ins[0].frequency, "Yearly"); assert.strictEqual(ins[1].nextDate, "2026-11-28");
+  const ins = O.fromInsurance([{ id: "1", type: "Car", policyName: "Altroz", insurer: "Digit", person: "Me", premium: 11800, frequency: "Yearly", nextDue: "2027-04-01" }, { id: "2", type: "Term life", premium: 0, nextDue: "" }, { id: "3", type: "Other", insurer: "LIC", premium: 12600, frequency: "Half-yearly", nextDue: "2026-11-28T00:00:00Z", person: "Both" }, null]);
+  assert.strictEqual(ins.length, 2, "no due date, not in the calendar"); assert.strictEqual(ins[0].name, "Car · Altroz"); assert.strictEqual(ins[0].amount, 11800); assert.strictEqual(ins[0].frequency, "Yearly"); assert.strictEqual(ins[1].nextDate, "2026-11-28");
   assert.strictEqual(O.fromInsurance([{ id: "q", type: "Health", premium: 1, frequency: "Weekly", nextDue: "2027-01-01" }])[0].frequency, "Yearly", "an unknown frequency falls back to yearly");
   assert.strictEqual(O.fromInsurance([{ id: "q", premium: 1, nextDue: "2027-01-01" }])[0].name, "Insurance");
   assert.strictEqual(O.fromInsurance([{ id: "q", type: "Health", insurer: "New India", premium: 1, nextDue: "2027-01-01" }])[0].name, "Health · New India");
   assert.deepStrictEqual(O.fromInsurance(null), []);
-  assert.strictEqual(O.build(ins, TODAY).months[0].total, 13250);
+  assert.strictEqual(O.build(ins, TODAY).months[0].total, 12600);
 }
 {
   const loans = O.fromLiabilities([{ id: "l", name: "Car loan", emi: 18250, emiDay: 5, owner: "Me" }, { id: "closed", name: "Closed", emi: 0, emiDay: 4 }, { id: "noday", name: "No day", emi: 5, emiDay: 0 }, { id: "bad", emi: 5, emiDay: 32 }, null], TODAY);
