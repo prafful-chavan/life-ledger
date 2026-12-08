@@ -143,3 +143,20 @@ Your Closing Balance on 30-11-24:                 28213.41
 `);
   assert.deepEqual(r.lines.map((l) => [l.amount, l.balance, l.gap]), [[-30000, 11552.41, 0], [16661, 28213.41, 0]]);
 });
+const DOWN = (credits) => `                 Statement From    : 01-09-2026 to 30-09-2026
+                          DEP TFR
+01/09/2026      01/09/2026   UPI/CR/111/SOMEONE           -            -              20,000.00          21,000.00
+                             MAYUR BRANCH
+                          WDL TFR
+02/09/2026      02/09/2026   UPI/DR/222/BROKER            -        500.00              -               20,500.00
+
+Statement Summary : 01-09-2026 To 30-09-2026
+    1,000.00CR                  1              1                 500.00                   ${credits}                      20,500.00CR
+`;
+test("SBI app download: details from above and below, totals must match the summary", () => {
+  const r = require("../mcp/bank-parsers.js").sbi(DOWN("20,000.00"));
+  assert.deepEqual(r.lines.map((l) => [l.date, l.amount, l.balance, l.gap]), [["2026-09-01", 20000, 21000, 0], ["2026-09-02", -500, 20500, 0]]);
+  assert.equal(r.lines[0].text, "DEP TFR UPI/CR/111/SOMEONE MAYUR BRANCH");
+  assert.equal(r.opening, 1000);
+  assert.ok(require("../mcp/bank-parsers.js").sbi(DOWN("99,999.00")).lines.every((l) => l.gap !== 0));
+});

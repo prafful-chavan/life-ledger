@@ -152,8 +152,33 @@ function federalOwn(text) {
   const r = ordered(text.split("\n"), anchor, opening, (m) => ({ date: `${m[3]}-${m[2]}-${m[1]}`, text: m[4].trim(), amount: r2(num(m[6]) - num(m[5])), balance: signed(m[7], m[8]) }));
   return { bank: "Federal Bank", opening, closing: r.closing, lines: r.lines };
 }
+/** SBI statement downloaded from the app: date, value date, details, ref, debit, credit, balance. The details wrap above and below. */
+function sbiDownload(text) {
+  const anchor = /^\s*(\d{2})\/(\d{2})\/(\d{4})\s+\d{2}\/\d{2}\/\d{4}\s+(.*?)\s+(-|\d+)\s+(?:-\s+)?(-|[\d,]+\.\d{2})\s+(-|[\d,]+\.\d{2})\s+([\d,]+\.\d{2})\s*$/;
+  const kind = /^(DEP TFR|WDL TFR|CEMTEX|POS |ATM |CHQ |INB |CASH |DEBIT|CREDIT|INTEREST)/, end = /^(Page no|Balance$|Statement Summary|Brought Forward|Please do not)/i;
+  const val = (v) => (v === "-" ? 0 : num(v)), lines = [];
+  let before = [], cur = null;
+  for (const row of text.split("\n")) {
+    const t = row.trim(), m = anchor.exec(row);
+    if (m) { cur = { date: `${m[3]}-${m[2]}-${m[1]}`, text: [...before, m[4].trim()].join(" "), amount: r2(val(m[7]) - val(m[6])), balance: num(m[8]) }; lines.push(cur); before = []; }
+    else if (!t || end.test(t)) { cur = null; }
+    else if (kind.test(t)) { before = [t]; cur = null; }
+    else if (cur) cur.text = `${cur.text} ${t}`;
+    else if (before.length) before.push(t);
+  }
+  const sum = /([\d,]+\.\d{2})CR\s+(\d+)\s+(\d+)\s+([\d,]+\.\d{2})\s+([\d,]+\.\d{2})\s+([\d,]+\.\d{2})CR/.exec(text);
+  const opening = sum ? num(sum[1]) : lines.length ? r2(lines[0].balance - lines[0].amount) : null;
+  let prev = opening;
+  const checked = lines.map((l) => { const gap = r2(l.balance - prev - l.amount); prev = l.balance; return { ...l, text: l.text.replace(/\s+/g, " ").trim(), gap: Math.abs(gap) <= 0.011 ? 0 : gap }; });
+  // the statement's own summary must agree: counts, totals and closing balance
+  const total = (sign) => r2(checked.filter((l) => l.amount * sign > 0).reduce((a, l) => a + l.amount * sign, 0));
+  const count = (sign) => checked.filter((l) => l.amount * sign > 0).length;
+  const agrees = !!sum && count(-1) === Number(sum[2]) && count(1) === Number(sum[3]) && total(-1) === num(sum[4]) && total(1) === num(sum[5]) && prev === num(sum[6]);
+  return { bank: "SBI Savings", opening, closing: sum ? num(sum[6]) : prev, lines: agrees ? checked : checked.map((l) => ({ ...l, gap: l.gap || 0.02 })) };
+}
 /** SBI savings e-account statement: dd-mm-yy, details, credit, debit, balance. */
 function sbi(text) {
+  if (/Statement From\s*:/i.test(text)) return sbiDownload(text);
   const open = /Balance on \d{2}-\d{2}-\d{2}:\s+([\d,]+\.\d{2})/.exec(text), close = /Closing Balance on \d{2}-\d{2}-\d{2}:\s+([\d,]+\.\d{2})/.exec(text);
   if (!open || !close) return { bank: "SBI Savings", opening: null, closing: null, lines: [] };
   const anchor = /^\s*(\d{2})-(\d{2})-(\d{2})\s+(.*?)\s+(-|[\d,]+(?:\.\d{2})?)\s+(-|[\d,]+(?:\.\d{2})?)\s+([\d,]+\.\d{2})\s*$/;   // an empty column is "0" or "-"
