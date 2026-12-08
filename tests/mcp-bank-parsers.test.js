@@ -135,3 +135,11 @@ test("SBI e-account statement that does not reach its closing balance is marked 
   const r = require("../mcp/bank-parsers.js").sbi(SBI("998.04"));
   assert.ok(r.lines.every((l) => l.gap !== 0));
 });
+test("SBI's older layout prints a dash in the empty column", () => {
+  const r = require("../mcp/bank-parsers.js").sbi(`             Balance on 01-11-24:              41552.41          null
+ 01-11-24      UPI/DR/111/SOMEONE/31924                       -                       -         30000.00        11552.41
+ 03-11-24      CHQ TRFR FROM                             110052                16661.00                -        28213.41
+Your Closing Balance on 30-11-24:                 28213.41
+`);
+  assert.deepEqual(r.lines.map((l) => [l.amount, l.balance, l.gap]), [[-30000, 11552.41, 0], [16661, 28213.41, 0]]);
+});

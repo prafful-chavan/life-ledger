@@ -156,8 +156,9 @@ function federalOwn(text) {
 function sbi(text) {
   const open = /Balance on \d{2}-\d{2}-\d{2}:\s+([\d,]+\.\d{2})/.exec(text), close = /Closing Balance on \d{2}-\d{2}-\d{2}:\s+([\d,]+\.\d{2})/.exec(text);
   if (!open || !close) return { bank: "SBI Savings", opening: null, closing: null, lines: [] };
-  const anchor = /^\s*(\d{2})-(\d{2})-(\d{2})\s+(.*?)\s+([\d,]+(?:\.\d{2})?)\s+([\d,]+(?:\.\d{2})?)\s+([\d,]+\.\d{2})\s*$/;
-  const r = ordered(text.split("\n"), anchor, num(open[1]), (m) => ({ date: `20${m[3]}-${m[2]}-${m[1]}`, text: m[4].replace(/\s+-$/, "").replace(/\s+/g, " ").trim(), amount: r2(num(m[5]) - num(m[6])), balance: num(m[7]) }));
+  const anchor = /^\s*(\d{2})-(\d{2})-(\d{2})\s+(.*?)\s+(-|[\d,]+(?:\.\d{2})?)\s+(-|[\d,]+(?:\.\d{2})?)\s+([\d,]+\.\d{2})\s*$/;   // an empty column is "0" or "-"
+  const val = (v) => (v === "-" ? 0 : num(v));
+  const r = ordered(text.split("\n"), anchor, num(open[1]), (m) => ({ date: `20${m[3]}-${m[2]}-${m[1]}`, text: m[4].replace(/\s+-$/, "").replace(/\s+/g, " ").trim(), amount: r2(val(m[5]) - val(m[6])), balance: num(m[7]) }));
   // the last row must reach the printed closing balance, or a row was not read
   if (Math.abs(r.closing - num(close[1])) > 0.011) return { bank: "SBI Savings", opening: num(open[1]), closing: num(close[1]), lines: r.lines.map((l) => ({ ...l, gap: l.gap || r2(num(close[1]) - r.closing) })) };
   return { bank: "SBI Savings", opening: num(open[1]), closing: num(close[1]), lines: r.lines };
