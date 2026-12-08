@@ -33,7 +33,7 @@
         + `<div id="clResults" class="dc-panel cc-panel">${results(s)}</div></div></div>`;
     }
     const msg = s.status === "loading" ? "Opening the file from Drive…" : s.status === "error" ? `<span class="up-warn">${h(s.error || "Could not open the line items.")}</span>` : "Every line of every card statement can be searched and added up here. The file is encrypted and kept in your Google Drive.";
-    return `<div class="dc-panel cc-panel"><div class="up-card"><h4>Card line items</h4><p class="dv-note">${msg}</p>${s.status === "loading" ? "" : `<button type="button" class="ghost-button up-btn" data-act="cl-open">${s.status === "error" ? "Try again" : "Open line items"}</button>`}</div></div>`;
+    return `<div class="dc-panel cc-panel"><div class="up-card"><h4>Card line items</h4><p class="dv-note">${msg}</p>${s.status === "loading" ? "" : `<button type="button" class="ghost-button up-btn" data-act="cl-open">${s.status === "error" ? "Try again" : "Show my card transactions"}</button>`}</div></div>`;
   }
   return { panel, results };
 });
