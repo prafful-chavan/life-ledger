@@ -13,7 +13,8 @@ const RULES = [
   { source: "icici-bank",    kind: "bank", from: /estatement@icici\.bank\.in/i, subject: /bank statement/i },
   { source: "federal-bank",  kind: "bank", from: /transactions@transactions\.indmoney\.com/i, subject: /federal bank savings a\/c statement/i },
   { source: "bom-bank",      kind: "bank", from: /mahaalert@(bankofmaharashtra\.bank\.in|mahabank\.co\.in)/i, subject: /statement/i },
-  { source: "sbi-bank",      kind: "bank", from: /cbssbicas@alerts\.sbi\.bank\.in/i, subject: /e-account statement/i },
+  { source: "sbi-bank",      kind: "bank", from: /cbssbi\.?cas@alerts\.sbi\.(bank|co)\.in/i, subject: /e-account statement/i },
+  { source: "federal-bank",  kind: "bank", from: /fedmail@federal\.bank\.in/i, subject: /statement of a\/c/i },
 ];
 
 /** { sender, subject } -> { source, kind } or null (offers, alerts, broker statements...). */

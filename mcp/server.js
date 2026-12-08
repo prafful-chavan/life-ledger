@@ -20,6 +20,7 @@ const { taxPlan } = require("./taxplan.js");
 const TaxCore = require("../tax-core.js");
 const Market = require("./market.js");
 const Protection = require("../protection-core.js");
+const Measure = require("../goals-measure-core.js");
 const { fetchState } = require("./vault-client.js");
 const keychain = require("./keychain.js");
 
@@ -54,8 +55,14 @@ function trackedSaved(state, g) {
   }
 }
 
-function goalsView(state) {
+function goalsView(state, today = todayISO()) {
+  const inr = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
   return (state.goals || []).map((g) => {
+    // Goals counted in kg, hours, days or income are not money: they carry the app's own wording instead of rupee amounts
+    if ((g.unit && g.unit !== "₹") || g.kind === "measure" || g.kind === "score" || g.kind === "income") {
+      const v = Measure.view(g, today, { inr });
+      return { name: g.name, category: g.category, owner: g.owner, dueDate: g.dueDate, progressPct: v.pct, measured: { headline: v.headline, detail: v.detail, done: v.done } };
+    }
     const live = trackedSaved(state, g);
     const saved = live == null ? g.saved : Math.round(live);
     return { name: g.name, category: g.category, owner: g.owner, target: g.target, saved, progressPct: g.target ? Math.round((saved / g.target) * 1000) / 10 : null, dueDate: g.dueDate, followsHoldings: live != null ? g.track : null };

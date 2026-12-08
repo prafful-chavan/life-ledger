@@ -22,10 +22,11 @@ async function main() {
   const [manifestPath, outDir] = process.argv.slice(2);
   if (!manifestPath || !outDir) { console.error("usage: statements-open.js MANIFEST.json OUTDIR [--mobile DIGITS]"); process.exit(2); }
   const mi = process.argv.indexOf("--mobile");
-  const mobile = mi > 0 ? process.argv[mi + 1] : process.env.LL_MOBILE || "";
+  const given = mi > 0 ? process.argv[mi + 1] : process.env.LL_MOBILE || "";
   const l = C.login(process.env);
   const r = await V.fetchState({ gatewayUrl: l.gatewayUrl, password: l.password });
   const dob = r.data.people && r.data.people.me && r.data.people.me.dob;
+  const mobile = given || (r.data.people && r.data.people.me && r.data.people.me.mobileLast5) || "";   // SBI savings needs it
   const last4Of = (src) => { const b = (r.data.cardBills || []).filter((x) => x.last4 && (src === "sbi-card" ? /^SBI/i.test(x.card) : false)).pop(); return b ? b.last4 : ""; };
   fs.mkdirSync(outDir, { recursive: true });
   const rows = JSON.parse(fs.readFileSync(manifestPath, "utf8")), report = [];

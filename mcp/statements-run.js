@@ -43,10 +43,10 @@ async function main() {
         newBills.push({ card: p.statement.card, last4: old ? old.last4 : "", statementDate: p.statement.stmt, due: p.statement.dueDate, amount: p.statement.closing, min: p.statement.minDue });
       }
       report.push({ file: f, card: p.statement.card, date: p.statement.stmt, status: m.status, lines: rec.lines.length, closing: p.statement.closing, problems: m.problems });
-    } else if (["idfc-bank", "icici-bank", "federal-bank", "bom-bank"].includes(source)) {
-      const parts = source === "idfc-bank" ? [["idfc", BP.idfc(text)]] : source === "federal-bank" ? [["federal", BP.federal(text)]] : source === "bom-bank" ? [["bom", BP.bom(text, null)]] : BP.icici(text).map((s) => [s.bank === "ICICI PPF" ? "ppf" : "sav", s]);
+    } else if (["idfc-bank", "icici-bank", "federal-bank", "bom-bank", "sbi-bank"].includes(source)) {
+      const parts = source === "idfc-bank" ? [["idfc", BP.idfc(text)]] : source === "federal-bank" ? [["federal", BP.federal(text)]] : source === "bom-bank" ? [["bom", BP.bom(text, null)]] : source === "sbi-bank" ? [["sbi", BP.sbi(text)]] : BP.icici(text).map((s) => [s.bank === "ICICI PPF" ? "ppf" : "sav", s]);
       for (const [key, p] of parts) {
-        const i = accounts.findIndex((a) => (key === "idfc" || key === "federal" || key === "bom" ? a.id.startsWith(key) : key === "ppf" ? a.id.includes("ppf") : a.id.startsWith("icici-") && !a.id.includes("ppf")));
+        const i = accounts.findIndex((a) => (key === "idfc" || key === "federal" || key === "bom" || key === "sbi" ? a.id.startsWith(key) : key === "ppf" ? a.id.includes("ppf") : a.id.startsWith("icici-") && !a.id.includes("ppf")));
         if (i < 0) { report.push({ file: f, status: "no account", problems: [key] }); continue; }
         const r = I.appendBank(accounts[i], p);
         if (r.status === "new") { accounts[i] = r.account; bankChanged = true; }

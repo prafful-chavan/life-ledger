@@ -38,3 +38,7 @@ test("Federal and Bank of Maharashtra passwords use the name letters in their ow
   assert.equal(S.passwordCandidates("federal-bank", h)[0], "TEST0302");
   assert.equal(S.passwordCandidates("bom-bank", h)[0], "test0302");
 });
+test("the banks' own senders are recognised, with or without the dot SBI puts in", () => {
+  assert.equal(S.classify({ sender: "fedmail@federal.bank.in", subject: "Statement of A/C 1XXXX for 01/01/2030" }).source, "federal-bank");
+  for (const sender of ["cbssbi.cas@alerts.sbi.bank.in", "cbssbicas@alerts.sbi.co.in"]) assert.equal(S.classify({ sender, subject: "E-account statement for your SBI account(s)." }).source, "sbi-bank");
+});

@@ -114,6 +114,7 @@ function iciciHistory(text, before) {
 }
 /** Federal Bank (newest first): date, details, signed amount, balance; the lines below carry the narration and a transaction id. */
 function federal(text) {
+  if (/Statement of account for the period of/i.test(text)) return federalOwn(text);
   const rows = text.split("\n"), anchor = /^\s*(\d{2})-(\d{2})-(\d{4})\s+(.*?)\s+([+-]) ([\d,]+\.\d{2})\s+([\d,]+\.\d{2})\s*$/;
   const open = /Opening balance[\s\S]{0,80}?₹\s*([\d,]+\.\d{2})/.exec(text), close = /Closing Balance[\s\S]{0,160}?₹\s*[\d,]+\.\d{2}\s+₹\s*[\d,]+\.\d{2}\s+₹\s*[\d,]+\.\d{2}\s+₹\s*([\d,]+\.\d{2})/.exec(text);
   const hits = []; rows.forEach((l, i) => { const m = anchor.exec(l); if (m) hits.push({ i, m }); });
@@ -125,6 +126,41 @@ function federal(text) {
   let prev = open ? num(open[1]) : null;
   const lines = got.map((l) => { const g = prev == null ? 0 : r2(l.balance - prev - l.amount); prev = l.balance; return { ...l, gap: g }; });
   return { bank: "Federal Bank", opening: open ? num(open[1]) : null, closing: close ? num(close[1]) : prev, lines };
+}
+
+/** Rows of a statement printed oldest first: the lines under a row (up to a blank one) carry the rest of its details; the balance proves each amount. */
+function ordered(rows, anchor, opening, read) {
+  const lines = [];
+  let prev = opening, cur = null;
+  for (const row of rows) {
+    const m = anchor.exec(row), t = row.trim();
+    if (m) {
+      const l = read(m), gap = r2(l.balance - prev - l.amount);
+      cur = { ...l, gap: Math.abs(gap) <= 0.011 ? 0 : gap };   // banks print the opening a paisa out now and then
+      prev = l.balance; lines.push(cur);
+    } else if (!t || /GRAND TOTAL|Closing Balance|All dates|^Visit /i.test(t)) cur = null;
+    else if (cur) cur.text = (cur.text + " " + t).replace(/\s+/g, " ").trim();
+  }
+  return { lines, closing: prev };
+}
+/** Federal Bank's own monthly e-statement: date, value date, details, type, id, withdrawal, deposit, balance, Cr/Dr. */
+function federalOwn(text) {
+  const open = /Opening Balance\s+OPNBAL\s+([\d,.]+)\s+(CR|DR)/i.exec(text);
+  if (!open) return { bank: "Federal Bank", opening: null, closing: null, lines: [] };
+  const signed = (v, side) => (side === "DR" ? -1 : 1) * num(v), opening = signed(open[1], open[2].toUpperCase());
+  const anchor = /^\s*(\d{2})\/(\d{2})\/(\d{4})\s+\d{2}\/\d{2}\/\d{4}\s+(.*?)\s+[A-Z]{2,6}\s+[A-Z]?\d+\s+(?:\S+\s+)??([\d,]+(?:\.\d+)?)\s+([\d,]+(?:\.\d+)?)\s+([\d,]+(?:\.\d+)?)\s+(CR|DR)\s*$/;
+  const r = ordered(text.split("\n"), anchor, opening, (m) => ({ date: `${m[3]}-${m[2]}-${m[1]}`, text: m[4].trim(), amount: r2(num(m[6]) - num(m[5])), balance: signed(m[7], m[8]) }));
+  return { bank: "Federal Bank", opening, closing: r.closing, lines: r.lines };
+}
+/** SBI savings e-account statement: dd-mm-yy, details, credit, debit, balance. */
+function sbi(text) {
+  const open = /Balance on \d{2}-\d{2}-\d{2}:\s+([\d,]+\.\d{2})/.exec(text), close = /Closing Balance on \d{2}-\d{2}-\d{2}:\s+([\d,]+\.\d{2})/.exec(text);
+  if (!open || !close) return { bank: "SBI Savings", opening: null, closing: null, lines: [] };
+  const anchor = /^\s*(\d{2})-(\d{2})-(\d{2})\s+(.*?)\s+([\d,]+(?:\.\d{2})?)\s+([\d,]+(?:\.\d{2})?)\s+([\d,]+\.\d{2})\s*$/;
+  const r = ordered(text.split("\n"), anchor, num(open[1]), (m) => ({ date: `20${m[3]}-${m[2]}-${m[1]}`, text: m[4].replace(/\s+-$/, "").replace(/\s+/g, " ").trim(), amount: r2(num(m[5]) - num(m[6])), balance: num(m[7]) }));
+  // the last row must reach the printed closing balance, or a row was not read
+  if (Math.abs(r.closing - num(close[1])) > 0.011) return { bank: "SBI Savings", opening: num(open[1]), closing: num(close[1]), lines: r.lines.map((l) => ({ ...l, gap: l.gap || r2(num(close[1]) - r.closing) })) };
+  return { bank: "SBI Savings", opening: num(open[1]), closing: num(close[1]), lines: r.lines };
 }
 
 /** Bank of Maharashtra: numbered rows with the details on the row and the lines around it; amount + balance are the last two figures. */
@@ -144,4 +180,4 @@ function bom(text, openingBalance) {
   });
   return { bank: "Bank of Maharashtra", opening: openingBalance == null ? null : openingBalance, closing: prev, lines: lines.map(({ _prev, ...l }) => l) };
 }
-module.exports = { idfc, idfcYearly, icici, iciciHistory, federal, bom, num, r2 };
+module.exports = { idfc, idfcYearly, icici, iciciHistory, federal, bom, sbi, num, r2 };

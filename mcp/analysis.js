@@ -289,7 +289,8 @@ function integrity(state, fxOverride) {
 function freshness(state, now = Date.now()) {
   const newest = (list, f) => (list || []).reduce((m, x) => Math.max(m, f(x) || 0), 0);
   const mf = newest(state.mutualFunds, (x) => num(x.navFetchedAt));
-  const parse = (s) => { const t = Date.parse(String(s || "").replace(/,/g, "")); return Number.isFinite(t) ? t : 0; };
+  // The app writes this as Indian clock time with no zone ("08 Dec 2026, 06:37 PM"); the cloud jobs run in UTC, so the zone is said here
+  const parse = (s) => { const v = String(s || "").replace(/,/g, ""); const t = Date.parse(/[AP]M$/i.test(v) ? v + " GMT+0530" : v); return Number.isFinite(t) ? t : 0; };
   const st = newest(state.stocks, (x) => parse(x.priceDate)), us = newest(state.usstocks, (x) => parse(x.priceDate));
   const gold = Date.parse((state.goldPrice && state.goldPrice.lastFetched) || "") || 0;
   const age = (t) => (t ? r1((now - t) / 3600000) : null);

@@ -1,5 +1,5 @@
 // Bank statement parsers on made-up statements in each bank's layout: lines, directions, wrapped details, and what a missing line looks like.
-const assert = require("assert");
+const assert = require("assert"), test = require("node:test");
 const P = require("../mcp/bank-parsers.js");
 
 // IDFC FIRST monthly: details above and below the dated line; direction comes from the balance
@@ -100,3 +100,38 @@ const b = P.bom(bom, 0);
 assert.deepStrictEqual(b.lines.map((l) => [l.date, l.amount, l.balance, l.gap]), [["2030-03-17", 500, 500, 0], ["2030-03-18", -100, 400, 0]]);
 assert.ok(/UPI 1\/IDFB\/Self/.test(b.lines[0].text) && /ATM CASH/.test(b.lines[1].text));
 console.log("mcp-bank-parsers: all passed");
+
+test("Federal's own e-statement: amounts from withdrawal and deposit, details from the lines below", () => {
+  const P = require("../mcp/bank-parsers.js");
+  const r = P.federal(`    Statement of account for the period of 01/01/2030 to 31/01/2030
+                                     Opening Balance                OPNBAL                                    0         CR
+
+     05/01/2030   05/01/2030               UPI              TFR     S1111111                 0          20000       20000       CR
+                                 IN/123456789012/someone
+
+     06/01/2030   06/01/2030    IFN/AUTOPAY-     TFR     S2222222                       500.50          0         19499.50     CR
+                                       BROKER
+
+                                   GRAND TOTAL                                           500.50      20000
+`);
+  assert.deepEqual(r.lines.map((l) => [l.date, l.amount, l.balance, l.gap]), [["2030-01-05", 20000, 20000, 0], ["2030-01-06", -500.5, 19499.5, 0]]);
+  assert.equal(r.lines[0].text, "UPI IN/123456789012/someone");
+  assert.equal(r.lines[1].text, "IFN/AUTOPAY- BROKER");
+  assert.equal(r.closing, 19499.5);
+});
+const SBI = (close) => `     Opening null
+             Balance on 01-01-30:                  785.84          null     null
+   08-01-30       UPI/CR/111/SOMEONE/Pay                                  -                 2000.00                 0        2785.85
+   09-01-30       OTHPG 222 SHOP                    0124305400                              0          2287.81          498.04
+
+Your Closing Balance on 31-01-30:                 ${close}
+`;
+test("SBI e-account statement: credit and debit columns, a paisa of rounding allowed", () => {
+  const r = require("../mcp/bank-parsers.js").sbi(SBI("498.04"));
+  assert.deepEqual(r.lines.map((l) => [l.date, l.amount, l.balance, l.gap]), [["2030-01-08", 2000, 2785.85, 0], ["2030-01-09", -2287.81, 498.04, 0]]);
+  assert.equal(r.closing, 498.04);
+});
+test("SBI e-account statement that does not reach its closing balance is marked as not adding up", () => {
+  const r = require("../mcp/bank-parsers.js").sbi(SBI("998.04"));
+  assert.ok(r.lines.every((l) => l.gap !== 0));
+});
