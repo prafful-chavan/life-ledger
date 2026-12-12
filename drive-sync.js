@@ -154,8 +154,10 @@
     });
 
     if (response.status === 401) {
-      // Token expired — clear cache and retry (once) with a fresh token
+      // Token expired — clear cache and retry (once) with a fresh token.
+      // A second 401 means a fresh token is refused too: hand it back instead of looping and re-opening sign-in forever.
       clearToken();
+      if (options._retried) return response;
       if (options.silent) {
         throw new Error("Drive token expired. Tap Sync to reconnect.");
       }
@@ -419,39 +421,38 @@
     try { localStorage.setItem(REMOTE_MTIME_KEY, isoTime); } catch(e) {}
   }
 
+  /**
+   * Finds a file by name and downloads it. Answers null ONLY when Drive replied and the file is not there.
+   * Any other failure (signed out, token expired, Drive error) throws and says so: a file that exists must never be
+   * reported as "not in your Drive", because that sends people to re-run loaders that already ran.
+   * Called from a button, so by default an expired sign-in is renewed; pass { silent: true } to forbid the pop-up.
+   */
   async function downloadRemoteFileByName(filename, options = {}) {
-    if (!isConfigured()) return null;
-    try {
-      const query = encodeURIComponent(
-        `name='${filename}' and trashed=false`
-      );
-      const response = await driveFetch(
-        `https://www.googleapis.com/drive/v3/files?q=${query}&spaces=drive&fields=files(id,name,mimeType,modifiedTime)&pageSize=1`,
-        { ...options, silent: true }
-      );
-      if (!response.ok) return null;
-      const data = await response.json();
-      const files = data.files || [];
-      if (!files.length) return null;
+    if (!isConfigured()) throw new Error("Add your Google Client ID in config.js.");
+    const query = encodeURIComponent(`name='${filename}' and trashed=false`);
+    const response = await driveFetch(
+      `https://www.googleapis.com/drive/v3/files?q=${query}&spaces=drive&orderBy=modifiedTime%20desc&fields=files(id,name,mimeType,modifiedTime)&pageSize=1`,
+      options
+    );
+    if (!response.ok) throw new Error(`Google Drive answered ${response.status} while looking for ${filename}. Reconnect Drive and try again.`);
+    const data = await response.json();
+    const files = data.files || [];
+    if (!files.length) return null;
 
-      const file = files[0];
-      const isGoogleSheet = file.mimeType === "application/vnd.google-apps.spreadsheet";
-      const downloadUrl = isGoogleSheet
-        ? `https://www.googleapis.com/drive/v3/files/${file.id}/export?mimeType=application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
-        : `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`;
+    const file = files[0];
+    const isGoogleSheet = file.mimeType === "application/vnd.google-apps.spreadsheet";
+    const downloadUrl = isGoogleSheet
+      ? `https://www.googleapis.com/drive/v3/files/${file.id}/export?mimeType=application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
+      : `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`;
 
-      const fileRes = await driveFetch(downloadUrl, { ...options, silent: true });
-      if (!fileRes.ok) return null;
-      const buffer = await fileRes.arrayBuffer();
-      return {
-        filename: file.name,
-        buffer,
-        modifiedTime: file.modifiedTime
-      };
-    } catch (e) {
-      console.warn(`[drive-sync] downloadRemoteFileByName(${filename}):`, e.message);
-      return null;
-    }
+    const fileRes = await driveFetch(downloadUrl, options);
+    if (!fileRes.ok) throw new Error(`Google Drive answered ${fileRes.status} while downloading ${filename}. Reconnect Drive and try again.`);
+    const buffer = await fileRes.arrayBuffer();
+    return {
+      filename: file.name,
+      buffer,
+      modifiedTime: file.modifiedTime
+    };
   }
 
   async function downloadMasterHoldingsFile(options = {}) {
