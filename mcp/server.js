@@ -23,6 +23,8 @@ const Protection = require("../protection-core.js");
 const Measure = require("../goals-measure-core.js");
 const { fetchState } = require("./vault-client.js");
 const keychain = require("./keychain.js");
+const Records = require("./records.js");
+const { decryptVault } = require("./vault-client.js");
 
 // The law check: the monthly run's result in the vault when there is one, else the Mac's file
 const lawWatchOf = (s, today) => (s && s.lawWatch && s.lawWatch.checkedOn ? LawWatch.fromRecord(s.lawWatch, today) : LawWatch.lawWatch(today));
@@ -208,15 +210,35 @@ const TOOLS = [
     } },
   { name: "law_watch", description: "The saved result of the monthly tax-law check (what it found last time) and whether it is up to date. Read-only.", inputSchema: { type: "object", properties: {} }, run: async (s) => ({ previous: s.lawWatch || null, status: lawWatchOf(s, todayISO()) }) },
   { name: "data_freshness", description: "How many hours old each price source is.", inputSchema: { type: "object", properties: {} }, run: async (s) => A.freshness(s) },
+  { name: "list_data", description: "Every kind of data in Life Ledger: each list's name, row count, fields and date span (all months). Includes bankLines and cardLines (every statement line). Start here, then call get_records or group_records.", inputSchema: { type: "object", properties: {} }, run: async (s, a, ctx) => { const f = await ctx.lineFiles(); return { collections: Records.catalog(Records.collections({ vault: s, ...f }, todayISO())), notes: f.notes }; } },
+  { name: "get_records", description: "Raw rows of any collection from list_data (expenses, income, mutualFunds, stocks, sales, brokerTrades, bankLines, cardLines, documents, goals, ...), every month unless filtered. Filters: month (YYYY-MM) or from/to (YYYY-MM-DD), where {field: exact value}, search (text anywhere in the row). sort: field or -field. fields: columns to return. Pages of up to 500 rows (default 300): keep calling with offset = nextOffset until it is null to read everything. Read-only.", inputSchema: { type: "object", properties: { collection: { type: "string" }, month: { type: "string" }, from: { type: "string" }, to: { type: "string" }, where: { type: "object" }, search: { type: "string" }, fields: { type: "array", items: { type: "string" } }, sort: { type: "string" }, limit: { type: "number" }, offset: { type: "number" } }, required: ["collection"] }, run: async (s, a, ctx) => Records.getRecords(Records.collections({ vault: s, ...(await ctx.lineFiles()) }, todayISO()), a) },
+  { name: "group_records", description: "Counts and totals of a collection grouped by fields, over every matching row. by: e.g. [\"category\"], [\"month\",\"category\"], [\"category\",\"note\"] (\"month\" = YYYY-MM of the date). sum defaults to amount. Same filters as get_records. Returns the biggest groups first (limit, default 300, max 600); groups tells how many there are. Good for spotting a note filed under an odd category. Read-only.", inputSchema: { type: "object", properties: { collection: { type: "string" }, by: { type: "array", items: { type: "string" } }, sum: { type: "string" }, month: { type: "string" }, from: { type: "string" }, to: { type: "string" }, where: { type: "object" }, search: { type: "string" }, limit: { type: "number" } }, required: ["collection", "by"] }, run: async (s, a, ctx) => Records.groupRecords(Records.collections({ vault: s, ...(await ctx.lineFiles()) }, todayISO()), a) },
 ];
 
 function loadJson(file) { try { return JSON.parse(fs.readFileSync(path.join(dir, file), "utf8")); } catch { return {}; } }
+
+/** The bank and card statement lines live in the synced Drive folder, sealed with the vault password. Missing = a note, not a failure. */
+async function readLineFiles() {
+  const out = { bankFile: null, cardFile: null, notes: [] };
+  const root = path.join(os.homedir(), "Library/CloudStorage");
+  let folder = null;
+  try { const d = fs.readdirSync(root).find((n) => n.startsWith("GoogleDrive-")); if (d) folder = path.join(root, d, "My Drive/Life-Ledger-Data"); } catch { /* no Drive app */ }
+  const password = keychain.read();
+  for (const [key, name] of [["bankFile", "bank-lines.enc.json"], ["cardFile", "card-lines.enc.json"]]) {
+    try {
+      if (!folder) throw new Error("Google Drive for desktop is not set up on this Mac");
+      out[key] = await decryptVault(JSON.parse(fs.readFileSync(path.join(folder, name), "utf8")), password);
+    } catch (e) { out.notes.push(`${name} could not be read: ${e.message}`); }
+  }
+  return out;
+}
 
 let historyCache = { at: 0, keys: "", value: null };
 function defaultContext() {
   const { gatewayUrl } = loadJson("config.json");
   return {
     taxProfile: loadJson("tax-profile.json"),
+    lineFiles: readLineFiles,
     history: async (keys) => {
       const id = keys.slice().sort().join(",");
       if (historyCache.value && historyCache.keys === id && Date.now() - historyCache.at < 30 * 60 * 1000) return historyCache.value;
@@ -290,4 +312,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { handle, brief, protectionView, taxReport, noDateGap, tableFor, normalizeTypes, TOOLS };
+module.exports = { readLineFiles, handle, brief, protectionView, taxReport, noDateGap, tableFor, normalizeTypes, TOOLS };

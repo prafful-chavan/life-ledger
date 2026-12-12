@@ -14,7 +14,7 @@ node mcp/setup.js
 ```
 It asks for the Apps Script gateway URL (the one in Life Ledger → Settings → Stock Prices) and your vault password (hidden), checks that it can decrypt the vault, then stores the password in the Keychain.
 
-Register the server with Claude Code (and Claude Desktop uses the same command in its MCP settings):
+Register the server with Claude Code. For the Claude desktop app's Chat tab, add it under `mcpServers` in `~/Library/Application Support/Claude/claude_desktop_config.json` (command: the full path to node, args: the full path to `mcp/server.js`) and restart the app:
 ```bash
 claude mcp add life-ledger -- node /Users/praffulchavan/Documents/Life-Ledger/mcp/server.js
 ```
@@ -25,6 +25,7 @@ claude mcp add life-ledger -- node /Users/praffulchavan/Documents/Life-Ledger/mc
 - `tax_report` — gains by lot (FIFO), this year's realised gains, the ₹1.25L exemption left per person, harvesting ideas, old-vs-new regime estimate, what a CA still needs from you.
 - `fitness` — body, workouts, steps, streaks (no habit names), net-worth milestone pace, SIP progress.
 - `calendar` — birthdays, renewals, tax dates, salary day.
+- Raw data, every month: `list_data` (every list in the app with row counts, fields and date span, plus `bankLines` and `cardLines` from the sealed files in the synced Drive folder), `get_records` (any list's rows, filter by month / dates / field / text, 500 rows a page; page with `offset` until `nextOffset` is null) and `group_records` (counts and totals by any fields, e.g. category + note). Never sent: AI keys, dates of birth (ages only), mobile digits, insurance nominees.
 - Overview tools: `household_brief`, `net_worth`, `mutual_funds`, `stocks`, `us_stocks`, `expenses`, `health_check`, `protection`, `goals`, `data_freshness`.
 
 ## Tax profile (optional, stays on your Mac)
