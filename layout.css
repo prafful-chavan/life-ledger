@@ -1306,6 +1306,18 @@ details[open] > .bt-summary::before { transform: rotate(90deg); }
 .td-up { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; line-height: 1.45; }
 .td-look li.td-warn { color: var(--negative); }
 .td-foot { font-size: 11px; color: var(--muted); }
-.td-more { justify-self: center; border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 8px 18px; font-weight: 700; cursor: pointer; color: inherit; }
-/* Simple Home: only Today and the net worth card until "Show everything" is tapped */
-#dashboard.dash-simple > :not(.section-heading):not(#todayPanel):not(#heroCard) { display: none !important; }
+/* Home is Today, the net worth card and "Everything" (one line each); other cards unfold from their line */
+#dashboard.dash-home > :not(.section-heading):not(#todayPanel):not(#heroCard):not(#glancePanel):not(.dash-open) { display: none !important; }
+.gl-panel { padding: 14px; margin-bottom: 14px; display: grid; gap: 14px; }
+.gl-group { display: grid; gap: 6px; }
+.gl-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 860px) { .gl-list { grid-template-columns: minmax(0, 1fr); } }
+.gl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 14px; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.gl-row:hover { background: var(--panel-soft); }
+.gl-text { display: grid; min-width: 0; }
+.gl-label { font-weight: 700; font-size: 14px; }
+.gl-sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gl-value { font-weight: 800; font-size: 15px; text-align: right; white-space: nowrap; }
+.gl-arrow { color: var(--muted); }
+.gl-row.gl-warn .gl-value, .gl-row.gl-warn .gl-sub { color: var(--negative); }
+.gl-row[aria-expanded="true"] { background: var(--panel-soft); }

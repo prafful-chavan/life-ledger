@@ -24,8 +24,8 @@
     "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
   },
   "app.js": {
-    "version": "1.0.166",
-    "sha256": "793d8658f2649dd6194c0942fbf67175d0b9a92c2e2382eb9b403566977314f2"
+    "version": "1.0.168",
+    "sha256": "d77cbeadb5a4eda9923b59f2dfce94af86fa302a66f76744d9dbe1ef64121f8e"
   },
   "auth.js": {
     "version": "1.0.46",
@@ -111,6 +111,10 @@
     "version": "1.0.1",
     "sha256": "9bf8fa16232b6639fc68d2f185b9025142d7835187630c554932b159047a81bb"
   },
+  "glance-views.js": {
+    "version": "1.0.0",
+    "sha256": "d77b16f85a5385251b4a9444e1d3df29cb4059045a78819771f8d8f7304ab329"
+  },
   "goals-measure-core.js": {
     "version": "1.0.0",
     "sha256": "09315dccae54dc7f36aa7bd58ce92708567d5aac45d3f611fedb8a6fd95e0839"
@@ -144,8 +148,8 @@
     "sha256": "03353d379a45e375571fdb0a354abaa202d1ade875e2b65a6a8add223ea57434"
   },
   "layout.css": {
-    "version": "1.8.60",
-    "sha256": "6c28ae5fb31c979346402cd0c7dee450f3e580c092fb6cfe0ce626eb80ae9e3e"
+    "version": "1.8.61",
+    "sha256": "b415d58ecc85170dceb05151ce2856b000ec9d88f01131a0eb966c79304542e0"
   },
   "liability-calc.js": {
     "version": "1.0.0",

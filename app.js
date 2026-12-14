@@ -4645,6 +4645,7 @@ function renderAll() {
   renderHabitsView();
   renderDashboardAnalysis();
   renderChat();
+  renderGlance(); // last: it reads the tax and advisor summaries drawn above
   scheduleHealthBadge();
 }
 
@@ -5718,36 +5719,66 @@ function renderDayMeter() {
 }
 
 const TDV = (typeof window !== "undefined" && window.LifeLedgerToday) || (typeof require === "function" ? require("./today-views.js") : null);
-const HOME_FULL_KEY = "lifeLedgerHomeFull";
+const GLV = (typeof window !== "undefined" && window.LifeLedgerGlance) || (typeof require === "function" ? require("./glance-views.js") : null);
+const homeOpen = new Set(); // cards unfolded from their line, this visit only
 
-/**
- * Today at the top of Home: the day model the morning email was built from (state.briefRun.day). With a model, Home
- * stays simple (Today + the net worth card) until "Show everything" is tapped; the choice is remembered on this device.
- * Without one (the email has not run yet) the full dashboard shows as before.
- */
+/** Today at the top of Home: the day model the morning email was built from (state.briefRun.day). */
 function renderTodayBrief() {
-  const panel = document.getElementById("todayPanel"), box = document.getElementById("todayBox"), dash = document.getElementById("dashboard"), btn = document.getElementById("dashMoreBtn");
-  if (!panel || !box || !dash || !TDV) return;
+  const panel = document.getElementById("todayPanel"), box = document.getElementById("todayBox");
+  if (!panel || !box || !TDV) return;
   const markup = TDV.html(state.briefRun, { today: todayISO(), dateText: (iso) => formatDate(iso) });
   panel.hidden = !markup;
   box.innerHTML = markup;
-  let full = false;
-  try { full = localStorage.getItem(HOME_FULL_KEY) === "1"; } catch { /* private mode: keep simple */ }
-  const simple = !!markup && !full;
-  dash.classList.toggle("dash-simple", simple);
-  if (btn) {
-    btn.textContent = simple ? "Show everything" : "Show less";
-    btn.setAttribute("aria-expanded", String(!simple));
-    if (!btn.dataset.bound) {
-      btn.dataset.bound = "1";
-      btn.addEventListener("click", () => {
-        const nowFull = dash.classList.contains("dash-simple");
-        try { localStorage.setItem(HOME_FULL_KEY, nowFull ? "1" : "0"); } catch { /* ignore */ }
-        renderTodayBrief();
-        if (nowFull) renderAll(); // charts drawn while hidden have no size: draw them again now they show
-      });
+}
+
+/** What "Everything" adds up, gathered from what the app already holds. A part that fails is left blank, not guessed. */
+function glanceData() {
+  const safely = (f) => { try { return f(); } catch (e) { console.warn("[app.js] home line:", e); return null; } };
+  const metrics = safely(() => calculateMetrics()) || {};
+  const plan = safely(() => goalsPlan());
+  const meter = plan && DMT ? safely(() => DMT.meter(plan, { growthPct: toNumber((state.ruleSettings || {}).goalGrowthPct) })) : null;
+  const score = parseInt((document.getElementById("advCardScore") || {}).textContent, 10);
+  return {
+    snapshot: safely(() => getNetWorthSummary().snapshot),
+    month: { expenses: metrics.monthExpenses, income: metrics.monthIncome, savingsRate: metrics.savingsRate, incomeLabel: metrics.isFallbackIncome ? `latest, ${metrics.fallbackMonthLabel}` : "this month" },
+    cards: safely(() => { const C = cardsCoreFn(); const c = C && C.summary(state, todayISO()); return c && c.total ? c : null; }),
+    dayMeter: meter,
+    taxText: (document.getElementById("taxCardSummary") || {}).textContent,
+    advisorScore: Number.isFinite(score) ? score : null,
+    sales: (state.sales || []).length, salesPending: (state.salesPending || []).length,
+    stale: safely(() => (STV ? STV.find(state, todayISO()).rows.length : 0)),
+    goals: state.goals, activities: state.activities, workouts: state.workouts, body: state.bodyMetrics, tasks: state.tasks, habits: state.habits,
+    policies: (state.insurance || []).length, documents: (state.documents || []).length,
+  };
+}
+
+const homeCard = (key) => document.getElementById(key) || document.querySelector(`#dashboard > .${key}`);
+
+function renderGlance() {
+  const box = document.getElementById("glanceBox"), dash = document.getElementById("dashboard");
+  if (!box || !dash || !GLV) return;
+  dash.classList.add("dash-home");
+  box.innerHTML = GLV.html(GLV.build(glanceData(), todayISO()), homeOpen);
+  if (box.dataset.bound) return;
+  box.dataset.bound = "1";
+  box.addEventListener("click", (event) => {
+    const line = event.target.closest(".gl-row");
+    if (!line) return;
+    if (line.dataset.go) {
+      const [view, tab] = line.dataset.go.split(":");
+      document.querySelector(`.nav-item[data-view="${view}"]`)?.click();
+      if (tab) document.querySelector(`[data-finance-tab="${tab}"]`)?.click();
+      window.scrollTo(0, 0);
+      return;
     }
-  }
+    const key = line.dataset.open, card = homeCard(key);
+    if (!card) return;
+    const opening = !homeOpen.has(key);
+    if (opening) homeOpen.add(key); else homeOpen.delete(key);
+    card.classList.toggle("dash-open", opening);
+    if (opening) { renderAll(); card.scrollIntoView({ behavior: "smooth", block: "start" }); } // charts drawn while hidden have no size: draw them again
+    else renderGlance();
+  });
 }
 
 const BTC = (typeof window !== "undefined" && window.LifeLedgerBrokerTrades) || (typeof require === "function" ? require("./broker-trades-core.js") : null);

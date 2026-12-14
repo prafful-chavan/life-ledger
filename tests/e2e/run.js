@@ -128,7 +128,9 @@ const SCANNER = `(${function scan() {
   const viewport = (width, height) => cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: width < 700 });
   const goto = async (url) => { await cdp.send("Page.navigate", { url }); await sleep(2500); };
   const noAnim = () => cdp.eval(`(()=>{let s=document.getElementById('__noanim');if(!s){s=document.createElement('style');s.id='__noanim';s.textContent='*,*::before,*::after{animation:none!important;transition:none!important}';document.head.appendChild(s)}})()`);
-  const view = async (v) => { await cdp.eval(`LifeLedgerNav.goToView(${JSON.stringify(v)})`); await sleep(700); };
+  // Home folds its cards behind one-line rows; the older Home checks open them all first, as a user tapping each row would
+  const unfoldHome = () => cdp.eval(`document.querySelectorAll('#dashboard > :is(#dayMeterPanel,#advisorCard,#taxCard,#metricGrid,#stalePanel,#portfolioPanel,#breakdownPanel,#pnlPanel,#salesPanel,.dashboard-layout)').forEach((e)=>e.classList.add('dash-open')); LifeLedgerApp.renderAll(); 0`);
+  const view = async (v) => { await cdp.eval(`LifeLedgerNav.goToView(${JSON.stringify(v)})`); if (v === "dashboard") await unfoldHome(); await sleep(700); };
   const theme = async (t) => { await cdp.eval(`document.body.dataset.theme=${JSON.stringify(t)};document.documentElement.dataset.theme=${JSON.stringify(t)};0`); await sleep(250); };
 
   try {
@@ -1212,24 +1214,31 @@ const SCANNER = `(${function scan() {
     await view("dashboard"); await sleep(400);
     const split = await cdp.eval(`(async()=>{const s=LifeLedgerApp.getState(); const NW=window.LifeLedgerNetWorth; const saved=s.netWorthHistory.slice(); const live=LifeLedgerApp.getNetWorthSnapshot(); const today=live.date; const c=NW.contributions(s); const yd=new Date(Date.parse(today+'T00:00:00Z')-864e5).toISOString().slice(0,10); s.netWorthHistory=[{...live, id:'nwh-e2e-y', date:yd, stocks:live.stocks-10000, netWorth:live.netWorth-10000, totalAssets:live.totalAssets-10000, changes:{}, contributed:{...c, stocks:c.stocks-10000}}]; LifeLedgerApp.renderAll(); let t=''; for(let i=0;i<30&&!/new money/.test(t);i++){ await new Promise(r=>setTimeout(r,100)); t=(document.querySelector('#heroDelta .hero-split')||{}).textContent||''; } const dbg={t, today, hist:s.netWorthHistory.map(e=>e.date+':'+Math.round(e.netWorth)+':fd'+Math.round(e.fd||0)), live:{nw:Math.round(live.netWorth),fd:Math.round(live.fd||0)}}; s.netWorthHistory=saved; LifeLedgerApp.renderAll(); return dbg})()`);
     check("dashboard: a purchase shows as new money, not as a market gain", /new money \+₹10,000/.test(split.t || "") && /^Market ₹0/.test(split.t || ""), JSON.stringify(split));
-    // Today on Home: the morning email's day model, a simple Home until "Show everything", and back to everything without one
+    // Home: the morning email's day model on top, then every part of the app as one line
     await view("dashboard"); await sleep(300);
-    const today = await cdp.eval(`(async()=>{const s=LifeLedgerApp.getState(); const saved=s.briefRun; const d=new Date().toISOString().slice(0,10); const wait=(ms)=>new Promise(r=>setTimeout(r,ms)); try{localStorage.removeItem('lifeLedgerHomeFull')}catch{}
-      const vis=(id)=>{const e=document.getElementById(id); return !!e && e.offsetParent!==null;};
+    const today = await cdp.eval(`(async()=>{const s=LifeLedgerApp.getState(); const saved=s.briefRun; const d=new Date().toISOString().slice(0,10); const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+      const vis=(e)=>!!e && e.offsetParent!==null; const by=(id)=>document.getElementById(id);
+      document.querySelectorAll('.dash-open').forEach((e)=>e.classList.remove('dash-open'));
       s.briefRun={checkedOn:d,status:'sent',kind:'brief',subject:'x',htmlChars:1,day:{v:1,asOf:d,verdict:'Net worth up ₹5,000 today · 1 thing to do',tiles:[{label:'Wealth',big:'₹50 L',sub:'+₹5,000 today',tone:null},{label:'Saved in May',big:'60%',sub:'₹60,000 of ₹1,00,000 salary',tone:'good'},{label:'Invested this month',big:'₹20,000',sub:'of ₹50,000 target',tone:'warn'},{label:'Health',big:'72 kg',sub:'2 workouts this week',tone:'good'}],actions:[{title:'Pay the <b>card</b> bill',why:'Due tomorrow.',tag:'₹1,200',tone:'warn'}],insight:{tag:'Spending',title:'You kept more than half',lines:['May: saved 60%.']},comingUp:['1 Jun (in 3 days): Rent'],needsLook:[],needsLookMore:0,checks:['prices fresh']}};
       LifeLedgerApp.renderAll(); await wait(300);
-      const a={panel:vis('todayPanel'), tiles:document.querySelectorAll('#todayBox .td-tile').length, txt:document.getElementById('todayBox').innerText, bold:!!document.querySelector('#todayBox b'), hero:vis('heroCard'), advisorHidden:!vis('portfolioPanel'), simple:document.getElementById('dashboard').classList.contains('dash-simple'), btn:document.getElementById('dashMoreBtn').textContent, nan:/NaN|undefined|\\[object/.test(document.getElementById('todayBox').innerText)};
-      document.getElementById('dashMoreBtn').click(); await wait(300);
-      const b={simple:document.getElementById('dashboard').classList.contains('dash-simple'), portfolio:vis('portfolioPanel'), btn:document.getElementById('dashMoreBtn').textContent, kept:localStorage.getItem('lifeLedgerHomeFull')};
-      LifeLedgerApp.renderAll(); await wait(200); const kept=!document.getElementById('dashboard').classList.contains('dash-simple');
-      document.getElementById('dashMoreBtn').click(); await wait(200); const back=document.getElementById('dashboard').classList.contains('dash-simple');
-      s.briefRun=saved; LifeLedgerApp.renderAll(); await wait(200);
-      const c={panel:vis('todayPanel'), simple:document.getElementById('dashboard').classList.contains('dash-simple'), portfolio:vis('portfolioPanel')};
-      try{localStorage.removeItem('lifeLedgerHomeFull')}catch{} return {a,b,kept,back,c}; })()`);
-    check("home: the Today panel shows the morning brief's model (verdict, 4 tiles, the action, the insight)", today.a.panel && today.a.tiles === 4 && /Net worth up ₹5,000 today · 1 thing to do\./.test(today.a.txt) && /Pay the <b>card<\/b> bill/.test(today.a.txt) && !today.a.bold && /You kept more than half/.test(today.a.txt) && !today.a.nan, JSON.stringify(today.a).slice(0, 400));
-    check("home: simple by default (Today and net worth only, the rest folded away)", today.a.simple && today.a.hero && today.a.advisorHidden && today.a.btn === "Show everything", JSON.stringify(today.a).slice(0, 300));
-    check("home: Show everything opens the full dashboard and is remembered", !today.b.simple && today.b.portfolio && today.b.btn === "Show less" && today.b.kept === "1" && today.kept && today.back, JSON.stringify({ b: today.b, kept: today.kept, back: today.back }));
-    check("home: without a morning model the full dashboard shows as before", !today.c.panel && !today.c.simple && today.c.portfolio, JSON.stringify(today.c));
+      const a={tiles:document.querySelectorAll('#todayBox .td-tile').length, txt:by('todayBox').innerText, bold:!!document.querySelector('#todayBox b'), lines:document.querySelectorAll('#glanceBox .gl-row').length, bad:/NaN|undefined|\\[object/.test(by('glanceBox').innerText+by('todayBox').innerText), held:[...document.querySelectorAll('#glanceBox .gl-row')].map(r=>r.dataset.key).filter(k=>['mf','stocks','us','gold','safe'].includes(k)).length, owned:LifeLedgerApp.getNetWorthSnapshot().totalAssets, hero:vis(by('heroCard')), folded:!vis(by('portfolioPanel'))&&!vis(by('pnlPanel')), height:by('dashboard').offsetHeight};
+      const line=(k)=>document.querySelector('#glanceBox .gl-row[data-key="'+k+'"]');
+      line('pnl').click(); await wait(500); const opened={card:vis(by('pnlPanel')), other:!vis(by('portfolioPanel')), flag:line('pnl').getAttribute('aria-expanded')};
+      line('charts').click(); await wait(500); const charts=vis(document.querySelector('#dashboard > .dashboard-layout')) && by('cashflowChart').getBoundingClientRect().width>100;
+      line('charts').click(); await wait(200); line('pnl').click(); await wait(300); const closed=!vis(by('pnlPanel')) && !vis(document.querySelector('#dashboard > .dashboard-layout'));
+      line('goals').click(); await wait(300); const gone=document.querySelector('.view.active').id;
+      document.querySelector('.nav-item[data-view="dashboard"]').click(); await wait(300);
+      line('spending').click(); await wait(400); const tab={view:document.querySelector('.view.active').id, on:document.querySelector('[data-finance-tab="expenses"]').classList.contains('active')};
+      document.querySelector('[data-finance-tab="overview"]').click(); document.querySelector('.nav-item[data-view="dashboard"]').click(); await wait(300);
+      s.briefRun=saved; LifeLedgerApp.renderAll(); await wait(300);
+      const c={today:vis(by('todayPanel')), lines:document.querySelectorAll('#glanceBox .gl-row').length, folded:!vis(by('portfolioPanel'))};
+      return {a,opened,charts,closed,gone,tab,c}; })()`);
+    check("home: the Today panel shows the morning brief's model (verdict, 4 tiles, the action, the insight)", today.a.tiles === 4 && /Net worth up ₹5,000 today · 1 thing to do\./.test(today.a.txt) && /Pay the <b>card<\/b> bill/.test(today.a.txt) && !today.a.bold && /You kept more than half/.test(today.a.txt), JSON.stringify(today.a).slice(0, 400));
+    check("home: every part is one line, the long cards folded away", today.a.lines >= 15 && !today.a.bad && today.a.hero && today.a.folded && today.a.height < 3500, JSON.stringify({ lines: today.a.lines, bad: today.a.bad, hero: today.a.hero, folded: today.a.folded, height: today.a.height }));
+    check("home: what you hold shows as lines with amounts", today.a.owned > 0 && today.a.held >= 3, JSON.stringify({ held: today.a.held, owned: today.a.owned }));
+    check("home: a line unfolds its card and folds it again; charts are drawn to size", today.opened.card && today.opened.other && today.opened.flag === "true" && today.charts && today.closed, JSON.stringify({ o: today.opened, charts: today.charts, closed: today.closed }));
+    check("home: a line opens its page and its Finance tab", today.gone === "goals" && today.tab.view === "finance" && today.tab.on, JSON.stringify({ gone: today.gone, tab: today.tab }));
+    check("home: without a morning model the lines are still there", !today.c.today && today.c.lines >= 15 && today.c.folded, JSON.stringify(today.c));
     check("no JavaScript errors during the whole run", errors.length === 0, errors.slice(0, 4).join(" ; "));
   } catch (e) {
     check("the check itself ran to the end", false, e.stack || e.message);

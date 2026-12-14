@@ -28,7 +28,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" />
     <link rel="stylesheet" href="styles.css?v=1.0.24" />
     <link rel="stylesheet" href="theme.css?v=1.1.7" />
-    <link rel="stylesheet" href="layout.css?v=1.8.60" />
+    <link rel="stylesheet" href="layout.css?v=1.8.61" />
     <script defer src="script-gate.js?v=1.0.1"></script>
     <script defer src="config.example.js"></script>
     <script defer src="config.js"></script>
@@ -60,6 +60,7 @@
     <script defer src="upkeep-views.js?v=1.0.1"></script>
     <script defer src="day-meter-core.js?v=1.0.0"></script>
     <script defer src="today-views.js?v=1.0.0"></script>
+    <script defer src="glance-views.js?v=1.0.0"></script>
     <script defer src="outgo-calendar-core.js?v=1.0.0"></script>
     <script defer src="outgo-calendar-views.js?v=1.0.0"></script>
     <script defer src="cards-core.js?v=1.0.2"></script>
@@ -78,7 +79,7 @@
     <script defer src="networth-weekly.js?v=1.0.0"></script>
     <script defer src="mf-panel-core.js?v=1.0.0"></script>
     <script defer src="stocks-panel-core.js?v=1.0.0"></script>
-    <script defer src="app.js?v=1.0.166"></script>
+    <script defer src="app.js?v=1.0.168"></script>
     <script defer src="cmdk-core.js?v=1.0.0"></script>
     <script defer src="nav.js?v=1.1.10"></script>
     <script defer src="holdings-integrity.js?v=1.0.1"></script>
@@ -313,7 +314,6 @@
           <!-- Today: the same day model the morning email was built from (today-views.js) -->
           <section class="panel td-panel" id="todayPanel" aria-label="Today" hidden>
             <div id="todayBox"></div>
-            <button type="button" class="td-more" id="dashMoreBtn" aria-expanded="false" aria-controls="dashboard">Show everything</button>
           </section>
 
           <!-- Day meter: what the household must take home per day against what it takes home -->
@@ -345,6 +345,11 @@
               <div class="hero-tip" id="heroTip" hidden></div>
             </div>
             <div class="hero-foot" id="heroFoot"></div>
+          </section>
+
+          <!-- Everything else as one short line each (glance-views.js); a line opens its page or unfolds its card below -->
+          <section class="panel gl-panel" id="glancePanel" aria-label="Everything">
+            <div id="glanceBox"></div>
           </section>
 
           <!-- Wealth Advisor (summary card; the full page is the "Wealth Advisor" view) -->
