@@ -53,7 +53,7 @@ async function run({ argv, log = console.log, err = console.error, buildBrief, d
 /** The real builder: the vault through the gateway, then the same renderer the MCP tool uses. */
 function realBuilder(env) {
   const call = Common.toolCaller(env);
-  return (notes) => call("render_brief", notes ? { notes } : {});
+  return (notes) => call("render_brief", notes ? { notes, style: "day" } : { style: "day" });
 }
 
 if (require.main === module) {
