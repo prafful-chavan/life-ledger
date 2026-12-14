@@ -4630,6 +4630,7 @@ function renderAll() {
   renderUpkeep();
   renderJobSwitch();
   renderDayMeter();
+  renderTodayBrief();
   renderBroker();
   renderOutgo();
   renderDocs();
@@ -5714,6 +5715,39 @@ function renderDayMeter() {
   const m = plan ? DMT.meter(plan, { growthPct: toNumber((state.ruleSettings || {}).goalGrowthPct) }) : null;
   panel.hidden = !m;
   box.innerHTML = m ? DMT.html(m, { fmt: dashFmt, dateText: (iso) => formatDate(iso) }) : "";
+}
+
+const TDV = (typeof window !== "undefined" && window.LifeLedgerToday) || (typeof require === "function" ? require("./today-views.js") : null);
+const HOME_FULL_KEY = "lifeLedgerHomeFull";
+
+/**
+ * Today at the top of Home: the day model the morning email was built from (state.briefRun.day). With a model, Home
+ * stays simple (Today + the net worth card) until "Show everything" is tapped; the choice is remembered on this device.
+ * Without one (the email has not run yet) the full dashboard shows as before.
+ */
+function renderTodayBrief() {
+  const panel = document.getElementById("todayPanel"), box = document.getElementById("todayBox"), dash = document.getElementById("dashboard"), btn = document.getElementById("dashMoreBtn");
+  if (!panel || !box || !dash || !TDV) return;
+  const markup = TDV.html(state.briefRun, { today: todayISO(), dateText: (iso) => formatDate(iso) });
+  panel.hidden = !markup;
+  box.innerHTML = markup;
+  let full = false;
+  try { full = localStorage.getItem(HOME_FULL_KEY) === "1"; } catch { /* private mode: keep simple */ }
+  const simple = !!markup && !full;
+  dash.classList.toggle("dash-simple", simple);
+  if (btn) {
+    btn.textContent = simple ? "Show everything" : "Show less";
+    btn.setAttribute("aria-expanded", String(!simple));
+    if (!btn.dataset.bound) {
+      btn.dataset.bound = "1";
+      btn.addEventListener("click", () => {
+        const nowFull = dash.classList.contains("dash-simple");
+        try { localStorage.setItem(HOME_FULL_KEY, nowFull ? "1" : "0"); } catch { /* ignore */ }
+        renderTodayBrief();
+        if (nowFull) renderAll(); // charts drawn while hidden have no size: draw them again now they show
+      });
+    }
+  }
 }
 
 const BTC = (typeof window !== "undefined" && window.LifeLedgerBrokerTrades) || (typeof require === "function" ? require("./broker-trades-core.js") : null);

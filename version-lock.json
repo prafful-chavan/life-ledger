@@ -24,8 +24,8 @@
     "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
   },
   "app.js": {
-    "version": "1.0.165",
-    "sha256": "fab8049f52fd94622db6e5d110f9542e9ef461a55d6e61dea4b2b860bb25a948"
+    "version": "1.0.166",
+    "sha256": "793d8658f2649dd6194c0942fbf67175d0b9a92c2e2382eb9b403566977314f2"
   },
   "auth.js": {
     "version": "1.0.46",
@@ -144,8 +144,8 @@
     "sha256": "03353d379a45e375571fdb0a354abaa202d1ade875e2b65a6a8add223ea57434"
   },
   "layout.css": {
-    "version": "1.8.58",
-    "sha256": "8ee890f6ddc1105c5e729d8161829a53071dfac9375a77ebda3936b70ac3582c"
+    "version": "1.8.60",
+    "sha256": "6c28ae5fb31c979346402cd0c7dee450f3e580c092fb6cfe0ce626eb80ae9e3e"
   },
   "liability-calc.js": {
     "version": "1.0.0",
@@ -286,6 +286,10 @@
   "theme.css": {
     "version": "1.1.7",
     "sha256": "643883e5740a0d70879b5d40d196ec3af9b1bf06a4494ff05c1e88e1567483b8"
+  },
+  "today-views.js": {
+    "version": "1.0.0",
+    "sha256": "09e9d41170c04ca9ef653762160b77ae22a11aba1359ad4fd1464deccf501c8b"
   },
   "ui-polish.js": {
     "version": "1.0.4",

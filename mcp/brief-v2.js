@@ -149,17 +149,13 @@ function actions(pack, today) {
   return out.slice(0, 3);
 }
 
-// ── layout ──
-const tile = (label, big, sub, tone) => `<td width="50%" valign="top" style="padding:0 5px 10px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;background-color:${C.card};border:1px solid ${C.line};border-radius:12px"><tr><td style="padding:12px 14px"><div style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${C.muted}">${esc(label)}</div><div style="font-size:21px;line-height:27px;font-weight:800;color:${tone ? TONE[tone][0] : C.ink};margin:2px 0">${esc(big)}</div><div style="font-size:12px;line-height:17px;color:${C.muted}">${sub}</div></td></tr></table></td>`;
-const grid = (cells) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -5px"><tr>${cells[0]}${cells[1]}</tr><tr>${cells[2]}${cells[3]}</tr></table>`;
-const step = (i, a) => `<tr><td valign="top" width="30" style="padding:10px 0 10px"><div style="width:22px;height:22px;border-radius:11px;background-color:${TONE[a.tone || "info"][1]};color:${TONE[a.tone || "info"][0]};font-size:12px;font-weight:800;line-height:22px;text-align:center">${i + 1}</div></td><td style="padding:10px 0;border-bottom:1px solid ${C.line}"><div style="font-weight:700;font-size:14px">${esc(a.title)}</div><div style="font-size:13px;line-height:19px;color:${C.muted};margin-top:2px">${esc(a.why)}</div>${a.tag ? `<div style="margin-top:5px">${chip(a.tag, a.tone || "info")}</div>` : ""}</td></tr>`;
-
-function renderDay(pack, opts = {}) {
-  const b = pack.brief || {}, nw = b.netWorth || {}, today = opts.now || b.asOf || new Date().toISOString().slice(0, 10);
-  const crit = ((b.integrity && b.integrity.alerts) || []).filter((a) => a.level === "critical");
-  if (crit.length) return R.renderBrief(pack, opts);   // a data alert replaces everything, as before
-
-  const H = [], T = [];
+// ── the day as plain data: the email and the app's Home screen both draw this ──
+/**
+ * dayModel(pack, today) → { v, asOf, verdict, tiles[4], actions[≤3], insight|null, comingUp[], needsLook[≤3], needsLookMore, checks[] }
+ * Plain strings and numbers only (no HTML), small enough to keep in the vault's briefRun receipt.
+ */
+function dayModel(pack, today) {
+  const b = pack.brief || {}, nw = b.netWorth || {};
   const delta = num((nw.changeVsPrevious || {}).delta), sp = (nw.changeVsPrevious || {}).split;
   const mc = monthChange(nw, today), sav = lastSaving(b.expenses, today), sip = pack.sipThisMonth || {};
   const fit = pack.fitness || {}, body = fit.body || {}, sess = fit.sessions || {};
@@ -171,66 +167,80 @@ function renderDay(pack, opts = {}) {
   v.push(todo.length ? `${plural(todo.length, "thing")} to do` : "nothing urgent to do");
   if (has(sess.daysSinceLast) && num(sess.daysSinceLast) >= 7) v.push(`no exercise for ${num(sess.daysSinceLast)} days`);
   else if (sav) v.push(`${sav.pct.toFixed(0)}% of ${monthName(sav.month)}'s salary saved`);
-  const verdict = v.join(" · ");
-  H.push(`<div style="padding:2px 4px 12px"><div style="font-size:22px;line-height:28px;font-weight:800">Good morning, Prafful &amp; Archana</div><div style="font-size:14px;line-height:21px;color:${C.muted};margin-top:4px">${esc(verdict)}.</div></div>`);
-  T.push(`${verdict}.`);
 
-  // scorecard
   const sipDone = num(sip.investedMe) + num(sip.investedWife), sipTarget = num(sip.targetMe) + num(sip.targetWife);
-  const cells = [
-    tile("Wealth", compact(nw.netWorth), `${esc(signed(delta))} today${mc ? ` · ${esc(signed(mc.change))} this month` : ""}`, null),
-    sav ? tile(`Saved in ${monthName(sav.month)}`, `${sav.pct.toFixed(0)}%`, `${esc(inr(sav.salary - sav.spent))} of ${esc(inr(sav.salary))} salary`, sav.pct >= 50 ? "good" : sav.pct >= 20 ? "warn" : "bad")
-      : tile("Saved last month", "—", "no finished month yet", null),
-    sipTarget > 0 ? tile("Invested this month", compact(sipDone), `of ${esc(compact(sipTarget))} target · ${num(sip.monthElapsedPct)}% of month gone`, sipDone >= sipTarget ? "good" : sipDone / sipTarget >= num(sip.monthElapsedPct) / 100 ? null : "warn")
-      : tile("Invested this month", "—", "no monthly target set", null),
+  const T = (key, label, big, sub, tone) => ({ key, label, big, sub, tone: tone || null });
+  const tiles = [
+    T("wealth", "Wealth", compact(nw.netWorth), `${signed(delta)} today${mc ? ` · ${signed(mc.change)} this month` : ""}`),
+    sav ? T("saved", `Saved in ${monthName(sav.month)}`, `${sav.pct.toFixed(0)}%`, `${inr(sav.salary - sav.spent)} of ${inr(sav.salary)} salary`, sav.pct >= 50 ? "good" : sav.pct >= 20 ? "warn" : "bad")
+      : T("saved", "Saved last month", "—", "no finished month yet"),
+    sipTarget > 0 ? T("invested", "Invested this month", compact(sipDone), `of ${compact(sipTarget)} target · ${num(sip.monthElapsedPct)}% of month gone`, sipDone >= sipTarget ? "good" : sipDone / sipTarget >= num(sip.monthElapsedPct) / 100 ? null : "warn")
+      : T("invested", "Invested this month", "—", "no monthly target set"),
     has(body.weightKg) || has(sess.daysSinceLast)
-      ? tile("Health", has(body.weightKg) ? `${body.weightKg} kg` : `${num(sess.last7Days)} sessions`, `${has(sess.daysSinceLast) ? `${num(sess.last7Days)} workouts this week · last ${num(sess.daysSinceLast)}d ago` : ""}${body.stale ? ` · weighed ${body.daysAgo}d ago` : ""}`, num(sess.daysSinceLast) >= 7 ? "warn" : "good")
-      : tile("Health", "—", "no body or exercise data yet", null),
+      ? T("health", "Health", has(body.weightKg) ? `${body.weightKg} kg` : `${num(sess.last7Days)} sessions`, [has(sess.daysSinceLast) ? `${num(sess.last7Days)} workouts this week · last ${num(sess.daysSinceLast)}d ago` : "", body.stale ? `weighed ${body.daysAgo}d ago` : ""].filter(Boolean).join(" · "), num(sess.daysSinceLast) >= 7 ? "warn" : "good")
+      : T("health", "Health", "—", "no body or exercise data yet"),
   ];
-  H.push(grid(cells));
-  T.push(`SCORECARD\n- Wealth: ${inr(nw.netWorth)} (${signed(delta)} today${mc ? `, ${signed(mc.change)} this month` : ""})${sav ? `\n- Saved in ${monthName(sav.month)}: ${sav.pct.toFixed(0)}% (${inr(sav.salary - sav.spent)} of ${inr(sav.salary)})` : ""}${sipTarget > 0 ? `\n- Invested this month: ${inr(sipDone)} of ${inr(sipTarget)} (${num(sip.monthElapsedPct)}% of the month gone)` : ""}${has(body.weightKg) ? `\n- Health: ${body.weightKg} kg${body.stale ? ` (weighed ${body.daysAgo} days ago)` : ""}, ${num(sess.last7Days)} workouts this week` : ""}`);
 
-  // do today
-  if (todo.length) {
-    H.push(h2("Do today") + card(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${todo.map((a, i) => step(i, a)).join("")}</table>`, "4px 16px 6px"));
-    T.push(`DO TODAY\n${todo.map((a, i) => `${i + 1}. ${a.title}: ${a.why}${a.tag ? ` (${a.tag})` : ""}`).join("\n")}`);
-  }
-
-  // insight
-  if (ins) {
-    H.push(h2("Insight", ins.tag) + card(`<div style="font-size:16px;font-weight:800;margin-bottom:6px">${esc(ins.title)}</div>${ins.lines.map((l) => `<div style="font-size:14px;line-height:21px;margin:0 0 6px">${esc(l)}</div>`).join("")}${opts.notes && opts.notes.coach ? `<div style="margin-top:8px;padding:10px 12px;background-color:${C.blueBg};border-radius:8px;font-size:13px;line-height:19px">${esc(opts.notes.coach)}</div>` : ""}`));
-    T.push(`INSIGHT · ${ins.tag.toUpperCase()}\n${ins.title}\n${ins.lines.join("\n")}${opts.notes && opts.notes.coach ? `\n${opts.notes.coach}` : ""}`);
-  }
-
-  // this week: life goals + the next dates
   const dates = [...((pack.calendar || []).filter((c) => c.inDays >= 0 && c.inDays <= 21 && c.kind !== "salary")), ...(((pack.taxPlan || {}).deadlines) || []).filter((d) => d.inDays >= 0 && d.inDays <= 21).map((d) => ({ date: d.date, inDays: d.inDays, what: d.title }))]
     .sort((a, c) => a.inDays - c.inDays).filter((d, i, arr) => arr.findIndex((x) => x.date === d.date) === i).slice(0, 3);
-  if (wk.total || dates.length) {
-    const lines = [];
-    if (wk.total) lines.push(`Life goals this week: ${wk.done} of ${wk.total} met so far. Log them in the app as you go.`);
-    for (const d of dates) lines.push(`${dShort(d.date)} (${d.inDays === 0 ? "today" : d.inDays === 1 ? "tomorrow" : `in ${d.inDays} days`}): ${String(d.what).split(";")[0]}`);
-    H.push(h2("Coming up") + card(lines.map((l) => `<div style="font-size:13px;line-height:20px;margin:0 0 6px">${esc(l)}</div>`).join("")));
-    T.push(`COMING UP\n${lines.map((l) => `- ${l}`).join("\n")}`);
-  }
+  const comingUp = [];
+  if (wk.total) comingUp.push(`Life goals this week: ${wk.done} of ${wk.total} met so far. Log them in the app as you go.`);
+  for (const d of dates) comingUp.push(`${dShort(d.date)} (${d.inDays === 0 ? "today" : d.inDays === 1 ? "tomorrow" : `in ${d.inDays} days`}): ${String(d.what).split(";")[0]}`);
 
   // anything off (bills are already an action)
   const off = notices(pack, today).filter((n) => !/bill of ₹[\d,]+ was due/.test(n.text) && n.tone !== "mute");
-  if (off.length) {
-    H.push(h2("Needs a look") + card(off.slice(0, 3).map((n) => `<div style="font-size:13px;line-height:19px;margin:0 0 6px">${chip(n.tone === "warn" ? "check" : "note", n.tone)} ${esc(n.text)}</div>`).join("") + (off.length > 3 ? small(`${off.length - 3} more in the app's Data health.`) : "")));
-    T.push(`NEEDS A LOOK\n${off.slice(0, 3).map((n) => `- ${n.text}`).join("\n")}`);
-  }
 
-  // trust line + open the app
   const checks = [];
   const tc = (pack.selfCheck || {}).taxCases; if (tc && tc.total) checks.push(`tax rules ${tc.passed}/${tc.total}`);
   const hc = pack.holdingsCheck; if (hc && hc.checkedOn && hc.status === "ok") checks.push(`holdings ${hc.matched}/${hc.total} with ${hc.source} (${dShort(hc.checkedOn)})`);
   const fr = b.dataFreshness || {}, age = Math.max(num(fr.mutualFundsHoursOld), num(fr.stocksHoursOld)); checks.push(age <= 30 ? "prices fresh" : `prices ${Math.round(age)}h old`);
-  H.push(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 4px"><tr><td align="center"><a href="${APP_URL}" style="display:inline-block;background-color:${C.ink};color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:11px 22px;border-radius:10px">Open Life Ledger</a></td></tr></table>`);
-  H.push(`<div style="font-size:11px;line-height:17px;color:${C.muted};text-align:center;padding:8px 10px 4px">Checked: ${esc(checks.join(" · "))}.<br>Facts from your own data. Not investment or tax advice; a CA or registered adviser should confirm before you act.</div>`);
-  T.push(`Checked: ${checks.join(" · ")}.\nOpen the app: ${APP_URL}\nFacts from your own data. Not investment or tax advice.`);
 
-  const subject = `Your day · ${dayName(today).slice(0, 3)} ${dShort(today)} · ${compact(nw.netWorth)} (${Math.abs(delta) < 1000 ? "flat" : signed(delta)}) · ${todo.length ? plural(todo.length, "thing") + " to do" : "all clear"}`;
-  return { subject, html: sealed(wrap(H.join(""), today).replace("<html><body", '<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body')), text: `LIFE LEDGER — ${dayName(today)} ${dateLong(today)}\n\n${T.join("\n\n")}`, kind: "brief" };
+  return {
+    v: 1, asOf: today, verdict: v.join(" · "), netWorth: num(nw.netWorth), delta, tiles,
+    actions: todo.map((a) => ({ title: a.title, why: a.why, tag: a.tag || "", tone: a.tone || "info" })),
+    insight: ins ? { tag: ins.tag, title: ins.title, lines: ins.lines.slice() } : null,
+    comingUp, needsLook: off.slice(0, 3).map((n) => ({ tone: n.tone, text: n.text })), needsLookMore: Math.max(0, off.length - 3), checks,
+  };
 }
 
-module.exports = { renderDay, monthChange, lastSaving, overdueBills, weekGoals, holdingsVsMarket, insightFor, actions, INSIGHTS };
+// ── layout ──
+const tile = (t) => `<td width="50%" valign="top" style="padding:0 5px 10px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;background-color:${C.card};border:1px solid ${C.line};border-radius:12px"><tr><td style="padding:12px 14px"><div style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${C.muted}">${esc(t.label)}</div><div style="font-size:21px;line-height:27px;font-weight:800;color:${t.tone ? TONE[t.tone][0] : C.ink};margin:2px 0">${esc(t.big)}</div><div style="font-size:12px;line-height:17px;color:${C.muted}">${esc(t.sub)}</div></td></tr></table></td>`;
+const grid = (cells) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -5px"><tr>${cells[0]}${cells[1]}</tr><tr>${cells[2]}${cells[3]}</tr></table>`;
+const step = (i, a) => `<tr><td valign="top" width="30" style="padding:10px 0 10px"><div style="width:22px;height:22px;border-radius:11px;background-color:${TONE[a.tone || "info"][1]};color:${TONE[a.tone || "info"][0]};font-size:12px;font-weight:800;line-height:22px;text-align:center">${i + 1}</div></td><td style="padding:10px 0;border-bottom:1px solid ${C.line}"><div style="font-weight:700;font-size:14px">${esc(a.title)}</div><div style="font-size:13px;line-height:19px;color:${C.muted};margin-top:2px">${esc(a.why)}</div>${a.tag ? `<div style="margin-top:5px">${chip(a.tag, a.tone || "info")}</div>` : ""}</td></tr>`;
+
+function renderDay(pack, opts = {}) {
+  const b = pack.brief || {}, today = opts.now || b.asOf || new Date().toISOString().slice(0, 10);
+  const crit = ((b.integrity && b.integrity.alerts) || []).filter((a) => a.level === "critical");
+  if (crit.length) return R.renderBrief(pack, opts);   // a data alert replaces everything, as before
+
+  const m = dayModel(pack, today), coach = opts.notes && opts.notes.coach;
+  const H = [], T = [];
+  H.push(`<div style="padding:2px 4px 12px"><div style="font-size:22px;line-height:28px;font-weight:800">Good morning, Prafful &amp; Archana</div><div style="font-size:14px;line-height:21px;color:${C.muted};margin-top:4px">${esc(m.verdict)}.</div></div>`);
+  T.push(`${m.verdict}.`);
+  H.push(grid(m.tiles.map(tile)));
+  T.push(`SCORECARD\n${m.tiles.map((t) => `- ${t.label}: ${t.big} (${t.sub})`).join("\n")}`);
+  if (m.actions.length) {
+    H.push(h2("Do today") + card(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${m.actions.map((a, i) => step(i, a)).join("")}</table>`, "4px 16px 6px"));
+    T.push(`DO TODAY\n${m.actions.map((a, i) => `${i + 1}. ${a.title}: ${a.why}${a.tag ? ` (${a.tag})` : ""}`).join("\n")}`);
+  }
+  if (m.insight) {
+    H.push(h2("Insight", m.insight.tag) + card(`<div style="font-size:16px;font-weight:800;margin-bottom:6px">${esc(m.insight.title)}</div>${m.insight.lines.map((l) => `<div style="font-size:14px;line-height:21px;margin:0 0 6px">${esc(l)}</div>`).join("")}${coach ? `<div style="margin-top:8px;padding:10px 12px;background-color:${C.blueBg};border-radius:8px;font-size:13px;line-height:19px">${esc(coach)}</div>` : ""}`));
+    T.push(`INSIGHT · ${m.insight.tag.toUpperCase()}\n${m.insight.title}\n${m.insight.lines.join("\n")}${coach ? `\n${coach}` : ""}`);
+  }
+  if (m.comingUp.length) {
+    H.push(h2("Coming up") + card(m.comingUp.map((l) => `<div style="font-size:13px;line-height:20px;margin:0 0 6px">${esc(l)}</div>`).join("")));
+    T.push(`COMING UP\n${m.comingUp.map((l) => `- ${l}`).join("\n")}`);
+  }
+  if (m.needsLook.length) {
+    H.push(h2("Needs a look") + card(m.needsLook.map((n) => `<div style="font-size:13px;line-height:19px;margin:0 0 6px">${chip(n.tone === "warn" ? "check" : "note", n.tone)} ${esc(n.text)}</div>`).join("") + (m.needsLookMore ? small(`${m.needsLookMore} more in the app's Data health.`) : "")));
+    T.push(`NEEDS A LOOK\n${m.needsLook.map((n) => `- ${n.text}`).join("\n")}`);
+  }
+  H.push(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 4px"><tr><td align="center"><a href="${APP_URL}" style="display:inline-block;background-color:${C.ink};color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:11px 22px;border-radius:10px">Open Life Ledger</a></td></tr></table>`);
+  H.push(`<div style="font-size:11px;line-height:17px;color:${C.muted};text-align:center;padding:8px 10px 4px">Checked: ${esc(m.checks.join(" · "))}.<br>Facts from your own data. Not investment or tax advice; a CA or registered adviser should confirm before you act.</div>`);
+  T.push(`Checked: ${m.checks.join(" · ")}.\nOpen the app: ${APP_URL}\nFacts from your own data. Not investment or tax advice.`);
+
+  const subject = `Your day · ${dayName(today).slice(0, 3)} ${dShort(today)} · ${compact(m.netWorth)} (${Math.abs(m.delta) < 1000 ? "flat" : signed(m.delta)}) · ${m.actions.length ? plural(m.actions.length, "thing") + " to do" : "all clear"}`;
+  return { subject, html: sealed(wrap(H.join(""), today).replace("<html><body", '<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body')), text: `LIFE LEDGER — ${dayName(today)} ${dateLong(today)}\n\n${T.join("\n\n")}`, kind: "brief", day: m };
+}
+
+module.exports = { renderDay, dayModel, monthChange, lastSaving, overdueBills, weekGoals, holdingsVsMarket, insightFor, actions, INSIGHTS };

@@ -66,6 +66,10 @@ const decode = (mail) => [mail.text, mail.html];
   t = mk({ receipt: rc }); assert.strictEqual(await t.go(), EXIT.ok);
   assert.deepStrictEqual(receipts, [{ checkedOn: T, status: "sent", kind: "brief", subject: goodBrief.subject, htmlChars: goodBrief.html.length }]);
   receipts.length = 0;
+  // the short email's day model travels with the receipt, so the app's Home shows exactly what the email said
+  const day = { v: 1, asOf: T, verdict: "Net worth flat today", tiles: [], actions: [] };
+  t = mk({ receipt: rc, buildBrief: async () => ({ ...goodBrief, day }) }); await t.go(); assert.deepStrictEqual(receipts[0].day, day);
+  receipts.length = 0;
   t = mk({ receipt: rc, argv: ["--build"] }); await t.go(); assert.strictEqual(receipts.length, 0, "no receipt for a build only");
   t = mk({ receipt: rc, deliver: async () => { throw new Error("gateway refused"); } }); assert.strictEqual(await t.go(), EXIT.mail); assert.strictEqual(receipts.length, 0, "no receipt when the mail failed");
   t = mk({ receipt: rc, buildBrief: async () => { throw new Error("boom"); } }); assert.strictEqual(await t.go(), EXIT.build); assert.strictEqual(receipts.length, 0, "no receipt when the brief could not be built");

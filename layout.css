@@ -1275,3 +1275,37 @@ details[open] > .bt-summary::before { transform: rotate(90deg); }
 /* Card line and bank search filters: wrap, and never let a long name push a dropdown off a phone */
 .cl-filters { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .cl-filters > *, .cl-filters select, .cl-filters input { min-width: 0; max-width: 100%; }
+
+/* Today: the morning brief's day model at the top of Home (today-views.js) */
+.td-panel { padding: 16px; margin-bottom: 14px; display: grid; gap: 14px; }
+.td-panel[hidden] { display: none; }
+.td-head { display: grid; gap: 4px; }
+.td-verdict { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.td-asof { font-size: 12px; color: var(--muted); }
+.td-asof.td-old { color: var(--negative); font-weight: 600; }
+.td-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 760px) { .td-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.td-tile { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--panel-soft); min-width: 0; }
+.td-label { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.td-big { font-size: 22px; font-weight: 800; line-height: 1.25; margin: 2px 0; overflow-wrap: anywhere; }
+.td-sub { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.td-tile.td-good .td-big { color: var(--good); } .td-tile.td-warn .td-big { color: var(--accent); } .td-tile.td-bad .td-big { color: var(--negative); }
+.td-block { display: grid; gap: 6px; }
+.td-h { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.td-acts { margin: 0; padding: 0; list-style: none; counter-reset: td; display: grid; gap: 8px; }
+.td-act { counter-increment: td; position: relative; padding: 10px 12px 10px 42px; border: 1px solid var(--line); border-radius: 12px; }
+.td-act::before { content: counter(td); position: absolute; left: 12px; top: 10px; width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--panel-soft); }
+.td-act.td-bad::before { background: var(--negative); color: #fff; } .td-act.td-warn::before { background: var(--accent); color: #fff; }
+.td-act-title { font-weight: 700; }
+.td-act-why { font-size: 13px; color: var(--muted); line-height: 1.45; margin-top: 2px; }
+.td-chip { display: inline-block; margin-top: 6px; padding: 2px 9px; border-radius: 10px; font-size: 11px; font-weight: 700; background: var(--panel-soft); }
+.td-clear { font-size: 14px; color: var(--muted); }
+.td-insight { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.td-ins-title { font-size: 16px; font-weight: 800; }
+.td-insight p { margin: 0; font-size: 14px; line-height: 1.5; }
+.td-up { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; line-height: 1.45; }
+.td-look li.td-warn { color: var(--negative); }
+.td-foot { font-size: 11px; color: var(--muted); }
+.td-more { justify-self: center; border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 8px 18px; font-weight: 700; cursor: pointer; color: inherit; }
+/* Simple Home: only Today and the net worth card until "Show everything" is tapped */
+#dashboard.dash-simple > :not(.section-heading):not(#todayPanel):not(#heroCard) { display: none !important; }

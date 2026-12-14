@@ -46,7 +46,7 @@ async function run({ argv, log = console.log, err = console.error, buildBrief, d
   try { const r = await deliver(brief); log(`Sent: ${brief.subject} (${Math.round((brief.html || "").length / 1000)}K of HTML) — ${r.accepted}`); }
   catch (e) { err("Could not send the brief: " + e.message); return EXIT.mail; }
   // The receipt the evening health watch looks for. An alert (data problem) is also a sent email, but not a brief.
-  if (receipt) { try { await receipt({ checkedOn: today, status: "sent", kind: brief.kind || "brief", subject: String(brief.subject).slice(0, 120), htmlChars: (brief.html || "").length }); } catch (e) { err("The brief was sent, but its receipt could not be saved: " + e.message); } }
+  if (receipt) { try { await receipt({ checkedOn: today, status: "sent", kind: brief.kind || "brief", subject: String(brief.subject).slice(0, 120), htmlChars: (brief.html || "").length, ...(brief.day && typeof brief.day === "object" ? { day: brief.day } : {}) }); } catch (e) { err("The brief was sent, but its receipt could not be saved: " + e.message); } }
   return EXIT.ok;
 }
 
