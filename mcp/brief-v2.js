@@ -177,7 +177,7 @@ function dayModel(pack, today) {
     sipTarget > 0 ? T("invested", "Invested this month", compact(sipDone), `of ${compact(sipTarget)} target · ${num(sip.monthElapsedPct)}% of month gone`, sipDone >= sipTarget ? "good" : sipDone / sipTarget >= num(sip.monthElapsedPct) / 100 ? null : "warn")
       : T("invested", "Invested this month", "—", "no monthly target set"),
     has(body.weightKg) || has(sess.daysSinceLast)
-      ? T("health", "Health", has(body.weightKg) ? `${body.weightKg} kg` : `${num(sess.last7Days)} sessions`, [has(sess.daysSinceLast) ? `${num(sess.last7Days)} workouts this week · last ${num(sess.daysSinceLast)}d ago` : "", body.stale ? `weighed ${body.daysAgo}d ago` : ""].filter(Boolean).join(" · "), num(sess.daysSinceLast) >= 7 ? "warn" : "good")
+      ? T("health", "Health", has(body.weightKg) ? `${body.weightKg} kg` : `${num(sess.last7Days)} ${num(sess.last7Days) === 1 ? "session" : "sessions"}`, [has(sess.daysSinceLast) ? `${num(sess.last7Days)} ${num(sess.last7Days) === 1 ? "workout" : "workouts"} this week · last ${num(sess.daysSinceLast)}d ago` : "", body.stale ? `weighed ${body.daysAgo}d ago` : ""].filter(Boolean).join(" · "), num(sess.daysSinceLast) >= 7 ? "warn" : "good")
       : T("health", "Health", "—", "no body or exercise data yet"),
   ];
 

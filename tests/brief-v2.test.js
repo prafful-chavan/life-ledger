@@ -122,6 +122,10 @@ assert.ok(!D.holdingsVsMarket({ funds: { rows: [fund("Sold Fund", "Me", 0, 50)] 
   assert.ok(/SAVED IN FEBRUARY 75% ₹1,20,000 of ₹1,60,000 salary/i.test(txt));
   assert.ok(/INVESTED THIS MONTH ₹30,000 of ₹50,000 target · 50% of month gone/i.test(txt));
   assert.ok(/Health 80 kg 0 workouts this week · last 9d ago · weighed 40d ago/.test(txt), "stale weight is said out loud");
+  const one = strip(D.renderDay(pack({ fitness: { body: { weightKg: 80 }, sessions: { last7Days: 1, last30Days: 3, daysSinceLast: 0 } } }), { now: TODAY }).html);
+  assert.ok(/1 workout this week/.test(one) && !/1 workouts/.test(one), "one workout is not 'workouts'");
+  const none = strip(D.renderDay(pack({ fitness: { body: {}, sessions: { last7Days: 1, last30Days: 3 }, steps: {} } }), { now: TODAY }).html);
+  assert.ok(!/1 sessions/.test(none), "one session is not 'sessions'");
   assert.ok(/Your investments/.test(txt), "Monday's insight");
   assert.ok(/Life goals this week: 1 of 2 met so far/.test(txt));
   assert.strictEqual((txt.match(/20 Mar \(in 4 days\)/g) || []).length, 1, "a date listed twice is shown once");
