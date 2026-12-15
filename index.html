@@ -306,9 +306,6 @@
               <p>What changed, what to do, and how you are doing, in one screen.</p>
             </div>
             <button type="button" class="health-chip" id="healthChip" data-open-modal="dataHealthModal" hidden title="Some of your numbers need a look">🩺 to fix</button>
-            <select class="period-pill-select" id="dashboardMonthSelect" aria-label="Select dashboard month">
-              <option value="">Loading...</option>
-            </select>
           </div>
 
           <!-- Today: the same day model the morning email was built from (today-views.js) -->
@@ -453,8 +450,11 @@
               <div class="panel-header">
                 <div>
                   <h3>Expense mix</h3>
-                  <p>Where the money is going.</p>
+                  <p>Where the money is going, for the month you pick.</p>
                 </div>
+                <select class="period-pill-select" id="dashboardMonthSelect" aria-label="Select dashboard month">
+                  <option value="">Loading...</option>
+                </select>
               </div>
               <div class="donut-wrap">
                 <div class="donut" id="expenseDonut" aria-hidden="true"></div>
