@@ -24,8 +24,8 @@
     "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
   },
   "app.js": {
-    "version": "1.0.168",
-    "sha256": "d77cbeadb5a4eda9923b59f2dfce94af86fa302a66f76744d9dbe1ef64121f8e"
+    "version": "1.0.169",
+    "sha256": "ce02ceb03bb598fec6dc1ba6a2c78769884574eb8ab3daf407c5bf9f30fa8a49"
   },
   "auth.js": {
     "version": "1.0.46",
@@ -36,8 +36,8 @@
     "sha256": "87c9494c30b1880b6da3bdd7800b4d106707992f282c444d4add24021671e0a1"
   },
   "bank-views.js": {
-    "version": "1.0.2",
-    "sha256": "a596c923f7bdda48e056d20c431bf1c7f8b45c591c3df1a0d334fbe6009ab3c6"
+    "version": "1.0.3",
+    "sha256": "6e22ae8ef2ba3db0155031af23275f3e133b5a8369910d8171b8102e5717f3da"
   },
   "breakdown-core.js": {
     "version": "1.0.0",

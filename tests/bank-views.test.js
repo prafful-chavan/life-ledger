@@ -13,4 +13,15 @@ assert.ok(V.results({ accounts, lines, ui: { q: "nothing here" } }).includes("No
 assert.ok(V.results({ accounts, lines, ui: {}, limit: 1 }).includes("Showing the latest 1 of 3"));
 assert.ok(/money in ₹10 · money out ₹100/.test(V.results({ accounts, lines, ui: {} })), "totals of what is shown");
 assert.ok(/\+₹10/.test(V.results({ accounts, lines, ui: {} })) && /−₹100/.test(V.results({ accounts, lines, ui: {} })));
+// balances per bank show before any statement is opened, biggest first, with a total; names are escaped
+{
+  const bal = [{ bank: "Small", owner: "Wife", value: 5000 }, { bank: "Big <i>", owner: "Me", value: 150000.5 }, { bank: "Empty", owner: "Me", value: 0 }];
+  for (const status of ["idle", "error", "ready"]) {
+    const html = V.panel({ status, accounts: status === "ready" ? accounts : [], lines: status === "ready" ? lines : [], ui: {}, balances: bal });
+    assert.ok(html.includes("Balance in each bank"), status + " shows the balances");
+    assert.ok(html.indexOf("Big &lt;i&gt;") < html.indexOf("Small"), "biggest first");
+    assert.ok(html.includes("₹1,55,000.5") && !html.includes("Empty") && !html.includes("<i>"), "total, no zero rows, escaped");
+  }
+  assert.ok(!V.panel({ status: "idle", accounts: [], lines: [], balances: [] }).includes("Balance in each bank"), "nothing to show, no card");
+}
 console.log("bank-views: all passed");

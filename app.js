@@ -436,6 +436,7 @@ const fieldsByKind = {
   ],
   banksaving: [
     ["date", "Date", "date"],
+    ["bank", "Bank (e.g. SBI, ICICI)", "text"],
     ["owner", "Paid by", "select"],
     ["value", "Current value", "number"],
     ["note", "Note", "textarea"],
@@ -5957,7 +5958,14 @@ async function openCardLines() {
 const bankUi = { status: "idle", error: "", accounts: [], lines: [], ui: { q: "", account: "", category: "", direction: "" } };
 function renderBank() {
   const box = document.getElementById("bankBody"), V = typeof window !== "undefined" && window.LifeLedgerBankViews;
-  if (box && V) box.innerHTML = V.panel(bankUi);
+  if (box && V) box.innerHTML = V.panel({ ...bankUi, balances: bankBalances() });
+}
+// What each bank holds now, from the Bank Saving entries (the bank is its own field, else the first words of the note)
+function bankBalances() {
+  return (state.banksaving || []).filter((b) => toNumber(b.value) > 0).map((b) => ({
+    bank: String(b.bank || "").trim() || String(b.note || "").split(/ savings| account|\(|,/i)[0].trim() || "Bank",
+    owner: b.owner || "Me", value: toNumber(b.value),
+  }));
 }
 async function openBank() {
   const B = window.LifeLedgerBank;
@@ -9923,7 +9931,7 @@ function renderCareer() {
       .sort((a, b) => (a.confidence || 0) - (b.confidence || 0));
 
     if (list.length === 0) {
-      board.innerHTML = `<div class="empty-state">No study topics added yet. Click "Add topic" above.</div>`;
+      board.innerHTML = `<div class="empty-state">Nothing here yet. Press "Add topic" above to start your roadmap.</div>`;
     } else {
       list.forEach((topic) => {
         const confidence = clamp(toNumber(topic.confidence), 0, 100);
@@ -13352,7 +13360,7 @@ function renderStreakCalendar(year, month) {
   const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   calHeader.innerHTML = `
     <span>${monthNames[month]} ${year}</span>
-    <span style="font-size:11px; opacity: 0.6;">Streak: ${calculateStreak()} days</span>
+    <span style="font-size:11px; opacity: 0.6;">Streak: ${calculateStreak()} ${calculateStreak() === 1 ? "day" : "days"}</span>
   `;
   
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -14108,7 +14116,7 @@ function renderHabitsView() {
     });
   });
 
-  bestEl.textContent = `${totalBestStreak} days`;
+  bestEl.textContent = `${totalBestStreak} ${totalBestStreak === 1 ? "day" : "days"}`;
   todayEl.textContent = `${totalCompletionsToday} / ${habits.length}`;
 
   const weeklyPossible = habits.length * 7;
