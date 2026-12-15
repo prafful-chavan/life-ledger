@@ -25,6 +25,25 @@ function historyKeys(state) {
   return [...keys];
 }
 
+/** Cost of the units still held after sales, oldest purchase first, per owner. Average cost would understate it when old, cheap units were sold. */
+function fifoCostLeft(txns) {
+  const byOwner = new Map();
+  for (const t of txns) (byOwner.get(t.owner || "Me") || byOwner.set(t.owner || "Me", []).get(t.owner || "Me")).push(t);
+  let total = 0;
+  for (const rows of byOwner.values()) {
+    const sorted = rows.slice().sort((a, b) => (isoOf(a.purchaseDate || a.date) < isoOf(b.purchaseDate || b.date) ? -1 : isoOf(a.purchaseDate || a.date) > isoOf(b.purchaseDate || b.date) ? 1 : 0));
+    const lots = sorted.filter((t) => t.transactionType !== "REDEMPTION").map((t) => ({ units: num(t.units), cost: num(t.invested) })).filter((l) => l.units > 0);
+    let out = sorted.filter((t) => t.transactionType === "REDEMPTION").reduce((s, t) => s + num(t.units), 0);
+    for (const l of lots) {
+      if (out <= 1e-9) break;
+      const take = Math.min(out, l.units), per = l.cost / l.units;
+      l.cost -= take * per; l.units -= take; out -= take;
+    }
+    total += lots.reduce((s, l) => s + (l.units > 1e-9 ? l.cost : 0), 0);
+  }
+  return total;
+}
+
 /** Groups raw rows into holdings (same grouping the app's advisor uses): funds by scheme, stocks by symbol. */
 function groupHoldings(state, fx) {
   const out = [];
@@ -35,7 +54,7 @@ function groupHoldings(state, fx) {
     const unitsIn = buys.reduce((s, t) => s + num(t.units), 0), unitsOut = sells.reduce((s, t) => s + num(t.units), 0);
     const units = unitsIn - unitsOut;
     if (!(units > 0.0001)) continue;
-    const costPer = buys.reduce((s, t) => s + num(t.invested), 0) / (unitsIn || 1);
+    const investedLeft = fifoCostLeft(txns); // cost of the units still held: the oldest units are sold first (as in the app and the tax rules)
     const nav = num([...txns].reverse().find((t) => num(t.latestNav))?.latestNav) || num(txns[txns.length - 1].nav);
     const prev = num([...txns].reverse().find((t) => num(t.prevNav))?.prevNav) || nav;
     if (!(nav > 0)) continue;
@@ -43,7 +62,7 @@ function groupHoldings(state, fx) {
     const owners = [...new Set(txns.map((t) => t.owner || "Me"))];
     out.push({
       key: `mf:${name}`, cls: "mf", name, owner: owners.length > 1 ? "Both" : owners[0], owners, qty: units, price: nav, prevPrice: prev,
-      value: units * nav, invested: units * costPer, histKey: code ? `mf:${code}` : null,
+      value: units * nav, invested: investedLeft, histKey: code ? `mf:${code}` : null,
       flows: txns.filter((t) => isoOf(t.purchaseDate || t.date) && num(t.invested) > 0).map((t) => ({ date: isoOf(t.purchaseDate || t.date), amount: t.transactionType === "REDEMPTION" ? num(t.invested) : -num(t.invested) })),
     });
   }
@@ -160,4 +179,4 @@ function holdingsTable(state, kind, opts) {
   };
 }
 
-module.exports = { holdingsTable, historyKeys, groupHoldings, BENCH_KEYS };
+module.exports = { holdingsTable, historyKeys, groupHoldings, fifoCostLeft, BENCH_KEYS };

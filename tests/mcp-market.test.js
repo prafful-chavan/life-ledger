@@ -103,3 +103,19 @@ assert.ok(cal.some((i) => /Advance tax/.test(i.what)));
 const sip = C.sipProgress({ mfMonthlyTarget: { me: 50000, wife: 50000 }, mutualFunds: [{ owner: "Me", invested: 20000, purchaseDate: "2026-10-05" }, { owner: "Me", invested: 999, purchaseDate: "2026-09-05" }] }, "2026-10-18");
 assert.strictEqual(sip.investedMe, 20000);
 console.log("mcp-market tests passed");
+
+// ── cost of a fund after a sale: oldest units go first (average cost would overstate what was sold) ──
+{
+  const rows = [
+    { fundName: "Made Up Fund", owner: "Me", transactionType: "PURCHASE", units: 100, invested: 1000, purchaseDate: "2020-01-01", latestNav: 50, nav: 10 },
+    { fundName: "Made Up Fund", owner: "Me", transactionType: "PURCHASE", units: 100, invested: 5000, purchaseDate: "2024-01-01", latestNav: 50, nav: 50 },
+    { fundName: "Made Up Fund", owner: "Me", transactionType: "REDEMPTION", units: 100, invested: 5500, purchaseDate: "2025-06-01", latestNav: 50, nav: 55 },
+  ];
+  assert.strictEqual(H.fifoCostLeft(rows), 5000, "selling 100 units takes the cheap 2020 lot, so the 2024 lot (5000) is what is left");
+  const g = H.groupHoldings({ mutualFunds: rows, stocks: [], usstocks: [] }, 1).find((h) => h.name === "Made Up Fund");
+  assert.strictEqual(g.invested, 5000, "the holdings table shows the same cost");
+  assert.strictEqual(g.qty, 100);
+  const two = [...rows, { fundName: "Made Up Fund", owner: "Wife", transactionType: "PURCHASE", units: 10, invested: 800, purchaseDate: "2025-01-01", latestNav: 50, nav: 80 }];
+  assert.strictEqual(H.fifoCostLeft(two), 5800, "another owner's units are not touched by my sale");
+  assert.strictEqual(H.fifoCostLeft(rows.slice(0, 2)), 6000, "no sale: the whole cost");
+}
