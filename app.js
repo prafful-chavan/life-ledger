@@ -10226,6 +10226,7 @@ function renderItvStats() {
   const positive = entries.filter(e => itvFeedbackClass(e.feedback) === "positive").length;
   const hold = entries.filter(e => itvFeedbackClass(e.feedback) === "hold").length;
   const negative = entries.filter(e => itvFeedbackClass(e.feedback) === "negative").length;
+  const pending = total - positive - hold - negative;   // no feedback yet, so the four tiles always add up to the total
 
   document.getElementById("itvStatTotal")?.textContent && (document.getElementById("itvStatTotal").textContent = total);
   document.getElementById("itvStatPositive")?.textContent && (document.getElementById("itvStatPositive").textContent = positive);
@@ -10240,6 +10241,7 @@ function renderItvStats() {
   setNum("itvStatPositive", positive);
   setNum("itvStatHold", hold);
   setNum("itvStatNegative", negative);
+  setNum("itvStatPending", pending);
 }
 
 // ── Render Entry Cards ───────────────────────────────────────────────────
