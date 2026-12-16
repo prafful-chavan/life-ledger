@@ -1,0 +1,59 @@
+/* Life Ledger — "Aurora" layer: the last stylesheet. Looks only; remove its <link> to go back. */
+:root { --ai-1: #2F5BE0; --ai-2: #7C3AED; --ai-3: #0E9F9A; --glow: rgba(94, 92, 230, .18); }
+body[data-theme="dark"] { --ai-1: #6C8EFF; --ai-2: #B79CFF; --ai-3: #4FD8C9; --glow: rgba(124, 108, 255, .28); }
+
+/* soft colour light behind everything (still: it costs nothing while scrolling) */
+body::before, body[data-theme="dark"]::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60% 40% at 8% 0%, color-mix(in srgb, var(--ai-1) 16%, transparent), transparent 70%),
+    radial-gradient(55% 38% at 100% 12%, color-mix(in srgb, var(--ai-2) 15%, transparent), transparent 70%),
+    radial-gradient(60% 45% at 60% 105%, color-mix(in srgb, var(--ai-3) 12%, transparent), transparent 70%),
+    var(--bg);
+}
+
+/* cards: rounder, with a hairline that catches the light */
+.panel, .metric-card { border-radius: 20px; }
+#todayPanel, #heroCard, #askPanel {
+  border: 1px solid transparent;
+  background: linear-gradient(var(--card-solid), var(--card-solid)) padding-box,
+              linear-gradient(135deg, color-mix(in srgb, var(--ai-1) 55%, var(--line)), var(--line) 38%, var(--line) 68%, color-mix(in srgb, var(--ai-2) 50%, var(--line))) border-box;
+  box-shadow: 0 10px 36px -18px var(--glow);
+}
+#heroCard .hero-value { letter-spacing: -.02em; text-shadow: 0 0 28px var(--glow); }
+
+/* the ask bar */
+#askPanel { padding: 16px; margin-bottom: 14px; display: grid; gap: 12px; }
+.ask-head { display: flex; align-items: center; gap: 12px; }
+.ask-orb { width: 38px; height: 38px; border-radius: 50%; flex: 0 0 auto;
+  background: radial-gradient(circle at 32% 28%, #fff 0 6%, transparent 30%), conic-gradient(from 90deg, var(--ai-1), var(--ai-2), var(--ai-3), var(--ai-1));
+  box-shadow: 0 0 22px var(--glow); animation: ask-breathe 4s ease-in-out infinite; }
+.ask-head strong { display: block; font-size: 16px; }
+.ask-head span { font-size: 12px; color: var(--muted); }
+.ask-form { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--input-bg); }
+.ask-form:focus-within { border-color: var(--ai-1); box-shadow: 0 0 0 4px var(--glow); }
+.ask-form input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 16px; min-height: 36px; outline: 0; box-shadow: none; }
+.ask-form button { flex: 0 0 auto; width: 40px; height: 40px; border: 0; border-radius: 50%; cursor: pointer; font-size: 18px; font-weight: 800; color: var(--on-brand); background-color: var(--ai-1); background-image: linear-gradient(135deg, var(--ai-1), var(--ai-2)); }
+.ask-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ask-chip { border: 1px solid var(--line); border-radius: 999px; background: var(--panel-soft); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; min-height: 36px; cursor: pointer; }
+.ask-chip:hover { border-color: var(--ai-1); }
+.ask-chip:active { transform: scale(.96); }
+@keyframes ask-breathe { 50% { transform: scale(1.08) rotate(12deg); } }
+
+/* main buttons */
+.primary-button, .chat-send-btn { background-image: linear-gradient(135deg, var(--ai-1), var(--ai-2)); border-color: transparent; }
+
+/* screens glide in */
+@keyframes aurora-in { from { opacity: 0; transform: translateY(10px); } }
+.view.active > * { animation: aurora-in .32s cubic-bezier(.2, .7, .2, 1) backwards; }
+.view.active > :nth-child(2) { animation-delay: .04s; }
+.view.active > :nth-child(3) { animation-delay: .08s; }
+.view.active > :nth-child(n+4) { animation-delay: .12s; }
+
+/* phone: glass header and a floating glass tab bar */
+@media (max-width: 680px) {
+  .mobile-tabs { left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); border: 1px solid var(--line); border-radius: 26px; background: color-mix(in srgb, var(--panel) 82%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); box-shadow: 0 12px 34px -12px rgba(0, 0, 0, .35); padding-bottom: 4px; }
+  .mobile-tab.active, .mobile-tab[aria-current="page"] { background: color-mix(in srgb, var(--ai-1) 14%, transparent); border-radius: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .view.active > *, .ask-orb { animation: none; } }
+@media print { body::before { display: none; } }

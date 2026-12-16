@@ -28,7 +28,8 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" />
     <link rel="stylesheet" href="styles.css?v=1.0.29" />
     <link rel="stylesheet" href="theme.css?v=1.1.7" />
-    <link rel="stylesheet" href="layout.css?v=1.8.68" />
+    <link rel="stylesheet" href="layout.css?v=1.8.69" />
+    <link rel="stylesheet" href="aurora.css?v=1.0.1" />
     <script defer src="script-gate.js?v=1.0.1"></script>
     <script defer src="config.example.js"></script>
     <script defer src="config.js"></script>
@@ -62,6 +63,7 @@
     <script defer src="task-due-core.js?v=1.0.0"></script>
     <script defer src="render-queue.js?v=1.0.0"></script>
     <script defer src="what-if-core.js?v=1.0.0"></script>
+    <script defer src="aurora.js?v=1.0.0"></script>
     <script defer src="today-views.js?v=1.0.1"></script>
     <script defer src="today-actions-core.js?v=1.0.2"></script>
     <script defer src="today-actions-views.js?v=1.0.0"></script>
@@ -315,6 +317,11 @@
           </div>
 
           <!-- Today: the same day model the morning email was built from (today-views.js) -->
+          <section class="panel" id="askPanel" aria-label="Ask your ledger">
+            <div class="ask-head"><i class="ask-orb" aria-hidden="true"></i><div><strong>Ask your ledger</strong><span>Money, goals, bills, health: ask in your own words</span></div></div>
+            <form class="ask-form"><input id="askInput" type="text" autocomplete="off" enterkeyhint="send" placeholder="Ask anything…" aria-label="Ask your ledger"><button type="submit" aria-label="Ask">↑</button></form>
+            <div class="ask-chips"></div>
+          </section>
           <section class="panel td-panel" id="todayPanel" aria-label="Today" hidden>
             <div id="todayBox"></div>
           </section>

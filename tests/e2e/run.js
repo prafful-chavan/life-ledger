@@ -1329,6 +1329,14 @@ const SCANNER = `(${function scan() {
     const phone = JSON.parse(await cdp.eval(`(async()=>{ const out={}; for (const v of ['dashboard','finance','goals','todo']) { document.querySelector('.nav-item[data-view="'+v+'"]').click(); await new Promise(r=>setTimeout(r,300)); const a=document.querySelector('header.topbar .topbar-actions'); out[v]=[a.scrollWidth-a.clientWidth, document.documentElement.scrollWidth-document.documentElement.clientWidth]; } document.querySelector('.nav-item[data-view="dashboard"]').click(); return JSON.stringify(out); })()`));
     await viewport(1280, 900); await sleep(300);
     check("phone: the header buttons fit without scrolling and no page is wider than the screen", Object.values(phone).every(([row, page]) => row <= 1 && page <= 0), JSON.stringify(phone));
+    await viewport(375, 812); await sleep(300);
+    const askUi = JSON.parse(await cdp.eval(`(async()=>{ const wait=n=>new Promise(r=>setTimeout(r,n)); document.querySelector('.nav-item[data-view="dashboard"]').click(); await wait(600);
+      const p=document.getElementById('askPanel'), form=document.getElementById('chatForm'); let sent=[]; const spy=e=>{ e.preventDefault(); e.stopImmediatePropagation(); sent.push(document.getElementById('chatInput').value); document.getElementById('chatInput').value=''; }; form.addEventListener('submit', spy, true); window.addEventListener('submit', e=>{ if(e.target===form) spy(e); }, {capture:true, once:false});
+      const visible=p.offsetHeight>100, chips=p.querySelectorAll('[data-ask]').length, wide=p.scrollWidth-p.clientWidth;
+      p.querySelector('.ask-form').requestSubmit(); const empty=sent.length; p.querySelector('[data-ask]').click(); await wait(100); const view=document.querySelector('.view.active').id;
+      form.removeEventListener('submit', spy, true); document.querySelector('.nav-item[data-view="dashboard"]').click(); return JSON.stringify({visible,chips,wide,empty,first:sent[0]||'',view}); })()`));
+    await viewport(1280, 900); await sleep(300);
+    check("ask bar: on Home, fits a phone, an empty ask sends nothing, a chip asks the assistant", askUi.visible && askUi.chips === 4 && askUi.wide <= 1 && askUi.empty === 0 && /due soon/.test(askUi.first) && askUi.view === "assistant", JSON.stringify(askUi));
     check("no JavaScript errors during the whole run", errors.length === 0, errors.slice(0, 4).join(" ; "));
   } catch (e) {
     check("the check itself ran to the end", false, e.stack || e.message);

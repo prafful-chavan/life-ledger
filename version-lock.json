@@ -27,6 +27,14 @@
     "version": "1.0.182",
     "sha256": "41751ca53c0c81a5fffcfd2a6282adaa8220cd7247909634256f32eed7e87d27"
   },
+  "aurora.css": {
+    "version": "1.0.1",
+    "sha256": "03d2bc8e790fa6da39b5297805c9d5aeeceb5f28eb30e67c4df6adcf2c4f6fb6"
+  },
+  "aurora.js": {
+    "version": "1.0.0",
+    "sha256": "3c2b1425d0b48d00f969ab76062c80fcdace06df4ffb93f73fa7a4c8f11469c9"
+  },
   "auth.js": {
     "version": "1.0.46",
     "sha256": "a2575a0a97d618f4ec15d3ac5495b985415ac92d8095a4e9f169b94901c8d424"
@@ -148,8 +156,8 @@
     "sha256": "03353d379a45e375571fdb0a354abaa202d1ade875e2b65a6a8add223ea57434"
   },
   "layout.css": {
-    "version": "1.8.68",
-    "sha256": "7f1508b1f5f27c3514ae1cecd15ac5aa8c11f5d02ed2207e31bc4c885735a6b3"
+    "version": "1.8.69",
+    "sha256": "ecb0f0b2e581e068e6d4908adadc0125225ef3f06060a6d72d455b307bc022c6"
   },
   "liability-calc.js": {
     "version": "1.0.0",
