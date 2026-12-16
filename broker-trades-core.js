@@ -115,9 +115,10 @@
     const out = { trades: [], skipped: 0, errors: [] };
     const idx = Object.fromEntries(["stock name", "symbol", "isin", "type", "quantity", "value", "exchange", "execution date and time"].map((n) => [n, col(head, n)]));
     for (const n of ["symbol", "type", "quantity", "value", "execution date and time"]) if (idx[n] < 0) { out.errors.push(`The file has no "${n}" column.`); return out; }
-    const seen = new Map();
+    const seen = new Map(), status = col(head, "order status");
     for (let i = 1; i < rows.length; i++) {
       const r = rows[i], get = (n) => (idx[n] >= 0 ? String(r[idx[n]] || "").trim() : "");
+      if (status >= 0 && String(r[status] || "").trim() && !/^executed$/i.test(String(r[status]).trim())) { out.skipped++; continue; }   // cancelled or rejected: no shares moved
       const side = get("type").toLowerCase(), qty = num(get("quantity")), value = num(get("value"));
       const m = /^(\d{1,2})-(\d{1,2})-(\d{4})\s+(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(get("execution date and time"));
       if (!m || (side !== "buy" && side !== "sell") || !(qty > 0) || !(value > 0)) { out.errors.push(`Line ${i + 1}: not a usable trade.`); continue; }
@@ -193,7 +194,15 @@
   function parseFile(text, ctx) {
     const top = parseCSV(text).slice(0, 30).map((r) => r.map((c) => c.trim().toLowerCase()));
     if (top.some((h) => ["trade date", "ticker", "side", "($) price"].every((x) => h.includes(x)))) return { format: "indmoney-us-trades", ...parseIndmoneyUs(text, ctx) };
-    const format = detectFormat(text);
+    let format = detectFormat(text);
+    if (!format) {
+      // a spreadsheet export carries the name, account code and period above the column headings: start at the headings
+      const rows = parseCSV(text).slice(0, 30), cell = (v) => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+      for (let i = 1; i < rows.length && !format; i++) {
+        format = detectFormat(rows[i].map(cell).join(","));
+        if (format) text = parseCSV(text).slice(i).map((r) => r.map(cell).join(",")).join("\n");
+      }
+    }
     if (!format) return { format: null, trades: [], skipped: 0, errors: ["This file is not a Zerodha tradebook, a Groww order history, an Upstox trade history or an INDmoney transactions report."] };
     return { format, ...(format === "zerodha-tradebook" ? parseZerodha(text, ctx) : format === "groww-history" ? parseGroww(text, ctx) : format === "upstox-tradebook" ? parseUpstox(text, ctx) : parseIndmoney(text, ctx)) };
   }

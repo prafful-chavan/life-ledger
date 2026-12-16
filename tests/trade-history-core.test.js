@@ -51,3 +51,13 @@ require("assert").deepStrictEqual(us.errors, []);
   A.strictEqual(C.mergeTrades([report], [mail, { ...mail, id: "ius-mail:t2" }]).trades.length, 2, "one report row covers one email, not two");
   console.log("us email/report dedupe: ok");
 }
+
+// a Groww spreadsheet: title rows above the headings, and only executed orders are trades
+{
+  const C = require("../broker-trades-core.js"), A = require("assert");
+  const g = 'Name,Some Person,,,,,,\nUnique Client Code,000,,,,,,\n,,,,,,,\n"Order history for stocks from a to b",,,,,,,\nStock name,Symbol,ISIN,Type,Quantity,Value,Exchange,Execution date and time,Order status\n"EX, LTD",EXL,INE000,BUY,2,"1,000",NSE,23-09-2024 11:06 AM,Executed\nEX,EXL,INE000,BUY,2,1000,NSE,24-09-2024 11:06 AM,Cancelled\n';
+  const r = C.parseFile(g, { owner: "Wife" });
+  A.deepStrictEqual([r.format, r.errors, r.skipped, r.trades.length, r.trades[0].qty, r.trades[0].price, r.trades[0].name], ["groww-history", [], 1, 1, 2, 500, "EX, LTD"]);
+  A.strictEqual(C.parseFile("a,b\nc,d\n", {}).format, null, "an unrelated file is still refused");
+  console.log("groww spreadsheet: ok");
+}
