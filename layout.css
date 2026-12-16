@@ -1334,7 +1334,17 @@ details[open] > .bt-summary::before { transform: rotate(90deg); }
 #whatIfOut .dv-table { min-width: 0; width: 100%; }
 #whatIfOut .dv-table th, #whatIfOut .dv-table td { white-space: normal; padding: 8px 6px; text-align: right; }
 #whatIfOut .dv-table th:first-child, #whatIfOut .dv-table td:first-child { text-align: left; }
-@media (max-width: 560px) { #whatIfOut .dv-table { font-size: 12px; } #whatIfOut .dv-table th, #whatIfOut .dv-table td { padding: 6px 3px; } }
+@media (max-width: 560px) {
+  #whatIfOut p { font-size: 13px; }
+  #whatIfOut .table-wrap { border: 0; }
+  #whatIfOut .dv-table, #whatIfOut .dv-table tbody { display: block; font-size: 14px; }
+  #whatIfOut .dv-table thead { display: none; }
+  #whatIfOut .dv-table tr { display: block; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; }
+  #whatIfOut .dv-table td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 2px 0; white-space: nowrap; text-align: right; }
+  #whatIfOut .dv-table td::before { content: attr(data-label); color: var(--muted); font-size: 12px; }
+  #whatIfOut .dv-table td:first-child { justify-content: flex-start; font-weight: 800; }
+  #whatIfOut .dv-table td:first-child::before { content: none; }
+}
 
 /* Phone polish (checked at 375px) */
 .gl-group + .gl-group { margin-top: 16px; }
@@ -1367,3 +1377,5 @@ details[open] > .bt-summary::before { transform: rotate(90deg); }
 }
 /* a pop-up's sticky header must be the same colour as the pop-up */
 .modal-card, .modal-card > .modal-header { background: var(--panel); }
+/* dark mode: the inline red on an overdue task is too dim to read */
+body[data-theme="dark"] .task-due.overdue { color: #fca5a5 !important; }
