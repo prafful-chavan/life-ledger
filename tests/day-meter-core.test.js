@@ -86,19 +86,19 @@ assert.deepStrictEqual([M.COVERED_AT, M.CLOSE_AT], [100, 70]);
 }
 // the goal that drives the need
 {
-  const p = G.plan([{ id: "big", name: "Portfolio", kind: "networth", target: 200000000, saved: 0, dueDate: "2030-12-31" }, { id: "s", name: "Watch", target: 800000, saved: 0, dueDate: "2027-06-01" }], TODAY, { takeHomeMonthly: 260000, spendMonthly: 90000 });
+  const p = G.plan([{ id: "big", name: "Farm", target: 200000000, saved: 0, dueDate: "2030-12-31" }, { id: "s", name: "Watch", target: 800000, saved: 0, dueDate: "2027-06-01" }], TODAY, { takeHomeMonthly: 260000, spendMonthly: 90000 });
   const m = M.meter(p, { growthPct: 0 }), big = p.items.find((x) => x.id === "big");
-  assert.strictEqual(m.driver.name, "Portfolio"); assert.strictEqual(m.driver.perDay, big.perDay);
+  assert.strictEqual(m.driver.name, "Farm"); assert.strictEqual(m.driver.perDay, big.perDay);
   assert.strictEqual(m.driver.needWithout, m.need - big.perDay); assert.strictEqual(m.driver.pctWithout, Math.round((m.have / (m.need - big.perDay)) * 100));
-  assert.strictEqual(m.driver.share, Math.round((big.perDay / m.need) * 100)); assert.strictEqual(m.driver.noGrowth, true);
-  assert.strictEqual(M.meter(p, { growthPct: 8 }).driver.noGrowth, false, "with a growth rate set the note goes");
-  assert.strictEqual(M.meter(p).driver.noGrowth, true, "no option means no growth");
+  assert.strictEqual(m.driver.share, Math.round((big.perDay / m.need) * 100));
   const t = text(M.html(m, { fmt }));
-  assert.ok(/Portfolio asks for/.test(t) && /Without it the need is/.test(t) && /set a yearly growth in Goals/.test(t));
-  assert.ok(!/set a yearly growth/.test(text(M.html(M.meter(p, { growthPct: 8 }), { fmt }))));
-  // a goal that is not a net-worth goal has no growth note
-  const q = G.plan([{ id: "h", name: "Home", target: 30000000, saved: 0, dueDate: "2028-05-26" }, { id: "s", name: "Watch", target: 100000, saved: 0, dueDate: "2027-06-01" }], TODAY, { takeHomeMonthly: 260000, spendMonthly: 90000 });
-  assert.strictEqual(M.meter(q).driver.noGrowth, false); assert.ok(!/set a yearly growth/.test(text(M.html(M.meter(q), { fmt }))));
+  assert.ok(/Farm asks for/.test(t) && /Without it the need is/.test(t) && !/set a yearly growth/.test(t));
+  // a net-worth goal is the same money as the saving goals: it is shown apart, and is neither in the need nor the driver
+  const n = G.plan([{ id: "nw", name: "Portfolio", kind: "networth", target: 200000000, saved: 0, dueDate: "2030-12-31" }, { id: "s", name: "Watch", target: 800000, saved: 0, dueDate: "2027-06-01" }], TODAY, { takeHomeMonthly: 260000, spendMonthly: 90000 });
+  const nm = M.meter(n), watch = n.items.find((x) => x.id === "s");
+  assert.strictEqual(nm.goalsPerDay, watch.perDay, "only the Watch is counted");
+  assert.strictEqual(nm.openGoals, 1); assert.strictEqual(n.networth.length, 1); assert.ok(n.networth[0].perDay > 0);
+  assert.ok(nm.driver === null || nm.driver.name !== "Portfolio", "the net-worth goal never drives the need");
   // no driver when no single goal is a quarter of the need, or when it is the whole need
   const even = G.plan([1, 2, 3, 4, 5].map((i) => ({ id: "g" + i, name: "G" + i, target: 100000, saved: 0, dueDate: "2027-06-01" })), TODAY, { takeHomeMonthly: 100000, spendMonthly: 50000 });
   assert.strictEqual(M.meter(even).driver, null);
@@ -106,8 +106,6 @@ assert.deepStrictEqual([M.COVERED_AT, M.CLOSE_AT], [100, 70]);
   assert.strictEqual(edge(24), null); assert.strictEqual(edge(25).share, 25); assert.strictEqual(edge(25).needWithout, 75);
   assert.strictEqual(edge(100), null, "a goal that is the whole need leaves nothing to compare");
   assert.strictEqual(edge(99).needWithout, 1, "a ₹1 need left without it is still shown");
-  assert.strictEqual(M.meter(p, { growthPct: 0.5 }).driver.noGrowth, false, "any growth above zero counts");
-  assert.strictEqual(M.meter(p, { growthPct: 1 }).driver.noGrowth, false);
   assert.strictEqual(M.DRIVER_SHARE, 0.25);
 }
 console.log("day-meter-core: ok");

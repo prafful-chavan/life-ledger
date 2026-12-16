@@ -72,7 +72,9 @@
       else if (p.needsDate) needsDate.push(row);
       else items.push(row);
     }
-    const open = items.filter((x) => !x.done);
+    // A net-worth goal ("reach X in total") is the same money as the saving goals, so it is shown on its own and left out of the totals
+    const networth = items.filter((x) => x.kind === "networth");
+    const open = items.filter((x) => !x.done && x.kind !== "networth");
     const savePerMonth = open.reduce((s, x) => s + x.perMonth, 0);
     const savePerDay = open.reduce((s, x) => s + x.perDay, 0);
     const totalRemaining = open.reduce((s, x) => s + x.remaining, 0);
@@ -82,7 +84,7 @@
     const canSaveMonthly = haveInputs ? Math.max(0, take - spend) : null;
     return {
       items: items.sort((a, b) => (b.perDay || 0) - (a.perDay || 0)),
-      needsAmount, needsDate, notMoney,
+      needsAmount, needsDate, notMoney, networth,
       savePerDay, savePerMonth, totalRemaining,
       earn: !haveInputs ? null : {
         needPerDay: Math.ceil(needMonthly / MONTH_DAYS), needPerMonth: Math.ceil(needMonthly),

@@ -285,3 +285,20 @@ assert.deepStrictEqual(G.planSheetImport([], TODAY, (k) => "id-" + k).add.find((
   assert.strictEqual(G.planSheetImport([home], TODAY, null, { weightKg: { Me: 1 } }).add.find((g) => g.sheetKey === "sheet:weight-prafful").current, 1);
 })();
 console.log("goals-plan-core tests passed");
+
+// a net-worth goal is the same money as the saving goals: listed on its own, left out of every total and of the earn line
+{
+  const base = [{ id: "a", name: "Farm", target: 15000000, saved: 0, dueDate: "2030-12-31" }];
+  const nw = { id: "n", name: "Portfolio", kind: "networth", target: 200000000, saved: 13000000, dueDate: "2030-12-31" };
+  const o = { takeHomeMonthly: 300000, spendMonthly: 100000 };
+  const without = G.plan(base, TODAY, o), withNw = G.plan([...base, nw], TODAY, o);
+  assert.strictEqual(withNw.savePerDay, without.savePerDay); assert.strictEqual(withNw.savePerMonth, without.savePerMonth);
+  assert.strictEqual(withNw.totalRemaining, without.totalRemaining);
+  assert.deepStrictEqual(withNw.earn, without.earn, "the earn line ignores it");
+  assert.deepStrictEqual(withNw.networth.map((x) => x.id), ["n"]); assert.ok(withNw.networth[0].perDay > 0 && withNw.networth[0].perMonth > 0);
+  assert.ok(withNw.items.some((x) => x.id === "n"), "still in the list of goals");
+  assert.deepStrictEqual(without.networth, []);
+  // a net-worth goal on its own: nothing to put aside, but its ask is still shown
+  const only = G.plan([nw], TODAY, o);
+  assert.strictEqual(only.savePerDay, 0); assert.strictEqual(only.earn.needPerMonth, 100000); assert.strictEqual(only.networth.length, 1);
+}

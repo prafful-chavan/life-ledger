@@ -11208,7 +11208,7 @@ function renderGoalsPlan() {
   if (!p) { box.innerHTML = ""; return; }
   const growth = toNumber((state.ruleSettings || {}).goalGrowthPct);
   const names = (list) => list.map((x) => escapeHTML(x.name)).join(", ");
-  const rows = p.items.filter((x) => !x.done).slice(0, 6).map((x) => `<tr><td>${escapeHTML(x.name)}</td><td>${x.overdue ? "overdue" : formatDate(x.dueDate)}</td><td><b>${inrPerDay(x.perDay)}</b></td><td>${formatINR(x.perMonth)}</td></tr>`).join("");
+  const rows = p.items.filter((x) => !x.done && x.kind !== "networth").slice(0, 6).map((x) => `<tr><td>${escapeHTML(x.name)}</td><td>${x.overdue ? "overdue" : formatDate(x.dueDate)}</td><td><b>${inrPerDay(x.perDay)}</b></td><td>${formatINR(x.perMonth)}</td></tr>`).join("");
   const e = p.earn;
   const earnLine = !e
     ? `<p class="goals-plan-note">Add your salary and expenses to see what you need to earn each day.</p>`
@@ -11228,6 +11228,7 @@ function renderGoalsPlan() {
         if (n.hoursPerWeek > 0) bits.push(`<div><span>Time with people and skills</span><b>${n.hoursPerDay} h a day (${n.hoursPerWeek} h a week)</b></div>`);
         return `<div class="goals-plan-cats"><h4>What each category asks</h4>${bits.join("")}</div>`;
       })()}
+      ${(p.networth || []).filter((x) => !x.done).map((x) => `<p class="goals-plan-note">Your net-worth goal <b>${escapeHTML(x.name)}</b> asks about <b>${inrPerDay(x.perDay)}</b> a day (${formatINR(x.perMonth)} a month) on its own. It is the same money as the goals above, so it is not added to the totals.</p>`).join("")}
       ${rows ? `<table class="goals-plan-table"><thead><tr><th>Biggest asks</th><th>By</th><th>Per day</th><th>Per month</th></tr></thead><tbody>${rows}</tbody></table>` : ""}
       ${p.needsAmount.length ? `<p class="goals-plan-note">No amount yet, so not counted: ${names(p.needsAmount)}.</p>` : ""}
       ${p.needsDate.length ? `<p class="goals-plan-note">No due date yet, so not counted: ${names(p.needsDate)}.</p>` : ""}

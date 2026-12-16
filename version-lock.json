@@ -24,8 +24,8 @@
     "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
   },
   "app.js": {
-    "version": "1.0.170",
-    "sha256": "53ad0f68be42a2f7b5648340d29ef019eb36d263cca2e9b78a06d8fa29238e92"
+    "version": "1.0.171",
+    "sha256": "f4b107729dc6e644382830228c3d471a713bb8abed6f52b5627aefe26c56d395"
   },
   "auth.js": {
     "version": "1.0.46",
@@ -88,8 +88,8 @@
     "sha256": "7db8cd67ed5c717025d229fcaae19eca0f8c43583be701fb41dd5cc409192583"
   },
   "day-meter-core.js": {
-    "version": "1.0.0",
-    "sha256": "bb62b60c81ef28e8a20de10f96fa6389cd048712572feff52c37b858ed532a40"
+    "version": "1.0.1",
+    "sha256": "ccf2bd37a53b6e9e9a9f04cf93d23fab30988d21fa8320e0de8afa3446d2d1e8"
   },
   "docs-vault-core.js": {
     "version": "1.0.1",
@@ -120,8 +120,8 @@
     "sha256": "09315dccae54dc7f36aa7bd58ce92708567d5aac45d3f611fedb8a6fd95e0839"
   },
   "goals-plan-core.js": {
-    "version": "1.0.2",
-    "sha256": "5d5d0b6450e8928f7ae7910e006ab9a531228b1caddcf32f39edf72d256faf4f"
+    "version": "1.0.3",
+    "sha256": "c01256bb0a6ba74da69813bafe479aba30eb8982e5df3653ad0d32840e424c98"
   },
   "hero-series.js": {
     "version": "1.0.0",

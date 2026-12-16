@@ -26,7 +26,7 @@
     if (!e || !(num(e.needPerDay) > 0)) return null;
     const need = num(e.needPerDay), have = num(e.havePerDay);
     const pct = Math.round((have / need) * 100);
-    const open = (plan.items || []).filter((x) => !x.done);
+    const open = (plan.items || []).filter((x) => !x.done && x.kind !== "networth"); // a net-worth goal is left out of the totals (see goals-plan-core)
     // the goal that is due first (an overdue one counts as due first); the plan lists goals by what they ask per day, and the sort is stable, so on the same day the bigger ask comes first
     const dated = open.filter((x) => x.dueDate).sort((a, b) => a.days - b.days);
     const n = dated[0];
@@ -35,7 +35,7 @@
     let driver = null;
     if (top && num(top.perDay) / need >= DRIVER_SHARE && need - num(top.perDay) > 0) {
       const needWithout = need - num(top.perDay), pctWithout = Math.round((have / needWithout) * 100);
-      driver = { name: top.name, kind: top.kind, perDay: num(top.perDay), share: Math.round((num(top.perDay) / need) * 100), needWithout, pctWithout, noGrowth: top.kind === "networth" && !(num(opts && opts.growthPct) > 0) };
+      driver = { name: top.name, kind: top.kind, perDay: num(top.perDay), share: Math.round((num(top.perDay) / need) * 100), needWithout, pctWithout };
     }
     return {
       need, have,
@@ -60,7 +60,7 @@
       : `You need <b>${inr(m.need)}</b> a day. You take home <b>${inr(m.have)}</b>. <b>${inr(m.gap)}</b> a day is missing.`;
     const d = m.driver;
     const driver = d
-      ? `<p class="dm-sub dm-driver"><b>${esc(d.name)}</b> asks for ${inr(d.perDay)} a day, ${esc(d.share)}% of the need. Without it the need is <b>${inr(d.needWithout)}</b> a day and ${esc(d.pctWithout)}% is covered.${d.noGrowth ? " It is worked out with no growth on what you hold; set a yearly growth in Goals to change that." : ""}</p>`
+      ? `<p class="dm-sub dm-driver"><b>${esc(d.name)}</b> asks for ${inr(d.perDay)} a day, ${esc(d.share)}% of the need. Without it the need is <b>${inr(d.needWithout)}</b> a day and ${esc(d.pctWithout)}% is covered.</p>`
       : "";
     const next = m.next
       ? `<div class="dm-next"><span>Next goal due</span><b>${esc(m.next.name)}</b><span>${m.next.overdue ? "overdue" : esc(dt(m.next.dueDate))}${m.next.overdue ? "" : ` · ${esc(m.next.days)} day${m.next.days === 1 ? "" : "s"}`} · ${inr(m.next.perDay)} a day</span></div>`
