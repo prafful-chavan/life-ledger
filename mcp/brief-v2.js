@@ -206,7 +206,9 @@ function dayModel(pack, today) {
   for (const d of dates) comingUp.push(`${dShort(d.date)} (${d.inDays === 0 ? "today" : d.inDays === 1 ? "tomorrow" : `in ${d.inDays} days`}): ${String(d.what).split(";")[0]}`);
 
   // anything off (bills are already an action)
-  const off = notices(pack, today).filter((n) => !/bill of ₹[\d,]+ was due/.test(n.text) && n.tone !== "mute");
+  // a holding the broker files do not explain goes first: only the household can add the file
+  const off = (pack.tradeGaps || []).map((text) => ({ tone: "warn", text: `Trade file needed. ${text}` }))
+    .concat(notices(pack, today).filter((n) => !/bill of ₹[\d,]+ was due/.test(n.text) && n.tone !== "mute"));
 
   const checks = [];
   const tc = (pack.selfCheck || {}).taxCases; if (tc && tc.total) checks.push(`tax rules ${tc.passed}/${tc.total}`);

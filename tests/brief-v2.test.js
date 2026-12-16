@@ -169,4 +169,11 @@ assert.ok(/&lt;b&gt;Keep going&lt;\/b&gt;/.test(D.renderDay(pack(), { now: TODAY
   assert.strictEqual(D.dayModel(pack(), TODAY).tiles.find((x) => x.key === "invested").big, "₹30,000");
 }
 
+
+// trade files: a gap between holdings and broker trades is listed first under "Needs a look"
+{
+  const withGap = D.dayModel({ ...pack(), tradeGaps: ["Asha, BrokerA: add the trade file. AAA 2 more held than bought in the files."] }, TODAY);
+  assert.strictEqual(withGap.needsLook[0].text, "Trade file needed. Asha, BrokerA: add the trade file. AAA 2 more held than bought in the files.");
+  assert.strictEqual(withGap.needsLook[0].tone, "warn");
+}
 console.log("brief-v2: ok");
