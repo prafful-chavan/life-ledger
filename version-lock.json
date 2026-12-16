@@ -24,8 +24,8 @@
     "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
   },
   "app.js": {
-    "version": "1.0.172",
-    "sha256": "f598a3eeb0ea6a50cdc123c36cfa19a9c114d49cce0aa66a584f2a3f4705493a"
+    "version": "1.0.173",
+    "sha256": "0f0976e6b8d6a15d8253175ca277f8b230548db76adab70d5324c9f6595e4099"
   },
   "auth.js": {
     "version": "1.0.46",
@@ -274,6 +274,10 @@
   "sync-ui.js": {
     "version": "1.0.3",
     "sha256": "de335d1a694c49ee2ce98519b4a735a500f824cec2790e41035569bc6f2a432a"
+  },
+  "task-due-core.js": {
+    "version": "1.0.0",
+    "sha256": "cbc81667613154e3cab98e3aec41ea422eb7a9a80d7542de36a3f13e2933ed81"
   },
   "tax-core.js": {
     "version": "1.2.17",

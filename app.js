@@ -5494,11 +5494,13 @@ function renderDashboardAnalysis() {
 function renderTodayFocus() {
   const container = document.getElementById("todayFocus");
   container.innerHTML = "";
-  const pendingTasks = state.tasks.filter((task) => sameDay(task.date, todayISO()) && !task.done).slice(0, 3);
+  const TD = (typeof window !== "undefined" && window.LifeLedgerTaskDue) || (typeof require === "function" ? require("./task-due-core.js") : null);
+  // today's tasks, and any open task whose date has passed (those used to be invisible here)
+  const pendingTasks = TD ? TD.focusTasks(state.tasks, todayISO(), 3) : state.tasks.filter((task) => sameDay(task.date, todayISO()) && !task.done).slice(0, 3).map((task) => ({ task, state: "today", days: 0 }));
   const lowConfidence = [...state.studies].sort((a, b) => (a.confidence || 0) - (b.confidence || 0))[0];
   const workoutToday = state.workouts.some((workout) => sameDay(workout.date, todayISO()));
   const items = [
-    ...pendingTasks.map((task) => ({ title: task.text, meta: task.area || "Task" })),
+    ...pendingTasks.map((x) => ({ title: x.task.text, meta: [x.task.area || "Task", x.state === "overdue" ? `overdue ${-x.days} day${x.days === -1 ? "" : "s"}` : ""].filter(Boolean).join(" · ") })),
     lowConfidence
       ? { title: `Study ${lowConfidence.topic}`, meta: `${lowConfidence.confidence || 0}% confidence` }
       : null,
@@ -12550,6 +12552,7 @@ function renderTodoView() {
             <button type="button" class="icon-button btn-cycle-color" title="Change color" style="padding: 2px 4px; font-size: 11px; margin-right: 4px; background:none; border:none; cursor:pointer;">🎨</button>
             <span class="badge-priority ${task.priority ? task.priority.toLowerCase() : "medium"}">${task.priority || "Medium"}</span>
             ${task.area ? `<span class="badge-category" style="margin-left:4px;">${escapeHTML(task.area)}</span>` : ""}
+            ${(() => { const TD = window.LifeLedgerTaskDue; const d = TD && !task.done && task.date ? TD.dueOf(task, todayISO()) : null; if (!d || d.state === "none") return ""; const txt = d.state === "overdue" ? `overdue ${-d.days}d` : d.state === "today" ? "due today" : formatDate(task.date); return `<span class="badge-category task-due ${d.state}" style="margin-left:4px;${d.state === "overdue" ? "color:#dc2626;font-weight:700;" : ""}">${escapeHTML(txt)}</span>`; })()}
           </div>
         </div>
       </div>
