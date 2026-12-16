@@ -24,8 +24,8 @@
     "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
   },
   "app.js": {
-    "version": "1.0.180",
-    "sha256": "7986162e84a77a6a020bb28742292576ef37197fec686dba4d747bb2e2b59be2"
+    "version": "1.0.181",
+    "sha256": "d0494d99ec47baf40a45f65ea7d97ffc284a94f123509c47aa981d60aaa89a74"
   },
   "auth.js": {
     "version": "1.0.46",
@@ -124,8 +124,8 @@
     "sha256": "c01256bb0a6ba74da69813bafe479aba30eb8982e5df3653ad0d32840e424c98"
   },
   "hero-series.js": {
-    "version": "1.0.0",
-    "sha256": "16c92129ddb51260dd9898521289d38b75edbae537d3a8590cdbaac621c5107a"
+    "version": "1.0.1",
+    "sha256": "11908e91c37c4c88396ecd1fb2acc98122f67159a7f777d35d45d40806adbe6c"
   },
   "holdings-integrity.js": {
     "version": "1.0.1",
@@ -148,8 +148,8 @@
     "sha256": "03353d379a45e375571fdb0a354abaa202d1ade875e2b65a6a8add223ea57434"
   },
   "layout.css": {
-    "version": "1.8.62",
-    "sha256": "d1c620aee8ef39fd6cc98e345e9f0826038fb5a54280fa621866aff27259db3a"
+    "version": "1.8.63",
+    "sha256": "41d9078bdf8c84a58b7b5b2f314edd05ccb763fc99ee8f5870ba0b8c467c9ebf"
   },
   "liability-calc.js": {
     "version": "1.0.0",

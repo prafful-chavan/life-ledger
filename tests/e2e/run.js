@@ -1310,6 +1310,11 @@ const SCANNER = `(${function scan() {
     check("do it now: a card bill and a payment are marked paid, a goal and exercise are logged", now.more.bill && now.more.out && now.more.goal === 1 && now.more.workout === 20, JSON.stringify(now));
     check("do it now: only open things show; a task can be done and undone, a habit logged", now.seen && now.first <= 6 && now.first <= 6 && ["bill","outgoing","task","habit","goal","workout","weight"].every((k) => now.shown.includes(k)) && now.shown.includes("habit") && now.task.done && now.task.gone && now.task.back && now.habit.logged && now.habit.gone, JSON.stringify(now));
     check("do it now: a wrong weight is refused and kept, a right one saves, and the Exercise screen reads it", now.bad.saved === 0 && now.bad.msg && now.bad.kept === "7" && now.weight.v === 81.5 && now.weight.gone && !now.exBad, JSON.stringify(now));
+    const tip = JSON.parse(await cdp.eval(`(async()=>{ const A=LifeLedgerApp, s=A.getState(), wait=(n)=>new Promise(r=>setTimeout(r,n)), keep=s.netWorthHistory; document.querySelector('.nav-item[data-view="dashboard"]').click();
+      const d=(n)=>new Date(Date.parse(istTodayISO()+'T00:00:00Z')-n*86400000).toISOString().slice(0,10); s.netWorthHistory=[{id:'a',date:d(3),netWorth:100000,gold:40000,stocks:60000},{id:'b',date:d(2),netWorth:105000,gold:47000,stocks:58000}]; A.renderAll(); await wait(400);
+      const w=document.getElementById('heroChartWrap'), r=w.getBoundingClientRect(); const at=(f)=>w.dispatchEvent(new PointerEvent('pointermove',{clientX:r.left+r.width*f,clientY:r.top+20,bubbles:true}));
+      at(0.5); const mid=document.getElementById('heroTip').textContent; at(0); const first=document.getElementById('heroTip').textContent; s.netWorthHistory=keep; A.renderAll(); await wait(300); return JSON.stringify({mid,first}); })()`));
+    check("chart: a day shows what moved since the recorded day before; the first day shows only its total", /Gold \+₹7,000.*Stocks −₹2,000/.test(tip.mid) && !/Since/.test(tip.first), JSON.stringify(tip));
     check("no JavaScript errors during the whole run", errors.length === 0, errors.slice(0, 4).join(" ; "));
   } catch (e) {
     check("the check itself ran to the end", false, e.stack || e.message);

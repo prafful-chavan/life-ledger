@@ -5141,6 +5141,15 @@ function showHeroTip(e, wrap) {
   dot.style.left = leftPct + "%";
   dot.style.top = topPct + "%";
   tip.textContent = `${formatDate(p.date)} · ${formatINR(p.value)}`;
+  // what moved that day, from the records; today is compared using the live figures
+  const record = p.date === todayISO() ? getNetWorthSummary().snapshot : (state.netWorthHistory || []).find((h) => h.date === p.date);
+  const why = window.LifeLedgerHeroSeries.movers(state.netWorthHistory, p.date, record);
+  if (why) {
+    const line = document.createElement("span");
+    line.className = "hero-why";
+    line.textContent = `Since ${formatDate(why.since)}: ` + why.moves.map((m) => `${m.label} ${m.change >= 0 ? "+" : "−"}${formatINR(Math.abs(m.change))}`).join(", ");
+    tip.appendChild(line);
+  }
   tip.style.left = Math.min(82, Math.max(18, leftPct)) + "%";
   cross.hidden = dot.hidden = tip.hidden = false;
 }

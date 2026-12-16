@@ -47,5 +47,26 @@
     return { from: first.date, to: last.date, change, pct, first: first.value, last: last.value };
   }
 
-  return { buildSeries, summarize, addDays, RANGES: Object.keys(RANGES) };
+  const CLASSES = { mutualFunds: "Mutual funds", stocks: "Stocks", usStocks: "US stocks", gold: "Gold", silver: "Silver", crypto: "Crypto", fd: "FD", epf: "EPF", ppf: "PPF", bonds: "Bonds", bankSaving: "Bank", others: "Others", liabilities: "Loans" };
+
+  /**
+   * What differs between a day's record and the recorded day before it: the largest two, by size. Only a kind of holding that
+   * both records state is compared; a loan going down counts as a gain. Returns { since, moves: [{ label, change }] } or null.
+   */
+  function movers(history, date, record) {
+    const has = (e, k) => e && e[k] != null && e[k] !== "" && Number.isFinite(Number(e[k]));
+    let before = null;
+    for (const h of history || []) if (h && isDay(h.date) && h.date < date && (!before || h.date > before.date)) before = h;
+    if (!before || !record) return null;
+    const moves = [];
+    for (const [key, label] of Object.entries(CLASSES)) {
+      if (!has(before, key) || !has(record, key)) continue;
+      const change = (Number(record[key]) - Number(before[key])) * (key === "liabilities" ? -1 : 1);
+      if (Math.abs(change) >= 1) moves.push({ label, change });
+    }
+    if (!moves.length) return null;
+    return { since: before.date, moves: moves.sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, 2) };
+  }
+
+  return { movers, buildSeries, summarize, addDays, RANGES: Object.keys(RANGES) };
 });

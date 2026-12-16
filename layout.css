@@ -1323,3 +1323,4 @@ details[open] > .bt-summary::before { transform: rotate(90deg); }
 .gl-row[aria-expanded="true"] { background: var(--panel-soft); }
 
 #dashboard > #nowPanel[hidden] { display: none; }
+.hero-why { display: block; font-weight: 500; opacity: .85; }

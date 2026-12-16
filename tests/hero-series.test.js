@@ -42,3 +42,17 @@ assert.strictEqual(H.summarize([{ date: "a", value: 0 }, { date: "b", value: 5 }
 assert.strictEqual(H.addDays("2026-03-01", -1), "2026-02-28");
 assert.strictEqual(H.addDays("2026-12-31", 1), "2027-01-01");
 console.log("hero-series tests passed");
+
+// what moved on a day
+{
+  const H = require("../hero-series.js"), A = require("assert");
+  const hist = [{ date: "2030-01-01", stocks: 100, gold: 50, liabilities: 500, fd: 9 }, { date: "2029-12-30", stocks: 1 }, null, { date: "2030-01-05", stocks: 999 }];
+  const r = H.movers(hist, "2030-01-03", { stocks: 70, gold: 90, liabilities: 440, fd: 9.5, ppf: 1000 });
+  A.deepStrictEqual(r, { since: "2030-01-01", moves: [{ label: "Loans", change: 60 }, { label: "Gold", change: 40 }] }, "two largest, against the latest earlier day; a smaller loan is a gain; a kind missing before is not compared");
+  A.deepStrictEqual(H.movers(hist, "2030-01-03", { stocks: 99 }).moves, [{ label: "Stocks", change: -1 }], "one rupee counts");
+  A.strictEqual(H.movers(hist, "2030-01-03", { stocks: 99.5 }), null, "under a rupee is nothing");
+  A.strictEqual(H.movers(hist, "2029-12-30", { stocks: 5 }), null, "no earlier day");
+  A.strictEqual(H.movers(hist, "2030-01-03", null), null);
+  A.strictEqual(H.movers(hist, "2030-01-03", { stocks: "" }), null, "blank is not zero");
+  console.log("hero movers: ok");
+}
