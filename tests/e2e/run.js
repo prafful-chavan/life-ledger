@@ -1315,6 +1315,12 @@ const SCANNER = `(${function scan() {
       const w=document.getElementById('heroChartWrap'), r=w.getBoundingClientRect(); const at=(f)=>w.dispatchEvent(new PointerEvent('pointermove',{clientX:r.left+r.width*f,clientY:r.top+20,bubbles:true}));
       at(0.5); const mid=document.getElementById('heroTip').textContent; at(0); const first=document.getElementById('heroTip').textContent; s.netWorthHistory=keep; A.renderAll(); await wait(300); return JSON.stringify({mid,first}); })()`));
     check("chart: a day shows what moved since the recorded day before; the first day shows only its total", /Gold \+₹7,000.*Stocks −₹2,000/.test(tip.mid) && !/Since/.test(tip.first), JSON.stringify(tip));
+    const wi = JSON.parse(await cdp.eval(`(async()=>{ const A=LifeLedgerApp, wait=(n)=>new Promise(r=>setTimeout(r,n)); document.querySelector('.nav-item[data-view="goals"]').click(); await wait(300);
+      const p=document.getElementById('whatIfPanel'); p.open=true; await wait(200); const type=(id,v)=>{const e=document.getElementById(id); e.value=v; e.dispatchEvent(new Event('input',{bubbles:true}));};
+      const rows=()=>[...document.querySelectorAll('#whatIfOut tbody tr')].map(r=>r.cells[3].textContent);
+      type('wiEmi',''); const same=rows(); type('wiEmi','10000'); const emi=rows(); type('wiRate','99'); const bad=document.getElementById('whatIfOut').textContent; type('wiRate','10'); type('wiEmi','');
+      const visible=p.offsetHeight>100, junk=/NaN|undefined|Invalid/.test(p.innerText); p.open=false; document.querySelector('.nav-item[data-view="dashboard"]').click(); return JSON.stringify({same,emi,bad,visible,junk}); })()`));
+    check("what if: no change shows no difference, an EMI lowers every year, a silly rate is refused", wi.visible && !wi.junk && wi.same.length === 4 && wi.same.every((x) => x === "—") && wi.emi.every((x) => x.startsWith("−")) && /0 to 30/.test(wi.bad), JSON.stringify(wi));
     check("no JavaScript errors during the whole run", errors.length === 0, errors.slice(0, 4).join(" ; "));
   } catch (e) {
     check("the check itself ran to the end", false, e.stack || e.message);

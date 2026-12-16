@@ -24,8 +24,8 @@
     "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
   },
   "app.js": {
-    "version": "1.0.181",
-    "sha256": "d0494d99ec47baf40a45f65ea7d97ffc284a94f123509c47aa981d60aaa89a74"
+    "version": "1.0.182",
+    "sha256": "41751ca53c0c81a5fffcfd2a6282adaa8220cd7247909634256f32eed7e87d27"
   },
   "auth.js": {
     "version": "1.0.46",
@@ -148,8 +148,8 @@
     "sha256": "03353d379a45e375571fdb0a354abaa202d1ade875e2b65a6a8add223ea57434"
   },
   "layout.css": {
-    "version": "1.8.63",
-    "sha256": "41d9078bdf8c84a58b7b5b2f314edd05ccb763fc99ee8f5870ba0b8c467c9ebf"
+    "version": "1.8.64",
+    "sha256": "e5a0fc8091932f903842a3caf826ec3ccdc2a12979b994d52f435e709b8d6b8b"
   },
   "liability-calc.js": {
     "version": "1.0.0",
@@ -326,5 +326,9 @@
   "vault-store.js": {
     "version": "1.0.8",
     "sha256": "e5583e3919ff63738b63906841b67480b9bc07bb8b668c65d1cc9908ffb7ec4b"
+  },
+  "what-if-core.js": {
+    "version": "1.0.0",
+    "sha256": "e74c79d5656e46bf7e971bc8365f441340131e36e9538c3868ec5a430109a5cb"
   }
 }

@@ -4657,6 +4657,7 @@ function renderAll() {
   on("finance", renderFinance);
   on("career", renderCareer);
   on("goals", renderGoals);
+  on("goals", renderWhatIf);
   on("todo", renderTodoView);
   // The Exercise screen is heavy (charts) and invisible unless its tab is open; navigation draws it.
   if (activeView === 'exercise') on("exercise", renderExerciseView);
@@ -11445,6 +11446,38 @@ function importSheetGoals() {
   renderGoalsOnly();
   saveData(true, "goal");
   toast(`Added ${res.add.length} goal${res.add.length === 1 ? "" : "s"}${res.update.length ? ` and updated ${res.update.length}` : ""}.`);
+}
+
+// "What if": investments grow at the rate typed here, everything else stays as it is today. Nothing is saved.
+function renderWhatIf() {
+  const W = window.LifeLedgerWhatIf, out = document.getElementById("whatIfOut");
+  if (!W || !out) return;
+  const el = (id) => document.getElementById(id);
+  const t = state.mfMonthlyTarget || {}, monthly = toNumber(t.me) + toNumber(t.wife);
+  if (!el("wiMonthly").dataset.typed) el("wiMonthly").value = monthly || "";
+  if (!el("whatIfPanel").dataset.bound) {
+    el("whatIfPanel").dataset.bound = "1";
+    el("whatIfPanel").addEventListener("input", (e) => { if (e.target.id === "wiMonthly") e.target.dataset.typed = "1"; renderWhatIf(); });
+  }
+  const s = getNetWorthSummary().snapshot, invested = toNumber(s.mutualFunds) + toNumber(s.stocks) + toNumber(s.usStocks);
+  const goal = (state.goals || []).find((g) => g.kind === "networth" && toNumber(g.target) > 0);
+  const r = W.compare({ invested, flat: toNumber(s.netWorth) - invested, monthly, newMonthly: el("wiMonthly").value, emi: el("wiEmi").value, rate: el("wiRate").value, target: goal ? goal.target : 0 });
+  if (r.error) { out.innerHTML = `<p class="stack-meta">${escapeHTML(r.error)}</p>`; return; }
+  const money = (n) => escapeHTML(rupees0(n));
+  const when = (m) => (m == null ? "not within 50 years" : m === 0 ? "already there" : formatDate(addMonthsToToday(m)));
+  const diff = (n) => (n === 0 ? "—" : `${n > 0 ? "+" : "−"}${money(Math.abs(n))}`);
+  out.innerHTML = `<div class="table-wrap"><table class="dv-table"><thead><tr><th>After</th><th>Current plan (${money(monthly)} a month)</th><th>This plan (${money(r.monthly)} a month)</th><th>Difference</th></tr></thead><tbody>${
+    r.rows.map((x) => `<tr><td data-label="After">${x.years} year${x.years === 1 ? "" : "s"}</td><td data-label="Current plan">${money(x.base)}</td><td data-label="This plan"><b>${money(x.changed)}</b></td><td data-label="Difference" class="${x.diff > 0 ? "wi-up" : x.diff < 0 ? "wi-down" : ""}">${diff(x.diff)}</td></tr>`).join("")}</tbody></table></div>${
+    r.short ? `<p class="wi-down">The EMI is ${money(r.short)} a month more than you would invest.</p>` : ""}${
+    r.goal ? `<p><b>${escapeHTML(goal.name)}</b> (due ${formatDate(goal.dueDate)}): current plan ${when(r.goal.base)}; this plan ${when(r.goal.changed)}.</p>` : ""}
+    <p class="stack-meta">Your mutual funds and shares (${money(invested)}) grow at the rate above; the rest of your net worth stays as it is today. An illustration from your figures, not a forecast or advice.</p>`;
+}
+
+/** The date some months from today, keeping the day within the month. */
+function addMonthsToToday(months) {
+  const [y, m, d] = todayISO().split("-").map(Number);
+  const last = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + months, Math.min(d, last))).toISOString().slice(0, 10);
 }
 
 function renderGoals() {
