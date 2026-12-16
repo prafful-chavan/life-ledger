@@ -1173,6 +1173,15 @@ const SCANNER = `(${function scan() {
       const SQL=await window.initSqlJs({locateFile:(f)=>'vendor/sqljs-1.8.0/'+f}); const db=new SQL.Database(); db.run('create table t(a); insert into t values (41),(1);'); out.sum=db.exec('select sum(a) from t')[0].values[0][0];
       await new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='vendor/xlsx-0.20.3.full.min.js'; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); out.xlsx=window.XLSX&&window.XLSX.version; return JSON.stringify(out); })()`));
     check("vendored SQLite reader runs a query and the spreadsheet reader loads, under the policy", vend.sum === 42 && vend.xlsx === "0.20.3", JSON.stringify(vend));
+    const ask = JSON.parse(await cdp.eval(`(async()=>{ const S=LifeLedgerApp.getState(); const keep={stocks:S.stocks,usstocks:S.usstocks,banksaving:S.banksaving,tasks:S.tasks};
+      const sh=(i,owner,sym,q,p)=>({id:'ask'+i,owner,symbol:sym,company:sym,quantity:q,avgPrice:p,invested:q*p,currentPrice:p,purchaseDate:'2025-01-01',date:'2025-01-01'});
+      S.stocks=[sh(1,'Me','AAA',10,100),sh(2,'Wife','BBB',5,100)]; S.usstocks=[sh(3,'Me','CCC',2,10)];
+      S.banksaving=[{id:'askb',owner:'Me',value:4321,date:'2026-01-01'}]; S.tasks=[{id:'askt1',text:'Fresh undated chore',done:false},{id:'askt2',text:'Old renewal',date:'2020-01-01',done:false}];
+      const r={st:String(answerQuestion('show my stocks')),us:String(answerQuestion('us stocks')),bank:String(answerQuestion('what is my savings account balance')),saving:String(answerQuestion('my saving this month')),today:String(answerQuestion('what is my plan for today')),fx:calcUsStockTotalValueINR()};
+      Object.assign(S,keep); return JSON.stringify(r); })()`));
+    check("assistant: share values are split by person (not zero)", /Prafful: ₹1,000(\.00)? \| Wife: ₹500(\.00)?/.test(ask.st) && /AAA: ₹1,000/.test(ask.st) && ask.fx > 0 && !/Prafful: ₹0(\.00)? /.test(ask.us), JSON.stringify([ask.st, ask.us]));
+    check("assistant: a savings account question gives the bank balance, a saving question the month summary", /Bank Savings/.test(ask.bank) && /4,321/.test(ask.bank) && /Monthly Finance Summary/.test(ask.saving), JSON.stringify([ask.bank.slice(0, 80), ask.saving.slice(0, 60)]));
+    check("assistant: today's plan puts the overdue task first and says it is overdue", /Old renewal[^\n]*overdue/.test(ask.today), ask.today.slice(0, 200));
     const amf = JSON.parse(await cdp.eval(`(async()=>{ const S=LifeLedgerApp.getState(); const keep=S.mutualFunds;
       const mk=(i,owner,fund,type,units,date)=>({id:'amf'+i,owner,fundName:fund,transactionType:type,units,nav:10,latestNav:20,invested:units*10,currentValue:units*20,purchaseDate:date,date,demat:'Groww'});
       S.mutualFunds=[mk(1,'Me','Alpha Fund','PURCHASE',100,'2025-01-01'),mk(2,'Me','Alpha Fund','REDEMPTION',40,'2026-01-01'),mk(3,'Wife','Beta Fund','PURCHASE',50,'2025-01-01'),mk(4,'Me','Gone Fund','PURCHASE',10,'2025-01-01'),mk(5,'Me','Gone Fund','REDEMPTION',10,'2026-01-01')]; S.mutualFunds.filter((r)=>r.fundName==='Gone Fund').forEach((r)=>{ r.nav=100; r.invested=1000; });

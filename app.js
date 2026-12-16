@@ -14434,7 +14434,7 @@ function answerQuestion(question) {
   }
 
   // ─── FINANCE SUMMARY / SAVINGS ──────────────────────────────────────────────
-  if (/saving|surplus|finance summ|month.* summary|this month|kitna bacha/.test(q)) {
+  if (/saving|surplus|finance summ|month.* summary|this month|kitna bacha/.test(q) && !/bank|savings?\s*account/.test(q)) {
     const surplus = metrics.monthIncome - metrics.monthExpenses;
     const topCat = topMonthExpenses[0];
     let fallbackNote = "";
@@ -14491,16 +14491,20 @@ function answerQuestion(question) {
   }
 
   // ─── INDIVIDUAL INVESTMENT TYPES ────────────────────────────────────────────
-  if (/\bstock\b|equity|share\b|nse|bse/.test(q) && !/us stock|foreign/.test(q)) {
-    const { mine, hers } = ownerSplit(state.stocks, "value");
-    const latest = [...state.stocks].sort((a, b) => new Date(b.date) - new Date(a.date));
-    const recentEntries = latest.slice(0, 3).map((s) => `  • ${formatDate(s.date)}: ${formatINR(s.value)} (${s.owner || "Me"})${s.note ? " — " + s.note : ""}`).join("\n");
-    return `**Indian Stocks** 📊\n• Total: **${formatINR(stocksVal)}** across **${state.stocks.length}** entries\n• Prafful: ${formatINR(mine)} | Wife: ${formatINR(hers)}\n\n${recentEntries ? "**Recent:**\n" + recentEntries : ""}`;
+  // share rows carry no "value" of their own: held quantity x price, the same way net worth counts them
+  const sharesOf = (list, who) => calcStockTotalValue(list.filter((s) => (s.owner || "Me") === who));
+
+  if (/\bstocks?\b|equity|shares?\b|nse|bse/.test(q) && !/us stock|foreign/.test(q)) {
+    const names = [...new Set(state.stocks.map((s) => s.symbol || s.company).filter(Boolean))];
+    const top = names.map((n) => [n, calcStockTotalValue(state.stocks.filter((s) => (s.symbol || s.company) === n))])
+      .filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+    const lines = top.slice(0, 3).map(([n, v]) => `  • ${n}: ${formatINR(v)}`).join("\n");
+    return `**Indian Stocks** 📊\n• Total: **${formatINR(stocksVal)}** across **${top.length}** shares held\n• Prafful: ${formatINR(sharesOf(state.stocks, "Me"))} | Wife: ${formatINR(sharesOf(state.stocks, "Wife"))}\n\n${lines ? "**Largest:**\n" + lines : ""}`;
   }
 
   if (/us stock|usstocks|foreign|s&p|nasdaq|dollar invest/.test(q)) {
-    const { mine, hers } = ownerSplit(state.usstocks, "value");
-    return `**US Stocks / Foreign** 🌐\n• Total: **${formatINR(usStocksVal)}** across **${state.usstocks.length}** entries\n• Prafful: ${formatINR(mine)} | Wife: ${formatINR(hers)}`;
+    const fx = getUsdInrRate();
+    return `**US Stocks / Foreign** 🌐\n• Total: **${formatINR(usStocksVal)}**\n• Prafful: ${formatINR(sharesOf(state.usstocks, "Me") * fx)} | Wife: ${formatINR(sharesOf(state.usstocks, "Wife") * fx)}`;
   }
 
   if (/gold|silver|precious|sona|chandi/.test(q)) {
@@ -14641,10 +14645,13 @@ function answerQuestion(question) {
 
   // ─── TODAY ──────────────────────────────────────────────────────────────────
   if (/today|daily plan|what.*do\b|morning|tonight|focus|aaj/.test(q)) {
-    const todayTasks = pendingTasks.slice(0, 5);
+    const TD = window.LifeLedgerTaskDue;
+    const due = TD ? TD.focusTasks(state.tasks, todayISO(), 5) : [];
+    const todayTasks = [...due.map((d) => d.task), ...pendingTasks.filter((t) => !due.some((d) => d.task === t))].slice(0, 5);
+    const late = new Map(due.filter((d) => d.state === "overdue").map((d) => [d.task, -d.days]));
     const worked = state.workouts.some((w) => sameDay(w.date, todayISO()));
     const topHabit = [...myHabits].sort((a, b) => (b.streak || 0) - (a.streak || 0))[0];
-    return `**Today's Plan** 📅\n\n**Tasks:**\n${todayTasks.length ? todayTasks.map((t) => `• ⬜ ${t.text}`).join("\n") : "• All clear! ✨"}\n\n**Exercise:** ${worked ? "✅ Done today" : "⚠️ Not yet"}\n**Habit streak to protect:** ${topHabit ? `${topHabit.name} (🔥 ${topHabit.streak || 0} days)` : "Add habits"}\n**Study focus:** ${weakestMyTopic?.topic || "Add career topics"}`;
+    return `**Today's Plan** 📅\n\n**Tasks:**\n${todayTasks.length ? todayTasks.map((t) => `• ⬜ ${t.text}${late.has(t) ? ` (overdue ${late.get(t)} days)` : ""}`).join("\n") : "• All clear! ✨"}\n\n**Exercise:** ${worked ? "✅ Done today" : "⚠️ Not yet"}\n**Habit streak to protect:** ${topHabit ? `${topHabit.name} (🔥 ${topHabit.streak || 0} days)` : "Add habits"}\n**Study focus:** ${weakestMyTopic?.topic || "Add career topics"}`;
   }
 
   // ─── COMPARE ME VS WIFE ─────────────────────────────────────────────────────
