@@ -1335,3 +1335,35 @@ details[open] > .bt-summary::before { transform: rotate(90deg); }
 #whatIfOut .dv-table th, #whatIfOut .dv-table td { white-space: normal; padding: 8px 6px; text-align: right; }
 #whatIfOut .dv-table th:first-child, #whatIfOut .dv-table td:first-child { text-align: left; }
 @media (max-width: 560px) { #whatIfOut .dv-table { font-size: 12px; } #whatIfOut .dv-table th, #whatIfOut .dv-table td { padding: 6px 3px; } }
+
+/* Phone polish (checked at 375px) */
+.gl-group + .gl-group { margin-top: 16px; }
+.gl-group > .td-h { margin-bottom: 8px; }
+#todayBox .td-block { margin-top: 16px; }
+#todayBox .td-tiles + .td-block, #todayBox .td-head + .td-tiles { margin-top: 14px; }
+.td-tile[data-go] .td-label { display: block; padding-right: 14px; }
+.wi-panel { margin-bottom: 14px; }
+.wi-form input, .dc-search input { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: inherit; min-width: 0; }
+@media (max-width: 680px) {
+  /* the header buttons fit one row: the sync pill keeps only its icon unless saving failed */
+  header.topbar .sync-status:not(.failed) .sync-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  header.topbar .sync-status { min-width: 44px; justify-content: center; }
+  #exercise .section-heading > div:last-child { display: grid !important; grid-template-columns: 1fr 1fr; width: 100%; }
+  #exercise .section-heading > div:last-child > button { width: 100%; }
+  #exercise .section-heading > div:last-child > button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .todo-filters { scrollbar-width: none; }
+  .todo-filters::-webkit-scrollbar { display: none; }
+  .keep-card-footer { flex-wrap: wrap; row-gap: 4px; }
+  .keep-card-badges { flex-wrap: wrap; row-gap: 4px; }
+  .keep-card { gap: 4px; }
+  #exercise .section-heading > div:last-child > button { font-size: 13px; padding: 8px 6px; }
+  /* a panel with many actions: two to a row instead of a tall stack */
+  #finance .panel-actions:has(> button:nth-of-type(4)) { display: grid !important; grid-template-columns: 1fr 1fr; width: 100%; }
+  #finance .panel-actions:has(> button:nth-of-type(4)) > :not(button) { grid-column: 1 / -1; }
+  #finance .panel-actions:has(> button:nth-of-type(4)) > button { width: 100%; }
+  #finance .panel-actions:has(> button:nth-of-type(4)) > button:last-child { grid-column: 1 / -1; }
+  [role="tablist"] { scrollbar-width: none; }
+  [role="tablist"]::-webkit-scrollbar { display: none; }
+}
+/* a pop-up's sticky header must be the same colour as the pop-up */
+.modal-card, .modal-card > .modal-header { background: var(--panel); }

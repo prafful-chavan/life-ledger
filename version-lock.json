@@ -148,8 +148,8 @@
     "sha256": "03353d379a45e375571fdb0a354abaa202d1ade875e2b65a6a8add223ea57434"
   },
   "layout.css": {
-    "version": "1.8.65",
-    "sha256": "f0fec716edc41df70441210a5d2918912d770013be174de9ed11c643c2a3e65c"
+    "version": "1.8.67",
+    "sha256": "0bd420e706281008bdea7f8e9b69772b8ec620b3ff5ebc05a6239cf8179510ce"
   },
   "liability-calc.js": {
     "version": "1.0.0",

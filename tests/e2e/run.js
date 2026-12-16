@@ -1325,6 +1325,10 @@ const SCANNER = `(${function scan() {
     await viewport(1280, 900); await sleep(300);
     check("what if: the four columns fit without sideways scrolling, on a phone too", wi.cut <= 1 && narrow.cut <= 1, JSON.stringify({ wide: wi.cut, narrow }));
     check("what if: no change shows no difference, an EMI lowers every year, a silly rate is refused", wi.visible && !wi.junk && wi.same.length === 4 && wi.same.every((x) => x === "—") && wi.emi.every((x) => x.startsWith("−")) && /0 to 30/.test(wi.bad), JSON.stringify(wi));
+    await viewport(375, 812); await sleep(400);
+    const phone = JSON.parse(await cdp.eval(`(async()=>{ const out={}; for (const v of ['dashboard','finance','goals','todo']) { document.querySelector('.nav-item[data-view="'+v+'"]').click(); await new Promise(r=>setTimeout(r,300)); const a=document.querySelector('header.topbar .topbar-actions'); out[v]=[a.scrollWidth-a.clientWidth, document.documentElement.scrollWidth-document.documentElement.clientWidth]; } document.querySelector('.nav-item[data-view="dashboard"]').click(); return JSON.stringify(out); })()`));
+    await viewport(1280, 900); await sleep(300);
+    check("phone: the header buttons fit without scrolling and no page is wider than the screen", Object.values(phone).every(([row, page]) => row <= 1 && page <= 0), JSON.stringify(phone));
     check("no JavaScript errors during the whole run", errors.length === 0, errors.slice(0, 4).join(" ; "));
   } catch (e) {
     check("the check itself ran to the end", false, e.stack || e.message);
