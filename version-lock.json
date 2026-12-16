@@ -148,8 +148,8 @@
     "sha256": "03353d379a45e375571fdb0a354abaa202d1ade875e2b65a6a8add223ea57434"
   },
   "layout.css": {
-    "version": "1.8.61",
-    "sha256": "b415d58ecc85170dceb05151ce2856b000ec9d88f01131a0eb966c79304542e0"
+    "version": "1.8.62",
+    "sha256": "d1c620aee8ef39fd6cc98e345e9f0826038fb5a54280fa621866aff27259db3a"
   },
   "liability-calc.js": {
     "version": "1.0.0",
@@ -264,8 +264,8 @@
     "sha256": "f408152d108e06d3dd202477e38d78c33fcad0099a6332c1b0b5ece53f530b43"
   },
   "styles.css": {
-    "version": "1.0.28",
-    "sha256": "e62dd734fa5f39e96d1e32ae646fa0715adc78b8f19558b3f87e39bb2e5eba0a"
+    "version": "1.0.29",
+    "sha256": "80e4c22a91fc9a7f1eacb7835b3c340f814de54359b1dadc44dfee23fb54f1e7"
   },
   "sync-client.js": {
     "version": "1.0.5",

@@ -6579,3 +6579,7 @@ body[data-theme="dark"] .metric-card .label {
 .tn-btn:active { transform: scale(.96); }
 .tn-done { padding: 8px 0; font-size: 13px; color: #16a34a; }
 .tn-link { background: none; border: 0; color: #2563eb; font-weight: 700; cursor: pointer; padding: 6px 4px; }
+body[data-theme="dark"] .tn-btn, body[data-theme="dark"] .tn-link { color: #93c5fd; border-color: #93c5fd; }
+body[data-theme="dark"] .tn-btn:hover { background: #93c5fd; color: #0f172a; }
+body[data-theme="dark"] .tn-done { color: #4ade80; }
+body[data-theme="dark"] .tn-late .tn-what span, body[data-theme="dark"] .tn-what .tn-error { color: #fca5a5; }

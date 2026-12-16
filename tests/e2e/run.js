@@ -1295,7 +1295,7 @@ const SCANNER = `(${function scan() {
       s.cardBills=[{id:'Test Card|2026-01-01',card:'Test Card',statementDate:'2026-01-01',due:t,amount:100}]; s.cardPaid={}; s.outgoings=[{id:'o-now',name:'Streaming',amount:99,frequency:'Monthly',nextDate:t,owner:'Me'}]; s.goals=[{id:'g-now',name:'Gym days',kind:'measure',cat:'body',unit:'days/week',target:3,owner:'Me'}]; s.activities=[];
       s.tasks=[{id:'t-now',text:'Ring the bank',date:t,done:false}]; s.habits=[{id:'h-now',name:'Stretch',owner:'Me',history:[],streak:0}]; s.bodyMetrics=[]; s.workouts=[]; A.renderAll(); await wait(500);
       const row=(k)=>document.querySelector('#nowBox .tn-row[data-kind="'+k+'"]'), press=(k)=>row(k).querySelector('[data-tn="do"]').click();
-      const first=document.querySelectorAll('#nowBox .tn-row').length; document.querySelector('#nowBox [data-tn="more"]')?.click(); await wait(200);
+      const first=document.querySelectorAll('#nowBox .tn-row').length; document.querySelector('#nowBox [data-tn="more"]')?.click(); await wait(200); const seen=!!row('task') && row('task').offsetHeight>0;
       const shown=[...document.querySelectorAll('#nowBox .tn-row')].map(r=>r.dataset.kind);
       press('task'); await wait(400); const task={done:s.tasks[0].done, gone:!row('task')};
       document.querySelector('#nowBox [data-tn="undo"]').click(); await wait(400); task.back=!s.tasks[0].done && !!row('task');
@@ -1306,9 +1306,9 @@ const SCANNER = `(${function scan() {
       row('weight').querySelector('.tn-value').value='81.5'; row('weight').querySelector('.tn-value').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); await wait(400); const weight={v:(A.getState().bodyMetrics[0]||{}).weight, gone:!row('weight')};
       document.querySelector('.nav-item[data-view="exercise"]').click(); await wait(600); const exBad=/NaN|undefined/.test(document.getElementById('exercise').innerText); document.querySelector('.nav-item[data-view="dashboard"]').click(); await wait(300);
       Object.assign(A.getState(), keep); A.renderAll(); await wait(400);
-      return JSON.stringify({first,shown,task,habit,bad,weight,exBad,more}); })()`));
+      return JSON.stringify({seen,first,shown,task,habit,bad,weight,exBad,more}); })()`));
     check("do it now: a card bill and a payment are marked paid, a goal and exercise are logged", now.more.bill && now.more.out && now.more.goal === 1 && now.more.workout === 20, JSON.stringify(now));
-    check("do it now: only open things show; a task can be done and undone, a habit logged", now.first <= 6 && now.first <= 6 && ["bill","outgoing","task","habit","goal","workout","weight"].every((k) => now.shown.includes(k)) && now.shown.includes("habit") && now.task.done && now.task.gone && now.task.back && now.habit.logged && now.habit.gone, JSON.stringify(now));
+    check("do it now: only open things show; a task can be done and undone, a habit logged", now.seen && now.first <= 6 && now.first <= 6 && ["bill","outgoing","task","habit","goal","workout","weight"].every((k) => now.shown.includes(k)) && now.shown.includes("habit") && now.task.done && now.task.gone && now.task.back && now.habit.logged && now.habit.gone, JSON.stringify(now));
     check("do it now: a wrong weight is refused and kept, a right one saves, and the Exercise screen reads it", now.bad.saved === 0 && now.bad.msg && now.bad.kept === "7" && now.weight.v === 81.5 && now.weight.gone && !now.exBad, JSON.stringify(now));
     check("no JavaScript errors during the whole run", errors.length === 0, errors.slice(0, 4).join(" ; "));
   } catch (e) {

@@ -1307,7 +1307,7 @@ details[open] > .bt-summary::before { transform: rotate(90deg); }
 .td-look li.td-warn { color: var(--negative); }
 .td-foot { font-size: 11px; color: var(--muted); }
 /* Home is Today, the net worth card and "Everything" (one line each); other cards unfold from their line */
-#dashboard.dash-home > :not(.section-heading):not(#todayPanel):not(#heroCard):not(#glancePanel):not(.dash-open) { display: none !important; }
+#dashboard.dash-home > :not(.section-heading):not(#nowPanel):not(#todayPanel):not(#heroCard):not(#glancePanel):not(.dash-open) { display: none !important; }
 .gl-panel { padding: 14px; margin-bottom: 14px; display: grid; gap: 14px; }
 .gl-group { display: grid; gap: 6px; }
 .gl-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
@@ -1321,3 +1321,5 @@ details[open] > .bt-summary::before { transform: rotate(90deg); }
 .gl-arrow { color: var(--muted); }
 .gl-row.gl-warn .gl-value, .gl-row.gl-warn .gl-sub { color: var(--negative); }
 .gl-row[aria-expanded="true"] { background: var(--panel-soft); }
+
+#dashboard > #nowPanel[hidden] { display: none; }
