@@ -33,3 +33,21 @@ require("assert").strictEqual(us.format, "indmoney-us-trades");
 require("assert").deepStrictEqual(us.trades.map((t) => [t.symbol, t.side, t.qty, t.price, t.currency, t.demat]), [["QQQ", "buy", 0.313, 260.4, "USD", "INDmoney"], ["QQQ", "sell", 0.1, 250, "USD", "INDmoney"]]);
 require("assert").strictEqual(us.skipped, 1, "a rejected order is not a trade");
 require("assert").deepStrictEqual(us.errors, []);
+
+// an order email and the later report are one trade, whichever arrives first
+{
+  const C = require("../broker-trades-core.js"), A = require("assert");
+  const base = { currency: "USD", owner: "Me", demat: "INDmoney", symbol: "QQQ", side: "buy", date: "2026-12-10", time: "2026-12-10T00:00:00" };
+  const mail = { ...base, id: "ius-mail:t1", qty: 0.351411, price: 263.42 };
+  const report = { ...base, id: "ius:r1", qty: 0.351411218, price: 263.421 };
+  const a = C.mergeTrades([mail], [report]);
+  A.deepStrictEqual([a.trades.map((t) => t.id), a.added, a.duplicates], [["ius:r1"], 0, 1], "the report's row replaces the email's");
+  const b = C.mergeTrades([report], [mail]);
+  A.deepStrictEqual([b.trades.map((t) => t.id), b.duplicates], [["ius:r1"], 1], "an email for a trade already reported adds nothing");
+  A.strictEqual(C.mergeTrades([mail], [report, { ...report, id: "ius:r2" }]).trades.length, 2, "two equal fills stay two trades");
+  A.strictEqual(C.mergeTrades([report], [{ ...report, id: "ius:r2" }]).trades.length, 2, "two report rows are never folded");
+  for (const [name, other] of [["another share count", { qty: 0.36 }], ["another price", { price: 270 }], ["another day", { date: "2026-12-14" }], ["a sale", { side: "sell" }], ["another share", { symbol: "VVV" }], ["another person", { owner: "Wife" }]])
+    A.strictEqual(C.mergeTrades([mail], [{ ...report, ...other }]).trades.length, 2, name);
+  A.strictEqual(C.mergeTrades([report], [mail, { ...mail, id: "ius-mail:t2" }]).trades.length, 2, "one report row covers one email, not two");
+  console.log("us email/report dedupe: ok");
+}

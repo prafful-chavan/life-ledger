@@ -204,12 +204,28 @@
    * A Groww row has no trade number, so two people who got the same shares at the same moment (an IPO allotment) make the same id. The
    * second account's trade then gets the id with its account added; ids already kept never change.
    */
+  /**
+   * A US order confirmation email and the broker's later report describe one trade with different precision (6 against 9 decimals)
+   * and so with different ids. They are the same trade when everything agrees to the email's precision; the report's row is kept.
+   */
+  const fromMail = (t) => String(t.id).startsWith("ius-mail:");
+  const sameUsTrade = (a, b) => a.currency === "USD" && b.currency === "USD" && fromMail(a) !== fromMail(b) && accountOf(a) === accountOf(b)
+    && a.symbol === b.symbol && a.side === b.side && Math.abs(num(a.qty) - num(b.qty)) < 0.000002 && Math.abs(num(a.price) - num(b.price)) <= 0.011
+    && Math.abs(Date.parse(a.date) - Date.parse(b.date)) <= 86400000;
+
   function mergeTrades(existing, incoming) {
     const map = new Map();
     for (const t of existing || []) if (t && t.id) map.set(t.id, t);
     let added = 0, duplicates = 0;
+    const matched = new Set();   // a kept row answers for one new row only: two equal fills stay two trades
     for (const t of incoming || []) {
       if (!t || !t.id) continue;
+      const twin = t.currency === "USD" && !map.has(t.id) ? [...map.values()].find((k) => !matched.has(k.id) && sameUsTrade(k, t)) : null;
+      if (twin) {
+        duplicates++;
+        if (fromMail(twin)) { map.delete(twin.id); map.set(t.id, t); matched.add(t.id); } else matched.add(twin.id);
+        continue;
+      }
       let id = t.id;
       if (map.has(id) && accountOf(map.get(id)) !== accountOf(t)) id = `${t.id}@${accountOf(t)}`;
       if (map.has(id)) duplicates++; else { map.set(id, id === t.id ? t : { ...t, id }); added++; }

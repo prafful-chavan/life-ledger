@@ -44,8 +44,8 @@
     "sha256": "623b817172e4400e78848ecd67ff32455d5b3bbd1eca33d2ab75645fde8469fc"
   },
   "broker-trades-core.js": {
-    "version": "1.0.9",
-    "sha256": "301dd44d4d52d81dc1644739eefe455c9a662f9973cc6aaf20a1f39bc89cb47e"
+    "version": "1.0.10",
+    "sha256": "6202af35b1f12ace2227900914528dbb934694fcaaf0991eac61945e418490f4"
   },
   "broker-trades-views.js": {
     "version": "1.0.1",
