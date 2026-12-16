@@ -19,6 +19,8 @@
 
   // First match wins. Each rule: [category, pattern, only "in" | "out" | null].
   const RULES = [
+    // a bank collecting a loan instalment by auto-debit ("ACH/BANKOF…"); the statement text that follows is often a neighbouring line's, so this is read first
+    ["Loan & EMI", /^ach\/bank ?of/i, "out"],
     ["Interest earned", /int\.?\s*pd|interest paid|interest cre|\bintt?\b|sbint|credit interest|by intt/i, "in"],
     ["Salary & income", /salary|payroll|\bsal\b/i, "in"],
     ["Card bill payment", /credit card|\bcc\b.*pay|ccbp|cred\b|billdesk.*card|autopay.*card|card payment|ccpay|\bsbicard|icicicc|hdfccc|yes\s?bank.*card/i, "out"],

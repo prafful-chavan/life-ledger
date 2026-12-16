@@ -32,8 +32,8 @@
     "sha256": "a2575a0a97d618f4ec15d3ac5495b985415ac92d8095a4e9f169b94901c8d424"
   },
   "bank-core.js": {
-    "version": "1.0.2",
-    "sha256": "87c9494c30b1880b6da3bdd7800b4d106707992f282c444d4add24021671e0a1"
+    "version": "1.0.3",
+    "sha256": "3622ea95724a5234ce851f7e5b65d5ec73a167eb3dfacff496ee475329b7aaa0"
   },
   "bank-views.js": {
     "version": "1.0.3",

@@ -75,4 +75,11 @@ const zr = B.rollup(Z, "account")[0]; assert.deepStrictEqual([zr.in, zr.out, zr.
 const big = B.allLines([{ id: "z", bank: "Z", opening: 0, closing: 0, lines: [{ d: "2030-01-01", t: "in big", a: 900, b: 900, c: "Big in" }, { d: "2030-01-02", t: "out small", a: -100, b: 800, c: "Small out" }, { d: "2030-01-03", t: "out mid", a: -300, b: 500, c: "Mid out" }] }]);
 assert.deepStrictEqual(B.rollup(big, "category").map((e) => e.key), ["Big in", "Mid out", "Small out"], "biggest movement first, money in and out both count");
 assert.strictEqual(B.search(B.allLines([{ id: "z", bank: "Z", opening: 0, closing: 0, lines: [{ d: "2030-01-01", t: "a".repeat(80) + "b", a: 1, b: 1 }] }]), { q: "a".repeat(80) + "b" }).length, 1);
+// a loan instalment collected by auto-debit is a loan payment, whatever neighbouring text the statement ran into it
+assert.strictEqual(cat("ACH/BANKOFEXAMPLE/ICIC…/0232 1740 UPSTOX SECURITIES PVT LTD", -16300), "Loan & EMI");
+assert.strictEqual(cat("ACH/BANKOFEXAMPLE/ICIC…/2470 7851 MUTUAL FUNDS NCL", -16300), "Loan & EMI");
+assert.strictEqual(cat("ACH/BANK OF EXAMPLE/ICIC…/0226 3744 UPI/THE SHOP", -1200), "Loan & EMI");
+assert.notStrictEqual(cat("ACH/BANKOFEXAMPLE/refund", 500), "Loan & EMI", "money in is not an instalment");
+assert.notStrictEqual(cat("UPI/DR/1234/SOMEONE/BANK OF EXAMPLE", -150), "Loan & EMI", "only a line that starts as an auto-debit");
+assert.strictEqual(cat("ACH D- ICICI PRUDENTIAL MF-SIP", -5000), "Investments", "other auto-debits are unchanged");
 console.log("bank-core: all passed");
