@@ -28,8 +28,8 @@
     "sha256": "41751ca53c0c81a5fffcfd2a6282adaa8220cd7247909634256f32eed7e87d27"
   },
   "aurora.css": {
-    "version": "1.0.1",
-    "sha256": "03d2bc8e790fa6da39b5297805c9d5aeeceb5f28eb30e67c4df6adcf2c4f6fb6"
+    "version": "1.0.2",
+    "sha256": "c479c725f980fb8d67a8e089c935580b64ce8f4db7d1235aa9beaa3daa5485f7"
   },
   "aurora.js": {
     "version": "1.0.0",
