@@ -58,6 +58,23 @@
     return { list, overdue };
   }
 
+
+  /**
+   * Marking a recurring outgoing paid: its next due date is the first occurrence on or after today (a missed one in between is not
+   * chased). Returns { nextDate } to keep it, or { done: true } for a one-off, or when the next date would pass its last date.
+   */
+  function markPaid(item, today) {
+    const anchor = iso(item && item.nextDate), t = iso(today), step = STEP[item && item.frequency];
+    if (!validISO(anchor) || !validISO(t) || !step) return { done: true };
+    const end = validISO(iso(item.endDate)) ? iso(item.endDate) : null;
+    for (let k = 0; k < 4000; k++) {
+      const d = addMonthsAnchored(anchor, k * step);
+      if (d < t) continue;
+      return end && d > end ? { done: true } : { nextDate: d };
+    }
+    return { done: true };
+  }
+
   /**
    * The calendar. today = "YYYY-MM-DD". months = how many calendar months to show, from the current month (default 12). The first month
    * holds only what is still to come (from today); earlier dates of an unpaid recurring item are in `overdue`.
@@ -130,5 +147,5 @@
     return e;
   }
 
-  return { FREQUENCIES, STEP, addMonthsAnchored, dates, build, fromInsurance, fromLiabilities, fromOutgoings, validateOutgoing, validISO, monthLabel };
+  return { FREQUENCIES, STEP, addMonthsAnchored, dates, build, fromInsurance, fromLiabilities, fromOutgoings, markPaid, validateOutgoing, validISO, monthLabel };
 });

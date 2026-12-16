@@ -24,8 +24,8 @@
     "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
   },
   "app.js": {
-    "version": "1.0.169",
-    "sha256": "ce02ceb03bb598fec6dc1ba6a2c78769884574eb8ab3daf407c5bf9f30fa8a49"
+    "version": "1.0.170",
+    "sha256": "53ad0f68be42a2f7b5648340d29ef019eb36d263cca2e9b78a06d8fa29238e92"
   },
   "auth.js": {
     "version": "1.0.46",
@@ -180,12 +180,12 @@
     "sha256": "277383bc4d488b274fad195da17f2caeeb63861f17cf6d788ad772f62d6a98e3"
   },
   "outgo-calendar-core.js": {
-    "version": "1.0.0",
-    "sha256": "876c563176709e953e823c1785db69330d55f6927ce57b49d7f15c6ffbff685e"
+    "version": "1.0.1",
+    "sha256": "0b6c5b5c69abb034534b0ad5eb0022dfb0ef730341f4ae476c0b41f97ffda7af"
   },
   "outgo-calendar-views.js": {
-    "version": "1.0.0",
-    "sha256": "2763c7fdd8ec7f772bb267c205c5d9a55060f6ad33c630852f94b6f10c3cc31b"
+    "version": "1.0.1",
+    "sha256": "ef79eecdd3b559fd4eee51e4c02043e27d34b44ee7047376c51f3e71f3ce9b01"
   },
   "pnl-core.js": {
     "version": "1.0.1",

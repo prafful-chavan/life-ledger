@@ -5905,6 +5905,14 @@ function bindOutgo() {
       renderAll(); await saveData(true, "outgoings"); toast("Outgoing removed.");
       return;
     }
+    if (btn.dataset.act === "oc-paid") {
+      const list = state.outgoings || [], it = list.find((x) => x.id === btn.dataset.id);
+      if (!it) return;
+      const r = OGC.markPaid(it, todayISO());
+      state.outgoings = r.done ? list.filter((x) => x.id !== it.id) : list.map((x) => (x.id === it.id ? { ...x, nextDate: r.nextDate } : x));
+      renderAll(); await saveData(true, "outgoings"); toast(r.done ? "Marked paid. Nothing more is due, so it left the calendar." : "Marked paid. Next due " + formatDate(r.nextDate) + ".");
+      return;
+    }
     if (btn.dataset.act === "oc-add") {
       const f = (n) => { const e = box.querySelector(`.oc-add [data-field="${n}"]`); return e ? e.value.trim() : ""; };
       const rec = { name: f("name"), amount: f("amount") === "" ? "" : Number(f("amount")), frequency: f("frequency"), nextDate: f("nextDate"), endDate: f("endDate"), kind: f("kind"), owner: f("owner") };

@@ -64,3 +64,10 @@ const cal = (items) => O.build(items, TODAY);
 { const t = text(V.panel(cal([]), [{ id: "x", name: "Fee", amount: 900, frequency: "Yearly", nextDate: "2027-01-10", endDate: "2030-01-10", kind: "Fee", owner: "Wife" }], o)); assert.ok(/until D:2030-01-10/.test(t) && /Fee · Archana/.test(t)); }
 { const html = V.panel(cal([it("o", "One-off", 100, "Once", "2026-12-01")]), [], o); assert.ok(/One-off ₹100 Other · yours/.test(text(html)), "a one-off shows no frequency"); assert.ok(!/Other · once/.test(text(html))); }
 console.log("outgo-calendar-views: ok");
+
+// "Mark paid" button: only for the household's own outgoings, with the plain id
+{
+  const raw = V.panel(cal([it("out:late", "Water bill", 700, "Monthly", "2026-10-20"), it("ins", "Health", 900, "Yearly", "2026-01-01", { source: "insurance" })]), [], o);
+  assert.strictEqual((raw.match(/data-act="oc-paid"/g) || []).length, 1, "one button: insurance has its own place to mark paid");
+  assert.ok(raw.includes('data-act="oc-paid" data-id="late"'), "the id has no out: prefix");
+}

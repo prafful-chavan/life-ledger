@@ -154,3 +154,17 @@ assert.ok(O.fromInsurance([{ id: "7", premium: 1, nextDue: "2027-01-01" }])[0].s
 // an EMI day of 1 is a real day; 31 is the last
 assert.strictEqual(O.fromLiabilities([{ id: "l", emi: 1, emiDay: 1 }], "2026-11-01")[0].nextDate, "2026-11-01"); assert.strictEqual(O.fromLiabilities([{ id: "l", emi: 1, emiDay: 31 }], "2026-12-01")[0].nextDate, "2026-12-31"); assert.strictEqual(O.fromLiabilities([{ id: "l", emi: 1, emiDay: 32 }], TODAY).length, 0);
 console.log("outgo-calendar-core: ok");
+
+// markPaid: next date is the first occurrence on or after today; one-offs and finished items are done
+{
+  const M = O.markPaid;
+  assert.deepStrictEqual(M({ frequency: "Monthly", nextDate: "2026-09-20" }, "2026-12-16"), { nextDate: "2026-12-20" }, "missed months are not chased");
+  assert.deepStrictEqual(M({ frequency: "Monthly", nextDate: "2026-12-01" }, "2026-12-16"), { nextDate: "2027-01-01" });
+  assert.deepStrictEqual(M({ frequency: "Monthly", nextDate: "2026-12-16" }, "2026-12-16"), { nextDate: "2026-12-16" }, "due today stays today");
+  assert.deepStrictEqual(M({ frequency: "Quarterly", nextDate: "2026-10-10" }, "2026-12-16"), { nextDate: "2027-01-10" });
+  assert.deepStrictEqual(M({ frequency: "Monthly", nextDate: "2026-01-31" }, "2026-12-16"), { nextDate: "2026-12-31" }, "month-end day kept");
+  assert.deepStrictEqual(M({ frequency: "Once", nextDate: "2026-11-01" }, "2026-12-16"), { done: true });
+  assert.deepStrictEqual(M({ frequency: "Monthly", nextDate: "2026-12-01", endDate: "2026-12-31" }, "2026-12-16"), { done: true }, "next date past the last date");
+  assert.deepStrictEqual(M({ frequency: "Monthly", nextDate: "bad" }, "2026-12-16"), { done: true });
+  assert.deepStrictEqual(M(null, "2026-12-16"), { done: true });
+}
