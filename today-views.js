@@ -19,6 +19,23 @@
   const tone = (t) => (TONES.has(t) ? t : "");
   const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
+  /** Where a card or a line leads: "screen" or "finance:tab". Only what the words clearly name; otherwise nowhere. */
+  const TILES = { wealth: "finance:networthhistory", saved: "finance:income", invested: "finance:mutualfunds", health: "exercise" };
+  const ROUTES = [
+    [/trade file/i, "finance:stocks"],
+    [/balance sync|bank savings/i, "finance:banksaving"],
+    [/card bill|credit card|card .{0,40}bill/i, "cards"],
+    [/term cover|health cover|insurance|premium|policy/i, "protection"],
+    [/\btax\b|\breturn\b(?!s)|\bITR\b|FAST-DS/i, "tax"],
+    [/life goals|\bgoal\b|emergency fund/i, "goals"],
+    [/workout|exercise|weigh/i, "exercise"],
+    [/to-?do|\btask/i, "todo"],
+    [/habit/i, "habits"],
+    [/mutual fund|\bSIP\b/i, "finance:mutualfunds"],
+  ];
+  const route = (text) => { const hit = ROUTES.find(([re]) => re.test(String(text || ""))); return hit ? hit[1] : ""; };
+  const link = (to) => (to ? ` data-go="${to}" role="button" tabindex="0"` : "");
+
   function usable(run) {
     const d = run && typeof run === "object" ? run.day : null;
     if (!d || typeof d !== "object" || d.v !== 1 || !ISO.test(String(d.asOf || "")) || !str(d.verdict)) return null;
@@ -39,15 +56,15 @@
 
     const out = [];
     out.push(`<div class="td-head"><div class="td-verdict">${esc(d.verdict)}.</div><div class="td-asof${old ? " td-old" : ""}">${old ? `From the ${esc(dateText(d.asOf))} brief. Today's arrives with the morning email.` : "From this morning's brief"}</div></div>`);
-    if (tiles.length) out.push(`<div class="td-tiles">${tiles.map((t) => `<div class="td-tile${tone(t.tone) ? " td-" + tone(t.tone) : ""}"><div class="td-label">${esc(t.label)}</div><div class="td-big">${esc(t.big)}</div><div class="td-sub">${esc(t.sub)}</div></div>`).join("")}</div>`);
-    if (acts.length) out.push(`<div class="td-block"><div class="td-h">Do today</div><ol class="td-acts">${acts.map((a) => `<li class="td-act${tone(a.tone) ? " td-" + tone(a.tone) : ""}"><div class="td-act-title">${esc(a.title)}</div>${str(a.why) ? `<div class="td-act-why">${esc(a.why)}</div>` : ""}${str(a.tag) ? `<span class="td-chip">${esc(a.tag)}</span>` : ""}</li>`).join("")}</ol></div>`);
+    if (tiles.length) out.push(`<div class="td-tiles">${tiles.map((t) => `<div class="td-tile${tone(t.tone) ? " td-" + tone(t.tone) : ""}"${link(TILES[t.key])}><div class="td-label">${esc(t.label)}</div><div class="td-big">${esc(t.big)}</div><div class="td-sub">${esc(t.sub)}</div></div>`).join("")}</div>`);
+    if (acts.length) out.push(`<div class="td-block"><div class="td-h">Do today</div><ol class="td-acts">${acts.map((a) => `<li class="td-act${tone(a.tone) ? " td-" + tone(a.tone) : ""}"${link(route(a.title))}><div class="td-act-title">${esc(a.title)}</div>${str(a.why) ? `<div class="td-act-why">${esc(a.why)}</div>` : ""}${str(a.tag) ? `<span class="td-chip">${esc(a.tag)}</span>` : ""}</li>`).join("")}</ol></div>`);
     else out.push(`<div class="td-block"><div class="td-h">Do today</div><div class="td-clear">Nothing urgent. A good day to log a workout or a life goal.</div></div>`);
-    if (ins) out.push(`<div class="td-block td-insight"><div class="td-h">Insight${str(ins.tag) ? ` · ${esc(ins.tag)}` : ""}</div><div class="td-ins-title">${esc(ins.title)}</div>${(Array.isArray(ins.lines) ? ins.lines : []).filter(str).map((l) => `<p>${esc(l)}</p>`).join("")}</div>`);
-    if (up.length) out.push(`<div class="td-block"><div class="td-h">Coming up</div><ul class="td-up">${up.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div>`);
-    if (look.length) out.push(`<div class="td-block"><div class="td-h">Needs a look</div><ul class="td-up td-look">${look.map((n) => `<li class="${tone(n.tone) ? "td-" + tone(n.tone) : ""}">${esc(n.text)}</li>`).join("")}</ul>${Number(d.needsLookMore) > 0 ? `<div class="td-foot">${Number(d.needsLookMore)} more in Data health.</div>` : ""}</div>`);
+    if (ins) out.push(`<div class="td-block td-insight"${link(route(ins.title))}><div class="td-h">Insight${str(ins.tag) ? ` · ${esc(ins.tag)}` : ""}</div><div class="td-ins-title">${esc(ins.title)}</div>${(Array.isArray(ins.lines) ? ins.lines : []).filter(str).map((l) => `<p>${esc(l)}</p>`).join("")}</div>`);
+    if (up.length) out.push(`<div class="td-block"><div class="td-h">Coming up</div><ul class="td-up">${up.map((l) => `<li${link(route(l))}>${esc(l)}</li>`).join("")}</ul></div>`);
+    if (look.length) out.push(`<div class="td-block"><div class="td-h">Needs a look</div><ul class="td-up td-look">${look.map((n) => `<li class="${tone(n.tone) ? "td-" + tone(n.tone) : ""}"${link(route(n.text))}>${esc(n.text)}</li>`).join("")}</ul>${Number(d.needsLookMore) > 0 ? `<div class="td-foot">${Number(d.needsLookMore)} more in Data health.</div>` : ""}</div>`);
     if (checks.length) out.push(`<div class="td-foot">Checked: ${esc(checks.join(" · "))}. Facts from your own data, not advice.</div>`);
     return out.join("");
   }
 
-  return { html, usable };
+  return { html, usable, route };
 });

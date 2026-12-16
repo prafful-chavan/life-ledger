@@ -24,8 +24,8 @@
     "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
   },
   "app.js": {
-    "version": "1.0.176",
-    "sha256": "6ba8533cfc52e692a9c7edb00edabbc3792a562b7627827b5aacc42d82973154"
+    "version": "1.0.178",
+    "sha256": "a05aa565115bcd1bbc03fef175c79ea60a6e726c06d681a70eba873469529354"
   },
   "auth.js": {
     "version": "1.0.46",
@@ -219,6 +219,10 @@
     "version": "1.0.0",
     "sha256": "4dae42ad2ef0fcd84896ced6952dbc165b572619d0e979fecdc18cf37a876a15"
   },
+  "render-queue.js": {
+    "version": "1.0.0",
+    "sha256": "dc2feacb5c5b2235efed38b14e46199b98498a3813b1d93793d6be5a02df38f4"
+  },
   "salary-core.js": {
     "version": "1.0.1",
     "sha256": "0632c1c63dc07efa40b1345b5a4adad4f88aa795663d1c5ca127708e9529fa2f"
@@ -260,8 +264,8 @@
     "sha256": "f408152d108e06d3dd202477e38d78c33fcad0099a6332c1b0b5ece53f530b43"
   },
   "styles.css": {
-    "version": "1.0.26",
-    "sha256": "d3717c8f94a26ff0eb78b9ac0b357552fb9d73d411cea80a3647eed9e5219f71"
+    "version": "1.0.27",
+    "sha256": "a5caf8bad79d821f7f5eaf6089308290d11b10c00201d3708e55500bfc5df76e"
   },
   "sync-client.js": {
     "version": "1.0.5",
@@ -296,8 +300,8 @@
     "sha256": "643883e5740a0d70879b5d40d196ec3af9b1bf06a4494ff05c1e88e1567483b8"
   },
   "today-views.js": {
-    "version": "1.0.0",
-    "sha256": "09e9d41170c04ca9ef653762160b77ae22a11aba1359ad4fd1464deccf501c8b"
+    "version": "1.0.1",
+    "sha256": "18391489761246b183d89fc69dbcefff40ab4183cfbd3219237605072398eee0"
   },
   "trade-history-core.js": {
     "version": "1.0.0",

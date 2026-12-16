@@ -6553,3 +6553,13 @@ body[data-theme="dark"] .metric-card .label {
 .trade-extras .trade-need ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
 .trade-search { width: 100%; max-width: 420px; padding: 8px 10px; border: 1px solid var(--line, #d8dde6); border-radius: 8px; background: transparent; color: inherit; }
 .trade-search[hidden] { display: none; }
+
+/* Today: anything that leads somewhere says so and responds to the finger */
+#todayBox [data-go] { cursor: pointer; transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease; position: relative; }
+#todayBox [data-go]:hover { background-color: rgba(37, 99, 235, .07); }
+#todayBox [data-go]:active { transform: scale(.985); }
+#todayBox [data-go]:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.td-tile[data-go]:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15, 23, 42, .10); }
+.td-tile[data-go]::after, .td-act[data-go]::after { content: "›"; position: absolute; right: 10px; top: 6px; opacity: .45; font-size: 18px; }
+.td-up li[data-go]::after { content: " ›"; opacity: .55; }
+@media (prefers-reduced-motion: reduce) { #todayBox [data-go], .td-tile[data-go]:hover { transition: none; transform: none; } }

@@ -1277,6 +1277,18 @@ const SCANNER = `(${function scan() {
     check("home: a line unfolds its card and folds it again; charts are drawn to size", today.opened.card && today.opened.other && today.opened.flag === "true" && today.charts && today.closed, JSON.stringify({ o: today.opened, charts: today.charts, closed: today.closed }));
     check("home: a line opens its page and its Finance tab", today.gone === "goals" && today.tab.view === "finance" && today.tab.on, JSON.stringify({ gone: today.gone, tab: today.tab }));
     check("home: without a morning model the lines are still there", !today.c.today && today.c.lines >= 15 && today.c.folded, JSON.stringify(today.c));
+    // Speed and taps: the open screen is drawn at once, a screen opened straight away is complete, and Today's cards lead somewhere
+    const fast = JSON.parse(await cdp.eval(`(async()=>{ const A=LifeLedgerApp, s=A.getState(), wait=(n)=>new Promise(r=>setTimeout(r,n)); const nav=(v)=>document.querySelector('.nav-item[data-view="'+v+'"]').click();
+      nav('dashboard'); await wait(300); const keep=s.tasks; s.tasks=[{id:'t-q',text:'Queued marker',date:'',done:false}]; A.renderAll(); const todo=()=>document.getElementById('todo').textContent.includes('Queued marker');
+      const before=todo(); nav('todo'); const opened=todo(); s.tasks=keep; A.renderAll(); nav('dashboard'); await wait(600);
+      const saved=s.briefRun, today=istTodayISO(); s.briefRun={checkedOn:today,status:'sent',day:{v:1,asOf:today,verdict:'ok',tiles:[{key:'saved',label:'Saved',big:'1%'}],actions:[{title:'Check the term cover'}]}}; A.renderAll(); await wait(600);
+      document.querySelector('#todayBox .td-act[data-go]').click(); await wait(300); const act=document.querySelector('.view.active').id; nav('dashboard'); await wait(300);
+      document.querySelector('#todayBox .td-tile[data-go]').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); await wait(300);
+      const tile={view:document.querySelector('.view.active').id, tab:document.querySelector('[data-finance-tab="income"]').classList.contains('active')};
+      document.querySelector('[data-finance-tab="overview"]').click(); nav('dashboard'); s.briefRun=saved; A.renderAll(); await wait(600);
+      return JSON.stringify({before,opened,act,tile}); })()`));
+    check("speed: a hidden screen is drawn after the open one, and is complete the moment it is opened", fast.before === false && fast.opened === true, JSON.stringify(fast));
+    check("today: an action and a card open the place that explains them, by tap or keyboard", fast.act === "protection" && fast.tile.view === "finance" && fast.tile.tab, JSON.stringify(fast));
     check("no JavaScript errors during the whole run", errors.length === 0, errors.slice(0, 4).join(" ; "));
   } catch (e) {
     check("the check itself ran to the end", false, e.stack || e.message);

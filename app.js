@@ -1313,6 +1313,7 @@ function bindNavigation() {
   document.querySelectorAll(".nav-item").forEach((button) => {
     button.addEventListener("click", () => {
       activeView = button.dataset.view;
+      screens().flush(activeView); // anything still waiting for this screen is drawn before it is shown
       document.querySelectorAll(".nav-item").forEach((item) => item.classList.remove("active"));
       button.classList.add("active");
       document.querySelectorAll(".view").forEach((view) => {
@@ -4619,36 +4620,50 @@ function renderDashboardOnly() {
   renderDashboardAnalysis();
 }
 
+// The open screen is drawn at once; hidden screens follow one by one (render-queue.js), so a change shows without waiting for all of them.
+const RQ = (typeof window !== "undefined" && window.LifeLedgerRenderQueue) || (typeof require === "function" ? require("./render-queue.js") : null);
+let renderQueue = null;
+function screens() {
+  if (!renderQueue) renderQueue = RQ.create({
+    defer: (f) => setTimeout(f, 0), // a turn of its own each, so the open screen paints first; idle time can be seconds away
+    onError: (e, view) => console.error(`[app.js] drawing ${view}:`, e),
+  });
+  return renderQueue;
+}
+
 function renderAll() {
   updateMutualFundsFromCache();
   updateStocksFromCache();
   updateUsStocksFromCache();
   renderDashboardPeriodSelector();
-  renderMetrics();
-  renderCashflowChart();
-  renderExpenseMix();
-  renderNetWorth();
-  renderTodayFocus();
-  renderPortfolio();
-  renderUpkeep();
-  renderJobSwitch();
-  renderDayMeter();
-  renderTodayBrief();
-  renderBroker();
-  renderOutgo();
-  renderDocs();
-  renderCards();
-  renderBank();
-  renderFinance();
-  renderCareer();
-  renderGoals();
-  renderTodoView();
+  const jobs = [];
+  const on = (view, draw) => jobs.push({ view, draw });
+  on("dashboard", renderMetrics);
+  on("dashboard", renderCashflowChart);
+  on("dashboard", renderExpenseMix);
+  on("dashboard", renderNetWorth);
+  on("dashboard", renderTodayFocus);
+  on("dashboard", renderPortfolio);
+  on("dashboard", renderUpkeep);
+  on("career", renderJobSwitch);
+  on("dashboard", renderDayMeter);
+  on("dashboard", renderTodayBrief);
+  on("finance", renderBroker);
+  on("finance", renderOutgo);
+  on("documents", renderDocs);
+  on("cards", renderCards);
+  on("bank", renderBank);
+  on("finance", renderFinance);
+  on("career", renderCareer);
+  on("goals", renderGoals);
+  on("todo", renderTodoView);
   // The Exercise screen is heavy (charts) and invisible unless its tab is open; navigation draws it.
-  if (activeView === 'exercise') renderExerciseView();
-  renderHabitsView();
-  renderDashboardAnalysis();
-  renderChat();
-  renderGlance(); // last: it reads the tax and advisor summaries drawn above
+  if (activeView === 'exercise') on("exercise", renderExerciseView);
+  on("habits", renderHabitsView);
+  on("dashboard", renderDashboardAnalysis);
+  on("assistant", renderChat);
+  on("dashboard", renderGlance); // last on the dashboard: it reads the tax and advisor summaries drawn above
+  screens().render(jobs, activeView);
   scheduleHealthBadge();
 }
 
@@ -5741,6 +5756,22 @@ function renderTodayBrief() {
   const markup = TDV.html(state.briefRun, { today: todayISO(), dateText: (iso) => formatDate(iso) });
   panel.hidden = !markup;
   box.innerHTML = markup;
+  if (!box.dataset.bound) {
+    box.dataset.bound = "1";
+    const open = (event) => { const el = event.target.closest("[data-go]"); if (el) { event.preventDefault(); goTo(el.dataset.go); } };
+    box.addEventListener("click", open);
+    box.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") open(event); });
+  }
+}
+
+/** Opens "screen" or "finance:tab", the way tapping the menu would. */
+function goTo(to) {
+  const [view, tab] = String(to || "").split(":");
+  const nav = document.querySelector(`.nav-item[data-view="${view}"]`);
+  if (!nav) return;
+  nav.click();
+  if (tab) document.querySelector(`[data-finance-tab="${tab}"]`)?.click();
+  window.scrollTo(0, 0);
 }
 
 /** What "Everything" adds up, gathered from what the app already holds. A part that fails is left blank, not guessed. */

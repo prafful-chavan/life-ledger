@@ -28,7 +28,7 @@ assert.ok(!/td-nonsense/.test(h), "an unknown tone is dropped");
 assert.strictEqual((h.match(/class="td-act[ "]/g) || []).length, 2, "an action without a title is left out");
 assert.ok(h.includes("&lt;img src=x onerror=alert(1)&gt;") && !/<img/.test(h), "text is escaped");
 assert.ok(/Insight · Your investments/.test(t) && /2 of 4 beat the market\./.test(t) && !/\b7\b/.test(t.split("Coming up")[0].split("beat the market.")[1]), "only text lines in the insight");
-assert.strictEqual((h.match(/<li>/g) || []).length, 1, "empty coming-up lines are left out");
+assert.strictEqual((h.match(/<li(?! class)[ >]/g) || []).length, 1, "empty coming-up lines are left out");
 assert.ok(/2 more in Data health\./.test(t));
 assert.ok(/Checked: tax rules 29\/29 · prices fresh\. Facts from your own data, not advice\./.test(t));
 
@@ -51,3 +51,16 @@ assert.ok(/Nothing urgent/.test(V.html(run({ ...model, actions: [] }), { today: 
 }
 
 console.log("today-views: ok");
+
+// every card and line leads to the place that explains it, and nowhere when the words name none
+{
+  const T = require("../today-views.js"), A = require("assert");
+  for (const [text, to] of [["Trade file needed. A holding", "finance:stocks"], ["The balance sync held back 2 values: Bank savings", "finance:banksaving"], ["Some Card bill of ₹1 is due", "cards"], ["Term cover is below the guide", "protection"],
+    ["Revise the FY 2025-26 return", "tax"], ["Check the income-tax portal for notices", "tax"], ["Life goals this week: 0 of 8", "goals"], ["The next goal due: Emergency fund", "goals"], ["No workout for 9 days", "exercise"], ["2 tasks are overdue", "todo"], ["Your SIP is due", "finance:mutualfunds"], ["Returns look fine", ""], ["Call the plumber", ""]]) A.strictEqual(T.route(text), to, text);
+  const run = { day: { v: 1, asOf: "2030-01-01", verdict: "ok", tiles: [{ key: "wealth", label: "Wealth", big: "1" }, { key: "saved", label: "S", big: "2" }, { key: "invested", label: "I", big: "3" }, { key: "health", label: "H", big: "4" }, { key: "x", label: "X", big: "5" }],
+    actions: [{ title: "Revise the return" }, { title: "Call the plumber" }], comingUp: ["Life goals this week"], needsLook: [{ tone: "warn", text: "Trade file needed. A" }] } };
+  const html = T.html(run, { today: "2030-01-01" });
+  A.deepStrictEqual([...html.matchAll(/data-go="([^"]*)" role="button" tabindex="0"/g)].map((m) => m[1]), ["finance:networthhistory", "finance:income", "finance:mutualfunds", "exercise", "tax", "goals", "finance:stocks"]);
+  A.strictEqual((html.match(/data-go=/g) || []).length, 7, "only what leads somewhere is marked");
+  console.log("today links: ok");
+}
