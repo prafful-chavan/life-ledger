@@ -22,6 +22,10 @@
 
   let accessToken = null;
   let tokenClient = null;
+  // Google tells nothing through the normal callback when its window is blocked or closed, so a waiting request would hang forever
+  let tokenFailed = null;
+  const SIGN_IN = "Sign in to Google Drive: allow the Google window, then press Try again.";
+  const SIGN_IN_WAIT_MS = 45 * 1000;
   let fileId = localStorage.getItem(FILE_ID_KEY) || null;
   let cachedETag = null;
   try { cachedETag = localStorage.getItem(ETAG_CACHE_KEY) || null; } catch(e) {}
@@ -93,6 +97,7 @@
         client_id: getClientId(),
         scope: DRIVE_SCOPE,
         callback: () => {},
+        error_callback: () => { if (tokenFailed) tokenFailed(); },
       });
     }
   }
@@ -111,7 +116,10 @@
       }
       ensureTokenClient()
         .then(() => {
+          const timer = setTimeout(() => reject(new Error(SIGN_IN)), SIGN_IN_WAIT_MS);
+          tokenFailed = () => { clearTimeout(timer); reject(new Error(SIGN_IN)); };
           tokenClient.callback = (response) => {
+            clearTimeout(timer);
             if (response.error) {
               reject(new Error(response.error_description || response.error));
               return;

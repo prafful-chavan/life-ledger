@@ -7,17 +7,17 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
-function load({ storedToken, drive, clientId = "test-client.apps.googleusercontent.com" }) {
+function load({ storedToken, drive, clientId = "test-client.apps.googleusercontent.com", signIn = "ok", timers = setTimeout }) {
   const store = new Map();
   if (storedToken) store.set("lifeLedgerDriveToken:v1", JSON.stringify(storedToken));
   const calls = [];
   let popups = 0;
   const win = {
     LIFE_LEDGER_CONFIG: { GOOGLE_CLIENT_ID: clientId },
-    google: { accounts: { oauth2: { initTokenClient: () => ({ requestAccessToken() { popups++; this.callback({ access_token: "fresh-token", expires_in: 3600 }); } }) } } },
+    google: { accounts: { oauth2: { initTokenClient: (cfg) => ({ requestAccessToken() { popups++; if (signIn === "blocked") cfg.error_callback({ type: "popup_failed_to_open" }); else if (signIn === "ok") this.callback({ access_token: "fresh-token", expires_in: 3600 }); } }) } } },
   };
   const ctx = {
-    window: win, console, setTimeout, clearTimeout, setInterval, clearInterval, URL, Date, JSON, Promise, TextDecoder,
+    window: win, console, setTimeout: timers, clearTimeout, setInterval, clearInterval, URL, Date, JSON, Promise, TextDecoder,
     localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
     fetch: async (url, init) => { calls.push({ url, auth: init.headers.Authorization }); return drive(url, init.headers.Authorization); },
   };
@@ -31,6 +31,10 @@ const FILE = { files: [{ id: "f1", name: "bank-lines.enc.json", mimeType: "appli
 const BYTES = new TextEncoder().encode("{}").buffer;
 const live = { accessToken: "good-token", expiresAt: Date.now() + 3600e3 };
 const lapsed = { accessToken: "old-token", expiresAt: Date.now() - 3600e3 };
+
+// a request that never settles lets Node exit quietly with success, so the end has to be reached
+let finished = false;
+process.on("exit", () => { if (!finished) { console.error("drive-find-file: stopped before the end"); process.exitCode = 1; } });
 
 (async () => {
   // 1. Signed in, file there: downloaded; the newest copy is asked for
@@ -85,5 +89,19 @@ const lapsed = { accessToken: "old-token", expiresAt: Date.now() - 3600e3 };
     const t = load({ storedToken: live, clientId: "", drive: () => reply(200, FILE) });
     await assert.rejects(() => t.Drive.downloadRemoteFileByName("bank-lines.enc.json"), /Client ID/);
   }
+  // 9. The Google window is blocked or closed: say to sign in, never wait forever
+  {
+    const t = load({ storedToken: lapsed, signIn: "blocked", drive: () => reply(200, FILE) });
+    await assert.rejects(() => t.Drive.downloadRemoteFileByName("bank-lines.enc.json"), /Sign in to Google Drive/);
+    assert.strictEqual(t.calls.length, 0, "nothing was asked of Drive without a sign-in");
+  }
+  // 10. Google never answers at all: the same message after a wait
+  {
+    let waited = 0;
+    const t = load({ storedToken: lapsed, signIn: "silent", drive: () => reply(200, FILE), timers: (fn, ms) => { waited = ms; return setTimeout(fn, 5); } });
+    await assert.rejects(() => t.Drive.downloadRemoteFileByName("bank-lines.enc.json"), /Sign in to Google Drive/);
+    assert.ok(waited >= 30000, "gives the person time to sign in");
+  }
+  finished = true;
   console.log("drive-find-file: ok");
 })().catch((e) => { console.error(e); process.exit(1); });

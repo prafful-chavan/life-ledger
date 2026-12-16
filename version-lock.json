@@ -36,8 +36,8 @@
     "sha256": "3622ea95724a5234ce851f7e5b65d5ec73a167eb3dfacff496ee475329b7aaa0"
   },
   "bank-views.js": {
-    "version": "1.0.3",
-    "sha256": "6e22ae8ef2ba3db0155031af23275f3e133b5a8369910d8171b8102e5717f3da"
+    "version": "1.0.4",
+    "sha256": "215fb598dbbf8b40c416b1fe95f0225e325e2fddba9967a3b1e57909a575616f"
   },
   "breakdown-core.js": {
     "version": "1.0.0",
@@ -56,8 +56,8 @@
     "sha256": "e6e6de17560d977f0ae28105b0882ae2e1bc6cc00521fa8e93d04beba00a1cad"
   },
   "card-lines-views.js": {
-    "version": "1.0.2",
-    "sha256": "523968e213aeb96d69c9b50a920abc0f5f36983b1aa6698ea26ea7a41cad9630"
+    "version": "1.0.3",
+    "sha256": "6fc4542cef8c8007bdfaf99ed14a6b8e27ea80ad93955c495481ef311e1ec201"
   },
   "cards-core.js": {
     "version": "1.0.2",
@@ -100,8 +100,8 @@
     "sha256": "06be7c8f8781752a3c0d32ad71c38c0f8e87be4bc2ba409d06657fd2447328b0"
   },
   "drive-sync.js": {
-    "version": "1.0.43",
-    "sha256": "5acfbe7240e683d50f8c48d8ef462a81591449cf56765fd63dd2a53d23db18d1"
+    "version": "1.0.44",
+    "sha256": "f0eef0fb249d48bcbf83bce60615c4d649857669921228b7e3d57edda7177f5d"
   },
   "expenses-core.js": {
     "version": "1.0.0",

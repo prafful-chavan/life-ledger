@@ -32,7 +32,7 @@
         + `<div class="cl-filters"><input id="clQ" type="search" placeholder="Search a shop or words" value="${h(ui.q || "")}" autocomplete="off"><label>Card <select id="clCard">${opts(uniq(s.lines, "card"), ui.card)}</select></label><label>Category <select id="clCat">${opts(uniq(s.lines, "category"), ui.category)}</select></label></div>`
         + `<div id="clResults" class="dc-panel cc-panel">${results(s)}</div></div></div>`;
     }
-    const msg = s.status === "loading" ? "Opening the file from Drive…" : s.status === "error" ? `<span class="up-warn">${h(s.error || "Could not open the line items.")}</span>` : "Every line of every card statement can be searched and added up here. The file is encrypted and kept in your Google Drive.";
+    const msg = s.status === "loading" ? "Opening the file from Drive… If a Google window appears, sign in to Google Drive there." : s.status === "error" ? `<span class="up-warn">${h(s.error || "Could not open the line items.")}</span>` : "Every line of every card statement can be searched and added up here. The file is encrypted and kept in your Google Drive.";
     return `<div class="dc-panel cc-panel"><div class="up-card"><h4>Card line items</h4><p class="dv-note">${msg}</p>${s.status === "loading" ? "" : `<button type="button" class="ghost-button up-btn" data-act="cl-open">${s.status === "error" ? "Try again" : "Show my card transactions"}</button>`}</div></div>`;
   }
   return { panel, results };

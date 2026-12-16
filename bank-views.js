@@ -48,7 +48,7 @@
         + `<div class="cl-filters"><input id="bkQ" type="search" placeholder="Search a name or words" value="${h(ui.q || "")}" autocomplete="off"><label>Account <select id="bkAcct">${opts(s.accounts.map((a) => [a.id, a.label]), ui.account)}</select></label><label>Category <select id="bkCat">${opts(cats, ui.category)}</select></label><label>Direction <select id="bkDir">${opts([["in", "Money in"], ["out", "Money out"]], ui.direction)}</select></label></div>`
         + `<div id="bkResults" class="dc-panel cc-panel">${results(s)}</div></div></div>`;
     }
-    const msg = s.status === "loading" ? "Opening the file from Drive…" : s.status === "error" ? `<span class="up-warn">${h(s.error || "Could not open the bank accounts.")}</span>` : "Every line of your bank statements, checked so that each balance adds up. The file is encrypted and kept in your Google Drive.";
+    const msg = s.status === "loading" ? "Opening the file from Drive… If a Google window appears, sign in to Google Drive there." : s.status === "error" ? `<span class="up-warn">${h(s.error || "Could not open the bank accounts.")}</span>` : "Every line of your bank statements, checked so that each balance adds up. The file is encrypted and kept in your Google Drive.";
     return `<div class="dc-panel cc-panel">${balanceCard(s.balances)}<div class="up-card"><h4>Bank statements</h4><p class="dv-note">${msg}</p>${s.status === "loading" ? "" : `<button type="button" class="ghost-button up-btn" data-act="bk-open">${s.status === "error" ? "Try again" : "Show my statements"}</button>`}</div></div>`;
   }
   return { panel, results };
