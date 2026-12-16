@@ -1289,6 +1289,27 @@ const SCANNER = `(${function scan() {
       return JSON.stringify({before,opened,act,tile}); })()`));
     check("speed: a hidden screen is drawn after the open one, and is complete the moment it is opened", fast.before === false && fast.opened === true, JSON.stringify(fast));
     check("today: an action and a card open the place that explains them, by tap or keyboard", fast.act === "protection" && fast.tile.view === "finance" && fast.tile.tab, JSON.stringify(fast));
+    // Do it now: finish things from Today, undo them, refuse a bad number
+    const now = JSON.parse(await cdp.eval(`(async()=>{ const A=LifeLedgerApp, s=A.getState(), wait=(n)=>new Promise(r=>setTimeout(r,n)), t=istTodayISO(); document.querySelector('.nav-item[data-view="dashboard"]').click();
+      const keep={tasks:s.tasks,habits:s.habits,bodyMetrics:s.bodyMetrics,workouts:s.workouts,goals:s.goals,outgoings:s.outgoings,cardBills:s.cardBills,cardPaid:s.cardPaid,activities:s.activities};
+      s.cardBills=[{id:'Test Card|2026-01-01',card:'Test Card',statementDate:'2026-01-01',due:t,amount:100}]; s.cardPaid={}; s.outgoings=[{id:'o-now',name:'Streaming',amount:99,frequency:'Monthly',nextDate:t,owner:'Me'}]; s.goals=[{id:'g-now',name:'Gym days',kind:'measure',cat:'body',unit:'days/week',target:3,owner:'Me'}]; s.activities=[];
+      s.tasks=[{id:'t-now',text:'Ring the bank',date:t,done:false}]; s.habits=[{id:'h-now',name:'Stretch',owner:'Me',history:[],streak:0}]; s.bodyMetrics=[]; s.workouts=[]; A.renderAll(); await wait(500);
+      const row=(k)=>document.querySelector('#nowBox .tn-row[data-kind="'+k+'"]'), press=(k)=>row(k).querySelector('[data-tn="do"]').click();
+      const first=document.querySelectorAll('#nowBox .tn-row').length; document.querySelector('#nowBox [data-tn="more"]')?.click(); await wait(200);
+      const shown=[...document.querySelectorAll('#nowBox .tn-row')].map(r=>r.dataset.kind);
+      press('task'); await wait(400); const task={done:s.tasks[0].done, gone:!row('task')};
+      document.querySelector('#nowBox [data-tn="undo"]').click(); await wait(400); task.back=!s.tasks[0].done && !!row('task');
+      press('bill'); await wait(300); press('outgoing'); await wait(300); row('goal').querySelector('.tn-value').value='1'; press('goal'); await wait(300); row('workout').querySelector('.tn-value').value='20'; press('workout'); await wait(300);
+      const more={bill:!!(A.getState().cardPaid['Test Card|2026-01-01']||{}).done, out:(A.getState().outgoings[0]||{}).nextDate>t, goal:((A.getState().goals[0]||{}).log||[]).length, workout:(A.getState().workouts[0]||{}).minutes};
+      press('habit'); await wait(400); const habit={logged:A.getState().habits[0].history.includes(t), gone:!row('habit')};
+      row('weight').querySelector('.tn-value').value='7'; press('weight'); await wait(300); const bad={saved:s.bodyMetrics.length, msg:!!row('weight').querySelector('.tn-error'), kept:row('weight').querySelector('.tn-value').value};
+      row('weight').querySelector('.tn-value').value='81.5'; row('weight').querySelector('.tn-value').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); await wait(400); const weight={v:(A.getState().bodyMetrics[0]||{}).weight, gone:!row('weight')};
+      document.querySelector('.nav-item[data-view="exercise"]').click(); await wait(600); const exBad=/NaN|undefined/.test(document.getElementById('exercise').innerText); document.querySelector('.nav-item[data-view="dashboard"]').click(); await wait(300);
+      Object.assign(A.getState(), keep); A.renderAll(); await wait(400);
+      return JSON.stringify({first,shown,task,habit,bad,weight,exBad,more}); })()`));
+    check("do it now: a card bill and a payment are marked paid, a goal and exercise are logged", now.more.bill && now.more.out && now.more.goal === 1 && now.more.workout === 20, JSON.stringify(now));
+    check("do it now: only open things show; a task can be done and undone, a habit logged", now.first <= 6 && now.first <= 6 && ["bill","outgoing","task","habit","goal","workout","weight"].every((k) => now.shown.includes(k)) && now.shown.includes("habit") && now.task.done && now.task.gone && now.task.back && now.habit.logged && now.habit.gone, JSON.stringify(now));
+    check("do it now: a wrong weight is refused and kept, a right one saves, and the Exercise screen reads it", now.bad.saved === 0 && now.bad.msg && now.bad.kept === "7" && now.weight.v === 81.5 && now.weight.gone && !now.exBad, JSON.stringify(now));
     check("no JavaScript errors during the whole run", errors.length === 0, errors.slice(0, 4).join(" ; "));
   } catch (e) {
     check("the check itself ran to the end", false, e.stack || e.message);

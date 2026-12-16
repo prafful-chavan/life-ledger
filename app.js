@@ -4648,6 +4648,7 @@ function renderAll() {
   on("career", renderJobSwitch);
   on("dashboard", renderDayMeter);
   on("dashboard", renderTodayBrief);
+  on("dashboard", renderTodayActions);
   on("finance", renderBroker);
   on("finance", renderOutgo);
   on("documents", renderDocs);
@@ -5762,6 +5763,65 @@ function renderTodayBrief() {
     box.addEventListener("click", open);
     box.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") open(event); });
   }
+}
+
+// "Do it now": what can be finished right here. Live from the records, so it changes the moment something is done.
+const TAC = (typeof window !== "undefined" && window.LifeLedgerTodayActions) || (typeof require === "function" ? require("./today-actions-core.js") : null);
+const TAV = (typeof window !== "undefined" && window.LifeLedgerTodayActionsViews) || (typeof require === "function" ? require("./today-actions-views.js") : null);
+const todayActionsUi = { all: false, done: [], error: null, n: 0 };
+
+function todayActionItems() {
+  const today = todayISO();
+  const safely = (f) => { try { return f() || []; } catch (e) { console.warn("[app.js] do it now:", e); return []; } };
+  return TAC.list({
+    today, money: (n) => formatINR(n),
+    bills: safely(() => cardsCoreFn().summary(state, today).unpaid),
+    outgoings: state.outgoings,
+    tasks: safely(() => window.LifeLedgerTaskDue.focusTasks(state.tasks, today, 20)),
+    habits: state.habits,
+    goals: safely(() => (state.goals || []).filter((g) => goalIsMeasured(g)).map((g) => ({ goal: g, view: goalView(g) })).filter((x) => x.view.type === "periodic" && x.view.period === "week").map((x) => ({ goal: x.goal, headline: x.view.headline, done: x.view.done, atMost: x.goal.direction === "atMost" }))),
+    weights: state.bodyMetrics,
+    exercise: safely(() => getAllUnifiedActivities()),
+  });
+}
+
+function renderTodayActions() {
+  const panel = document.getElementById("nowPanel"), box = document.getElementById("nowBox");
+  if (!panel || !box || !TAC || !TAV) return;
+  const markup = TAV.html(todayActionItems(), { ...todayActionsUi, names: DASH_NAMES });
+  panel.hidden = !markup;
+  box.innerHTML = markup;
+  if (box.dataset.bound) return;
+  box.dataset.bound = "1";
+  box.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-tn]");
+    if (btn) onTodayAction(btn);
+  });
+  box.addEventListener("keydown", (event) => { if (event.key === "Enter" && event.target.classList.contains("tn-value")) { event.preventDefault(); onTodayAction(event.target.closest(".tn-row").querySelector('[data-tn="do"]')); } });
+}
+
+function onTodayAction(btn) {
+  const ui = todayActionsUi, what = btn.dataset.tn;
+  if (what === "more") { ui.all = !ui.all; renderTodayActions(); return; }
+  if (what === "undo") {
+    const entry = ui.done.find((d) => String(d.n) === btn.dataset.n);
+    if (!entry) return;
+    state[entry.key] = entry.undo(state);
+    ui.done = ui.done.filter((d) => d !== entry);
+    renderAll(); saveData(true, entry.key); toast("Undone.");
+    return;
+  }
+  const row = btn.closest(".tn-row"), kind = row.dataset.kind, id = row.dataset.id;
+  const now = new Date(), pad = (n) => String(n).padStart(2, "0");
+  const ids = { workout: "work-", weight: "bm-" };
+  const r = TAC.apply(state, { kind, id, value: row.querySelector(".tn-value")?.value, choice: row.querySelector(".tn-choice")?.value },
+    { today: todayISO(), time: `${pad(now.getHours())}:${pad(now.getMinutes())}`, id: (ids[kind] || "") + generateUUID() }, OGC.markPaid);
+  if (r.error) { ui.error = { key: `${kind}:${id}`, text: r.error }; const typed = row.querySelector(".tn-value")?.value; renderTodayActions(); const again = document.querySelector(`#nowBox .tn-row[data-kind="${kind}"][data-id="${CSS.escape(id)}"] .tn-value`); if (again) again.value = typed; return; }
+  ui.error = null;
+  state[r.key] = r.value;
+  if (kind === "habit") state.habits.forEach(recalculateHabitStreaks);
+  ui.done = [{ n: ++ui.n, key: r.key, undo: r.undo, text: `${row.querySelector("b").textContent}: ${r.message}` }, ...ui.done].slice(0, 3);
+  renderAll(); saveData(true, r.key); toast(r.message);
 }
 
 /** Opens "screen" or "finance:tab", the way tapping the menu would. */
