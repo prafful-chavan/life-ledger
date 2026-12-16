@@ -44,6 +44,25 @@ function lastSaving(expenses, today) {
   return t && has(t.savedPct) && num(t.salary) > 0 ? { month: ym, pct: num(t.savedPct), spent: num(t.spent), salary: num(t.salary) } : null;
 }
 
+/**
+ * "Invested this month": everything put into investments by both of you (mutual funds, Indian shares and ETFs, US shares),
+ * set against what was earned. Falls back to the mutual-fund-only figure when the pack has no combined number.
+ */
+function investedTile(T, inv, sipDone, sipTarget, elapsedPct) {
+  if (!inv) {
+    return sipTarget > 0 ? T("invested", "Invested this month", compact(sipDone), `of ${compact(sipTarget)} target · ${elapsedPct}% of month gone`, sipDone >= sipTarget ? "good" : sipDone / sipTarget >= elapsedPct / 100 ? null : "warn")
+      : T("invested", "Invested this month", "—", "no monthly target set");
+  }
+  const parts = [["mutual funds", inv.mf], ["shares", inv.shares], ["US", inv.us]].filter(([, v]) => num(v) > 0).map(([k, v]) => `${k} ${compact(v)}`);
+  const e = inv.earned && num(inv.earned.total) > 0 ? inv.earned : null;
+  const lead = e ? `${Math.round((num(inv.total) / num(e.total)) * 100)}% of the ${compact(e.total)} earned in ${monthName(e.month)}` : "";
+  // Share trades come from broker files that are loaded by hand; when the latest loaded trade is before this month, say so rather than show a quiet zero
+  const gap = inv.sharesTradesThrough && inv.month && inv.sharesTradesThrough < inv.month + "-01" ? `share buys not loaded since ${dateLong(inv.sharesTradesThrough).replace(/,? \d{4}$/, "")}` : "";
+  const sub = [lead, parts.join(" · "), gap].filter(Boolean).join(" · ") || "nothing invested yet";
+  const tone = sipTarget > 0 ? (num(inv.total) >= sipTarget ? "good" : num(inv.total) / sipTarget >= elapsedPct / 100 ? null : "warn") : null;
+  return T("invested", "Invested this month", num(inv.total) > 0 ? compact(inv.total) : "₹0", sub, tone);
+}
+
 /** Bills the statements say are past due and unpaid: one action instead of one line per card. */
 function overdueBills(pack) {
   const re = /^(.+?) bill of ₹([\d,]+) was due/;
@@ -174,8 +193,7 @@ function dayModel(pack, today) {
     T("wealth", "Wealth", compact(nw.netWorth), `${signed(delta)} today${mc ? ` · ${signed(mc.change)} this month` : ""}`),
     sav ? T("saved", `Saved in ${monthName(sav.month)}`, `${sav.pct.toFixed(0)}%`, `${inr(sav.salary - sav.spent)} of ${inr(sav.salary)} salary`, sav.pct >= 50 ? "good" : sav.pct >= 20 ? "warn" : "bad")
       : T("saved", "Saved last month", "—", "no finished month yet"),
-    sipTarget > 0 ? T("invested", "Invested this month", compact(sipDone), `of ${compact(sipTarget)} target · ${num(sip.monthElapsedPct)}% of month gone`, sipDone >= sipTarget ? "good" : sipDone / sipTarget >= num(sip.monthElapsedPct) / 100 ? null : "warn")
-      : T("invested", "Invested this month", "—", "no monthly target set"),
+    investedTile(T, pack.investedThisMonth, sipDone, sipTarget, num(sip.monthElapsedPct)),
     has(body.weightKg) || has(sess.daysSinceLast)
       ? T("health", "Health", has(body.weightKg) ? `${body.weightKg} kg` : `${num(sess.last7Days)} ${num(sess.last7Days) === 1 ? "session" : "sessions"}`, [has(sess.daysSinceLast) ? `${num(sess.last7Days)} ${num(sess.last7Days) === 1 ? "workout" : "workouts"} this week · last ${num(sess.daysSinceLast)}d ago` : "", body.stale ? `weighed ${body.daysAgo}d ago` : ""].filter(Boolean).join(" · "), num(sess.daysSinceLast) >= 7 ? "warn" : "good")
       : T("health", "Health", "—", "no body or exercise data yet"),

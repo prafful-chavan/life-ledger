@@ -11,6 +11,7 @@ const Tax = require("./tax.js");
 const Holdings = require("./holdings.js");
 const Fit = require("./fitness.js");
 const Cal = require("./calendar.js");
+const Invested = require("./invested.js");
 const LawWatch = require("./lawwatch.js");
 const BriefRender = require("./brief-render.js");
 const BriefDay = require("./brief-v2.js");
@@ -164,7 +165,7 @@ async function buildPack(s, a, ctx) {
   const today = todayISO(), limit = a.rowsPerTable || 14, nw = A.netWorth(s, ctx.usdInr);
   return {
     brief: brief(s, a), funds: await tableFor(s, "funds", ctx, today, limit), stocks: await tableFor(s, "stocks", ctx, today, limit), usStocks: await tableFor(s, "us", ctx, today, 8),
-    tax: taxReport(s, ctx, today), fitness: Fit.fitnessReport(s, today), milestones: Fit.milestones(nw.netWorth, nw.history), calendar: Cal.calendar(s, today), sipThisMonth: Cal.sipProgress(s, today), lawWatch: lawWatchOf(s, today), taxPlan: taxPlan(s, today), holdingsCheck: s.holdingsCheck || null, balanceSync: s.balanceSync || null,
+    tax: taxReport(s, ctx, today), fitness: Fit.fitnessReport(s, today), milestones: Fit.milestones(nw.netWorth, nw.history), calendar: Cal.calendar(s, today), sipThisMonth: Cal.sipProgress(s, today), investedThisMonth: Invested.investedThisMonth(s, today), lawWatch: lawWatchOf(s, today), taxPlan: taxPlan(s, today), holdingsCheck: s.holdingsCheck || null, balanceSync: s.balanceSync || null,
     // How far the numbers can be trusted: the tax engine against its official reference cases, and where the data came from
     selfCheck: { taxCases: (() => { const r = TaxOracle.run(TaxCore.engine); return { total: r.total, passed: r.passed }; })() },
     dataSource: s.__source || { fromCache: false },

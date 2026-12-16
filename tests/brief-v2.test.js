@@ -152,4 +152,21 @@ assert.ok(!D.holdingsVsMarket({ funds: { rows: [fund("Sold Fund", "Me", 0, 50)] 
 // the coach note is escaped
 assert.ok(/&lt;b&gt;Keep going&lt;\/b&gt;/.test(D.renderDay(pack(), { now: TODAY, notes: { coach: "<b>Keep going</b>" } }).html));
 
+// ── "Invested this month" is everything invested by both of you, set against what was earned ──
+{
+  const inv = { month: "2026-03", monthLabel: "Mar", mf: 120000, shares: 20000, us: 8500, total: 148500, earned: { month: "2026-02", me: 190000, wife: 57000, total: 247000 }, notes: [] };
+  const tile = (i, extra) => D.dayModel({ ...pack(), investedThisMonth: i, ...extra }, TODAY).tiles.find((t) => t.key === "invested");
+  const t = tile(inv);
+  assert.strictEqual(t.big, "₹1.49 L", "the big number is the all-classes total, not mutual funds alone");
+  assert.ok(/60% of the ₹2\.47 L earned in February/.test(t.sub), t.sub);
+  assert.ok(/mutual funds ₹1\.2 L · shares ₹20,000 · US ₹8,500/.test(t.sub), t.sub);
+  assert.strictEqual(tile({ ...inv, us: null, total: 140000 }).sub.includes("US"), false, "an untracked class is left out of the line, not shown as zero");
+  assert.ok(/share buys not loaded since 25 Feb$/.test(tile({ ...inv, sharesTradesThrough: "2026-02-25" }).sub), "says when the share trades stop, instead of a quiet zero");
+  assert.ok(!/not loaded/.test(tile({ ...inv, sharesTradesThrough: "2026-03-10" }).sub), "no warning when this month's trades are loaded");
+  assert.strictEqual(tile({ ...inv, mf: 0, shares: 0, us: 0, total: 0, earned: null }).big, "₹0");
+  assert.strictEqual(tile({ ...inv, mf: 0, shares: 0, us: 0, total: 0, earned: null }).sub, "nothing invested yet");
+  // with no combined number in the pack the old mutual-fund-only tile still works
+  assert.strictEqual(D.dayModel(pack(), TODAY).tiles.find((x) => x.key === "invested").big, "₹30,000");
+}
+
 console.log("brief-v2: ok");
