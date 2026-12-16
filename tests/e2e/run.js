@@ -1319,7 +1319,11 @@ const SCANNER = `(${function scan() {
       const p=document.getElementById('whatIfPanel'); p.open=true; await wait(200); const type=(id,v)=>{const e=document.getElementById(id); e.value=v; e.dispatchEvent(new Event('input',{bubbles:true}));};
       const rows=()=>[...document.querySelectorAll('#whatIfOut tbody tr')].map(r=>r.cells[3].textContent);
       type('wiEmi',''); const same=rows(); type('wiEmi','10000'); const emi=rows(); type('wiRate','99'); const bad=document.getElementById('whatIfOut').textContent; type('wiRate','10'); type('wiEmi','');
-      const visible=p.offsetHeight>100, junk=/NaN|undefined|Invalid/.test(p.innerText); p.open=false; document.querySelector('.nav-item[data-view="dashboard"]').click(); return JSON.stringify({same,emi,bad,visible,junk}); })()`));
+      const wrap=document.querySelector('#whatIfOut .table-wrap'); const cut=wrap.scrollWidth-wrap.clientWidth; const visible=p.offsetHeight>100, junk=/NaN|undefined|Invalid/.test(p.innerText); p.open=false; document.querySelector('.nav-item[data-view="dashboard"]').click(); return JSON.stringify({same,emi,bad,visible,junk,cut}); })()`));
+    await viewport(375, 800); await sleep(300);
+    const narrow = JSON.parse(await cdp.eval(`(async()=>{ document.querySelector('.nav-item[data-view="goals"]').click(); const p=document.getElementById('whatIfPanel'); p.open=true; await new Promise(r=>setTimeout(r,300)); const w=document.querySelector('#whatIfOut .table-wrap'); const cut=w.scrollWidth-w.clientWidth; p.open=false; document.querySelector('.nav-item[data-view="dashboard"]').click(); return JSON.stringify({cut, width:innerWidth}); })()`));
+    await viewport(1280, 900); await sleep(300);
+    check("what if: the four columns fit without sideways scrolling, on a phone too", wi.cut <= 1 && narrow.cut <= 1, JSON.stringify({ wide: wi.cut, narrow }));
     check("what if: no change shows no difference, an EMI lowers every year, a silly rate is refused", wi.visible && !wi.junk && wi.same.length === 4 && wi.same.every((x) => x === "—") && wi.emi.every((x) => x.startsWith("−")) && /0 to 30/.test(wi.bad), JSON.stringify(wi));
     check("no JavaScript errors during the whole run", errors.length === 0, errors.slice(0, 4).join(" ; "));
   } catch (e) {

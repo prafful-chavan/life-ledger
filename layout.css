@@ -1330,3 +1330,8 @@ details[open] > .bt-summary::before { transform: rotate(90deg); }
 .wi-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; }
 .wi-form input { font-size: 16px; padding: 8px 10px; min-height: 40px; }
 .wi-up { color: var(--positive, #15803d); } .wi-down { color: var(--negative, #b91c1c); }
+/* four money columns must fit without sideways scrolling */
+#whatIfOut .dv-table { min-width: 0; width: 100%; }
+#whatIfOut .dv-table th, #whatIfOut .dv-table td { white-space: normal; padding: 8px 6px; text-align: right; }
+#whatIfOut .dv-table th:first-child, #whatIfOut .dv-table td:first-child { text-align: left; }
+@media (max-width: 560px) { #whatIfOut .dv-table { font-size: 12px; } #whatIfOut .dv-table th, #whatIfOut .dv-table td { padding: 6px 3px; } }
