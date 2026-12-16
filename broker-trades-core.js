@@ -72,6 +72,26 @@
 
   const col = (head, name) => head.indexOf(name);
 
+  /** INDmoney US trades report (fractional shares, prices in dollars). Title and total lines sit above the header. */
+  function parseIndmoneyUs(text, ctx) {
+    const rows = parseCSV(text), at = rows.findIndex((r) => String(r[0] || "").trim().toLowerCase() === "trade date");
+    const out = { trades: [], skipped: 0, errors: [] };
+    const head = (rows[at] || []).map((h) => h.trim().toLowerCase());
+    const idx = { date: col(head, "trade date"), sym: col(head, "ticker"), side: col(head, "side"), qty: col(head, "quantity"), price: col(head, "($) price"), fee: col(head, "($) commission"), status: col(head, "status") };
+    if ([idx.date, idx.sym, idx.side, idx.qty, idx.price].some((i) => i < 0)) { out.errors.push("The file is missing a column of the US trades report."); return out; }
+    const seen = new Map();
+    for (let i = at + 1; i < rows.length; i++) {
+      const r = rows[i], get = (k) => (idx[k] >= 0 ? String(r[idx[k]] || "").trim() : "");
+      if (!get("sym") && !get("side")) continue;   // the notes under the table
+      if (get("status") && !/^filled$/i.test(get("status"))) { out.skipped++; continue; }
+      const date = iso(get("date")), side = get("side").toLowerCase(), qty = num(get("qty")), price = num(get("price"));
+      if (!validISO(date) || (side !== "buy" && side !== "sell") || !(qty > 0) || !(price > 0)) { out.errors.push(`Line ${i + 1}: not a usable trade.`); continue; }
+      const symbol = get("sym").toUpperCase(), base = `ius:${date}|${symbol}|${side}|${get("qty")}|${get("price")}`, n = (seen.get(base) || 0) + 1; seen.set(base, n);
+      out.trades.push({ id: base + "|" + n, broker: "INDmoney", demat: (ctx && ctx.demat) || "INDmoney", owner: (ctx && ctx.owner) || "Me", symbol, date, time: date + "T00:00:00", side, qty, price, fee: num(get("fee")), currency: "USD", source: (ctx && ctx.source) || "" });
+    }
+    return out;
+  }
+
   /** Zerodha tradebook. Equity trades only (other segments are skipped and counted). → { trades, skipped, errors } */
   function parseZerodha(text, ctx) {
     const rows = parseCSV(text), head = (rows[0] || []).map((h) => h.trim().toLowerCase());
@@ -171,6 +191,8 @@
 
   /** Reads one file of either kind. ctx = { owner, demat, source }. → { format, trades, skipped, errors } */
   function parseFile(text, ctx) {
+    const top = parseCSV(text).slice(0, 30).map((r) => r.map((c) => c.trim().toLowerCase()));
+    if (top.some((h) => ["trade date", "ticker", "side", "($) price"].every((x) => h.includes(x)))) return { format: "indmoney-us-trades", ...parseIndmoneyUs(text, ctx) };
     const format = detectFormat(text);
     if (!format) return { format: null, trades: [], skipped: 0, errors: ["This file is not a Zerodha tradebook, a Groww order history, an Upstox trade history or an INDmoney transactions report."] };
     return { format, ...(format === "zerodha-tradebook" ? parseZerodha(text, ctx) : format === "groww-history" ? parseGroww(text, ctx) : format === "upstox-tradebook" ? parseUpstox(text, ctx) : parseIndmoney(text, ctx)) };

@@ -12,7 +12,7 @@
   const h = Ch.esc;
   const name = (names, key) => (names && names[key]) || key;
   const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-  const FORMAT = { "zerodha-tradebook": "Zerodha tradebook", "groww-history": "Groww order history" };
+  const FORMAT = { "zerodha-tradebook": "Zerodha tradebook", "groww-history": "Groww order history", "upstox-tradebook": "Upstox trade history", "indmoney-transactions": "INDmoney transactions", "indmoney-us-trades": "INDmoney US trades" };
   const STATUS = {
     exact: ["good", "Exact"], short: ["warn", "Partly"], check: ["warn", "Check"], extra: ["flat", "More in files"], none: ["flat", "No trades"],
   };
@@ -28,10 +28,10 @@
 
   function form(o) {
     return `<div class="up-card bt-add"><h4>Add trade files</h4>
-      <p class="dv-note">Trade history from your broker, one file at a time or several together: Zerodha Console → Reports → Tradebook (CSV), Groww → order history (CSV). The files are read on this device and kept, encrypted, in your vault. A trade already kept is never added twice.</p>
+      <p class="dv-note">Trade history from your broker, one file at a time or several together: Zerodha Console → Reports → Tradebook (CSV), Groww → order history, Upstox → trade history, INDmoney → transactions report, or the INDmoney US trades report (CSV or Excel). The files are read on this device and kept, encrypted, in your vault. A trade already kept is never added twice.</p>
       <div class="up-form">
         <label>Whose account<select data-field="owner"><option value="Me">${h(name(o.names, "Me"))}</option><option value="Wife">${h(name(o.names, "Wife"))}</option></select></label>
-        <label>Files<input type="file" data-field="files" accept=".csv,text/csv" multiple></label>
+        <label>Files<input type="file" data-field="files" accept=".csv,.xlsx,.xls,text/csv" multiple></label>
       </div>
       <div class="up-actions"><button type="button" class="primary-button up-btn" data-act="bt-read">Read the files</button></div>
       <p class="up-error" role="alert" hidden></p></div>`;

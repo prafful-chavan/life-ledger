@@ -6547,3 +6547,9 @@ body[data-theme="dark"] .metric-card .label {
 .goals-plan-cats div span { color: var(--muted); }
 .goals-plan-cats div b { text-align: right; }
 @media (max-width: 640px) { .goal-group-head b { margin-left: 0; width: 100%; } .goals-plan-cats div { flex-direction: column; gap: 0; } .goals-plan-cats div b { text-align: left; } }
+
+/* trade list on the Stocks and US Stocks pages */
+.trade-extras { display: grid; gap: 8px; margin: 10px 0; }
+.trade-extras .trade-need ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+.trade-search { width: 100%; max-width: 420px; padding: 8px 10px; border: 1px solid var(--line, #d8dde6); border-radius: 8px; background: transparent; color: inherit; }
+.trade-search[hidden] { display: none; }

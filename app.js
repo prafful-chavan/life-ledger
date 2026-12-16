@@ -44,6 +44,7 @@ const defaultData = {
   sales: [],
   salesPending: [],
   brokerStatements: [],
+  usTrades: [],
   jobSwitch: [],
   brokerTrades: [],
   outgoings: [],
@@ -1234,6 +1235,7 @@ function normalizeDataCore(data) {
     salesPending: ensureIds(Array.isArray(data.salesPending) ? data.salesPending : [], "salecand"),
     // What each broker's own report says for each year (profit, charges, dividends), shown next to the app's figure
     brokerStatements: ensureIds(Array.isArray(data.brokerStatements) ? data.brokerStatements : [], "bst"),
+    usTrades: ensureIds(Array.isArray(data.usTrades) ? data.usTrades : [], "ustrade"),
     jobSwitch: ensureIds(Array.isArray(data.jobSwitch) ? data.jobSwitch : [], "jobswitch"),
     // Trades read from broker files (real buy dates) and the partly-explained shares the household agreed to date
     brokerTrades: ensureIds(Array.isArray(data.brokerTrades) ? data.brokerTrades : [], "trade"),
@@ -5824,6 +5826,65 @@ function reapplyBrokerDates() {
   return r;
 }
 
+/** The first sheet of a spreadsheet as CSV text, dates written as ISO, so the same readers handle .xlsx and .csv. */
+async function workbookAsCsv(file) {
+  await ensureXlsx();
+  if (!window.XLSX) throw new Error("The spreadsheet reader could not be loaded.");
+  const book = window.XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
+  return window.XLSX.utils.sheet_to_csv(book.Sheets[book.SheetNames[0]], { dateNF: "yyyy-mm-dd\"T\"hh:mm:ss" });
+}
+
+const TH = (typeof window !== "undefined" && window.LifeLedgerTradeHistory) || (typeof require === "function" ? require("./trade-history-core.js") : null);
+const tradeSearch = { in: "", us: "" };
+
+/** Holdings the trade files do not explain, for "stocks" (Indian, rupees) or "usstocks". An account with no trade file at all is listed too. */
+function tradeGaps(kind) {
+  if (!TH || !BTC) return [];
+  if (kind === "usstocks") return TH.gaps(state.usTrades || [], state.usstocks || []);
+  const trades = state.brokerTrades || [];
+  return TH.gaps(trades, state.stocks || [], BTC.replay(trades));
+}
+
+/** Above the table: which trade file to add. Below the filters: the search box of the trade list. */
+function renderTradeExtras(kind, table, showSearch) {
+  const wrap = table.closest(".table-wrap");
+  if (!wrap || !TH) return;
+  let box = wrap.previousElementSibling;
+  if (!box || !box.classList.contains("trade-extras")) {
+    box = document.createElement("div");
+    box.className = "trade-extras";
+    box.innerHTML = `<div class="trade-need"></div><input type="search" class="trade-search" placeholder="Search a symbol, a date (2026-11), buy or sell" autocomplete="off">`;
+    wrap.parentNode.insertBefore(box, wrap);
+    box.querySelector(".trade-search").addEventListener("input", (e) => {
+      tradeSearch[kind === "usstocks" ? "us" : "in"] = e.target.value;
+      if (kind === "usstocks") renderUsStockHoldingsPanel(); else renderStockHoldingsPanel();
+    });
+  }
+  const need = TH.reminders(tradeGaps(kind).filter((g) => activeHoldingsOwner === "Both" || g.owner === activeHoldingsOwner), DASH_NAMES, (d) => formatDate(d));
+  box.querySelector(".trade-need").innerHTML = need.length ? `<div class="up-card"><h4>Trade file needed</h4><ul>${need.map((n) => `<li>${escapeHTML(n)}</li>`).join("")}</ul></div>` : "";
+  box.querySelector(".trade-search").hidden = !showSearch;
+}
+
+/** The Transactions view of the Stocks and US Stocks pages: every trade from the broker files. */
+function renderTradeList(kind, table, thead, summary) {
+  const us = kind === "usstocks", money = us ? formatUSD : formatINR;
+  const r = TH.list(us ? state.usTrades : state.brokerTrades, { owner: activeHoldingsOwner, broker: us ? activeUsStockBroker : activeStockBroker, q: tradeSearch[us ? "us" : "in"] });
+  if (summary) summary.innerHTML = [["Trades", String(r.count), r.count ? `${formatDate(r.from)} to ${formatDate(r.to)}` : ""], ["Bought", money(r.bought), ""], ["Sold", money(r.sold), ""]]
+    .map(([label, value, hint]) => `<article class="metric-card compact-metric"><div class="label">${label}</div><div class="value">${escapeHTML(value)}</div><div class="hint">${escapeHTML(hint)}</div></article>`).join("");
+  if (thead) thead.innerHTML = `<tr>${["Date", "Symbol", "Buy / Sell", "Qty", "Price", "Amount", "Broker", "Person"].map((h) => `<th>${h}</th>`).join("")}</tr>`;
+  renderRows(table, r.rows.slice(0, 500), (t) => [
+    formatDate(t.date),
+    `<span style="font-weight:600">${escapeHTML(t.symbol)}</span>`,
+    `<span style="font-weight:700;color:${t.side === "buy" ? "var(--positive, #16a34a)" : "var(--negative, #dc2626)"}">${t.side === "buy" ? "Buy" : "Sell"}</span>`,
+    String(Math.round(t.qty * 1000000) / 1000000),
+    money(t.price),
+    money(t.amount),
+    textCell(t.demat || t.broker),
+    textCell(DASH_NAMES[t.owner] || t.owner),
+  ], "No trades here yet. Add your broker's trade file under Stocks → Broker trades.", 8);
+  if (r.rows.length > 500) table.insertAdjacentHTML("beforeend", `<tr><td colspan="8">Showing the newest 500 of ${r.rows.length}. Search to narrow it down.</td></tr>`);
+}
+
 function bindBroker() {
   const box = document.getElementById("brokerBox");
   if (!box || !BTC) return;
@@ -5839,10 +5900,13 @@ function bindBroker() {
       let kept = state.brokerTrades || [];
       for (const f of files) {
         if (f.size > 5 * 1024 * 1024) { results.push({ name: f.name, format: null, added: 0, duplicates: 0, skipped: 0, errors: ["The file is larger than 5 MB."] }); continue; }
-        const text = await f.text();
+        let text;
+        try { text = /\.xlsx?$/i.test(f.name) ? await workbookAsCsv(f) : await f.text(); }
+        catch (e) { results.push({ name: f.name, format: null, added: 0, duplicates: 0, skipped: 0, errors: ["The file could not be opened."] }); continue; }
         const r = BTC.parseFile(text, { owner, source: f.name });
-        const merged = BTC.mergeTrades(kept, r.trades);
-        kept = merged.trades;
+        const us = r.format === "indmoney-us-trades";
+        const merged = BTC.mergeTrades(us ? state.usTrades : kept, r.trades);
+        if (us) state.usTrades = merged.trades; else kept = merged.trades;
         results.push({ name: f.name, format: r.format, added: merged.added, duplicates: merged.duplicates, skipped: r.skipped, errors: r.errors });
       }
       brokerUi.files = results;
@@ -7690,6 +7754,9 @@ function renderStockHoldingsPanel() {
     priceDateEl.textContent = sampleWithDate?.priceDate ? `Prices: ${sampleWithDate.priceDate}` : '';
   }
 
+  renderTradeExtras("stocks", table, activeStockView === "txns");
+  if (activeStockView === "txns" && TH) { renderTradeList("stocks", table, targetThead, summary); return; }
+
   const rows = STP.panelRows(state.stocks, activeHoldingsOwner, activeStockBroker, matchHoldingsOwner);
 
   const hasRichData = rows.some(s => s.symbol || s.company);
@@ -7954,6 +8021,9 @@ function renderUsStockHoldingsPanel() {
   if (!table) return;
   const tableEl = table.closest("table");
   const targetThead = tableEl ? tableEl.querySelector("thead") : null;
+
+  renderTradeExtras("usstocks", table, activeUsStockView === "txns");
+  if (activeUsStockView === "txns" && TH) { renderTradeList("usstocks", table, targetThead, summary); return; }
 
   const rows = STP.panelRows(state.usstocks, activeHoldingsOwner, activeUsStockBroker, matchHoldingsOwner);
 
