@@ -24,8 +24,8 @@
     "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
   },
   "app.js": {
-    "version": "1.0.171",
-    "sha256": "f4b107729dc6e644382830228c3d471a713bb8abed6f52b5627aefe26c56d395"
+    "version": "1.0.172",
+    "sha256": "f598a3eeb0ea6a50cdc123c36cfa19a9c114d49cce0aa66a584f2a3f4705493a"
   },
   "auth.js": {
     "version": "1.0.46",

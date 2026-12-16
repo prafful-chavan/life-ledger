@@ -5408,6 +5408,7 @@ function renderDashboardAnalysis() {
       habitContainer.innerHTML = `<div class="empty-state">No habits tracked yet.</div>`;
     } else {
       state.habits.slice(0, 3).forEach((habit) => {
+        recalculateHabitStreaks(habit);   // show the streak the dates give, not a stored number that may be a day old
         const row = document.createElement("div");
         row.style.display = "flex";
         row.style.justifyContent = "space-between";
@@ -5420,14 +5421,20 @@ function renderDashboardAnalysis() {
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
             <span style="font-size:12px; font-weight:700; color:#f59e0b;">🔥 ${habit.streak || 0}</span>
-            <button class="log-habit-btn" type="button" style="padding:2px 8px; font-size:11px;" data-id="${habit.id}">+1</button>
+            <button class="log-habit-btn" type="button" style="padding:2px 8px; font-size:11px;" data-id="${habit.id}" ${(habit.history || []).includes(todayISO()) ? "disabled" : ""}>${(habit.history || []).includes(todayISO()) ? "✓ Today" : "+1"}</button>
           </div>
         `;
         row.querySelector(".log-habit-btn").addEventListener("click", async () => {
-          habit.streak = (toNumber(habit.streak) || 0) + 1;
+          // Log today the same way the Habits page does (a dated entry); the streak is worked out from those dates, so a
+          // bare +1 on the number was thrown away at the next redraw and a second tap could not double-count a day.
+          if (!habit.history) habit.history = [];
+          const todayStr = todayISO();
+          if (habit.history.includes(todayStr)) return;
+          habit.history.push(todayStr);
+          recalculateHabitStreaks(habit);
           renderHabitsOnly();
           renderDashboardOnly();
-          toast(`Streaked! ${habit.name} streak is now ${habit.streak}. 🔥`);
+          toast(`Logged today. ${habit.name} streak is now ${habit.streak}. 🔥`);
           saveData(true, "habit");
         });
         habitContainer.append(row);

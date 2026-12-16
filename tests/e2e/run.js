@@ -602,6 +602,11 @@ const SCANNER = `(${function scan() {
       check(`dashboards at ${w}px: no tab or table overflows its panel`, fit.bad.length === 0 && fit.page <= 1, JSON.stringify(fit));
     }
     await viewport(1280, 900); await sleep(300);
+    // Dashboard habit "+1": logs today as a dated entry (so the streak is real), and a second tap cannot count the day twice
+    console.log("\nHabits on the dashboard");
+    const hab = JSON.parse(await cdp.eval(`(async()=>{ const S=LifeLedgerApp.getState(); const h=S.habits[0]; h.history=[]; h.streak=0; h.bestStreak=0; LifeLedgerApp.renderAll(); await new Promise(r=>setTimeout(r,300)); const btn=()=>document.querySelector('#dashboardHabitAnalysis .log-habit-btn'); const before=btn().innerText; btn().click(); await new Promise(r=>setTimeout(r,500)); const after=btn(); const t=new Date(); const iso=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); const r1={before, hist:h.history.length, hasToday:h.history.includes(iso), streak:h.streak, best:h.bestStreak, label:after.innerText, disabled:after.disabled}; after.click(); await new Promise(r=>setTimeout(r,200)); r1.afterSecond=h.history.length; r1.shown=document.querySelector('#dashboardHabitAnalysis').innerText; return JSON.stringify(r1); })()`));
+    check("habits: the dashboard +1 logs today once, sets the streak to 1, and survives a redraw", hab.before === "+1" && hab.hist === 1 && hab.hasToday && hab.streak === 1 && hab.best === 1 && hab.disabled && /Today/.test(hab.label) && hab.afterSecond === 1 && /🔥 1/.test(hab.shown), JSON.stringify(hab));
+
     // Portfolio mix on the Dashboard: totals match the rest of the app, the owner pivot adds up, the reference switch works, it fits every width
     console.log("\nPortfolio mix");
     await viewport(1280, 900); await sleep(300); await view("dashboard"); await sleep(600);
