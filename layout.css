@@ -1418,3 +1418,14 @@ details.panel:not([open]), details.large-panel:not([open]) { min-height: 0; }
   #advTabs, #career .tabs, #activityFilterChips, .todo-filters { flex-wrap: wrap !important; overflow-x: visible !important; }
   .gl-sub { white-space: normal !important; }
 }
+
+/* a goal is one short line until tapped */
+.goals-grid { align-items: start; }
+.goals-grid .goal-card { padding: 10px 14px; gap: 10px; min-height: 0; }
+.goal-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; width: 100%; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.goal-row .goal-card-title { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.goal-row .goal-time-left { grid-column: 1 / -1; margin: 0; justify-self: start; }
+.goal-row .goal-progress-bar-track { grid-column: 1 / -1; display: block; margin: 2px 0 0; height: 5px; }
+.goal-row .goal-progress-bar-fill { display: block; height: 100%; }
+.goal-body[hidden] { display: none !important; }
+.goal-body { display: grid; gap: 10px; }

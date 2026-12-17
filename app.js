@@ -11567,6 +11567,9 @@ function addMonthsToToday(months) {
   return new Date(Date.UTC(y, m - 1 + months, Math.min(d, last))).toISOString().slice(0, 10);
 }
 
+// Which goals are open: kept so logging progress (which redraws the list) does not close the card being used.
+const openGoals = new Set();
+
 function renderGoals() {
   const container = document.getElementById("goalsGrid");
   if (!container) return;
@@ -11722,6 +11725,13 @@ function renderGoals() {
     const card = document.createElement("div");
     card.className = `goal-card ${isCompleted ? "completed-card" : ""} ${timeInfo.text.includes("Overdue") ? "overdue" : ""}`;
     card.innerHTML = `
+      <button type="button" class="goal-row" aria-expanded="false">
+        <span class="goal-card-title">${catConfig.emoji} ${escapeHTML(goal.name)}</span>
+        <span class="goal-progress-percent">${Math.round(progress)}%</span>
+        <span class="goal-time-left ${timeInfo.class}">${timeInfo.text} · ${escapeHTML(goal.owner || "Both")}</span>
+        <span class="goal-progress-bar-track"><span class="goal-progress-bar-fill" style="width: ${progress}%"></span></span>
+      </button>
+      <div class="goal-body" hidden>
       <div>
         <div class="goal-card-top">
           <div class="goal-badges">
@@ -11733,15 +11743,8 @@ function renderGoals() {
             <button class="action-btn delete-btn" type="button" data-kind="goal" data-id="${goal.id}" title="Delete goal">🗑️</button>
           </div>
         </div>
-        <h3 class="goal-card-title">${escapeHTML(goal.name)}</h3>
-        <div class="goal-time-left ${timeInfo.class}">${timeInfo.text}</div>
-        
         <div class="goal-progress-info">
           <span>${savedText}</span>
-          <span class="goal-progress-percent">${Math.round(progress)}%</span>
-        </div>
-        <div class="goal-progress-bar-track">
-          <div class="goal-progress-bar-fill" style="width: ${progress}%"></div>
         </div>
         <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom: 10px;">
           ${targetText}${goal.dueDate && gKind === "score" ? `Due ${formatDate(goal.dueDate)}` : ""}
@@ -11766,7 +11769,17 @@ function renderGoals() {
           <button type="submit" class="quick-contribute-btn">+</button>
         </form>
       </div>`}
+      </div>
     `;
+
+    const row = card.querySelector(".goal-row"), body = card.querySelector(".goal-body");
+    const show = (open) => { body.hidden = !open; row.setAttribute("aria-expanded", String(open)); card.classList.toggle("open", open); };
+    show(openGoals.has(goal.id));
+    row.addEventListener("click", () => {
+      const open = body.hidden;
+      if (open) openGoals.add(goal.id); else openGoals.delete(goal.id);
+      show(open);
+    });
 
     // Weight and time goals: a typed weight, or hours / days / counts logged against today
     const measureForm = card.querySelector(".measure-form");
