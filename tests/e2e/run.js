@@ -1331,12 +1331,18 @@ const SCANNER = `(${function scan() {
     check("phone: the header buttons fit without scrolling and no page is wider than the screen", Object.values(phone).every(([row, page]) => row <= 1 && page <= 0), JSON.stringify(phone));
     await viewport(375, 812); await sleep(300);
     const askUi = JSON.parse(await cdp.eval(`(async()=>{ const wait=n=>new Promise(r=>setTimeout(r,n)); document.querySelector('.nav-item[data-view="dashboard"]').click(); await wait(600);
-      const p=document.getElementById('askPanel'), form=document.getElementById('chatForm'); let sent=[]; const spy=e=>{ e.preventDefault(); e.stopImmediatePropagation(); sent.push(document.getElementById('chatInput').value); document.getElementById('chatInput').value=''; }; form.addEventListener('submit', spy, true); window.addEventListener('submit', e=>{ if(e.target===form) spy(e); }, {capture:true, once:false});
-      const visible=p.offsetHeight>100, chips=p.querySelectorAll('[data-ask]').length, wide=p.scrollWidth-p.clientWidth;
-      p.querySelector('.ask-form').requestSubmit(); const empty=sent.length; p.querySelector('[data-ask]').click(); await wait(100); const view=document.querySelector('.view.active').id;
-      form.removeEventListener('submit', spy, true); document.querySelector('.nav-item[data-view="dashboard"]').click(); return JSON.stringify({visible,chips,wide,empty,first:sent[0]||'',view}); })()`));
+      const p=document.getElementById('askPanel'), form=document.getElementById('chatForm'), out=document.getElementById('askAnswer'), box=document.getElementById('askInput'); let sent=[];
+      const spy=e=>{ if(e.target!==form) return; e.preventDefault(); e.stopImmediatePropagation(); sent.push(document.getElementById('chatInput').value); document.getElementById('chatInput').value=''; }; window.addEventListener('submit', spy, true);
+      const visible=p.offsetHeight>100, answers=[], bad=[];
+      for (const chip of p.querySelectorAll('.ask-chips [data-ask]')) { chip.click(); await wait(80); const c=out.querySelector('.ask-card'); answers.push(chip.dataset.ask+':'+(c&&c.querySelector('.ask-big').textContent)); if(!c||/NaN|undefined|Invalid|null/.test(c.innerText)||p.scrollWidth-p.clientWidth>1||document.documentElement.scrollWidth>document.documentElement.clientWidth) bad.push(chip.dataset.ask); }
+      const ask=async q=>{ box.value=q; p.querySelector('.ask-form').requestSubmit(); await wait(80); return out.textContent; };
+      const typed=await ask('how much did I spend'); const judge=await ask('should I buy a car?'); const before=sent.length;
+      out.querySelector('[data-ai]').click(); await wait(100); const view=document.querySelector('.view.active').id;
+      document.querySelector('.nav-item[data-view="dashboard"]').click(); await wait(300); p.querySelector('[data-ask="invest"]').click(); await wait(80); out.querySelector('[data-open]').click(); await wait(200); const opened=document.querySelector('.view.active').id;
+      document.querySelector('.nav-item[data-view="dashboard"]').click(); await wait(300); out.querySelector('[data-close]').click(); const closed=out.innerHTML==='';
+      window.removeEventListener('submit', spy, true); return JSON.stringify({visible,answers,bad,typed:/Spending this month/.test(typed),judge:/needs judgement/.test(judge),before,first:sent[0]||'',view,opened,closed}); })()`));
     await viewport(1280, 900); await sleep(300);
-    check("ask bar: on Home, fits a phone, an empty ask sends nothing, a chip asks the assistant", askUi.visible && askUi.chips === 4 && askUi.wide <= 1 && askUi.empty === 0 && /due soon/.test(askUi.first) && askUi.view === "assistant", JSON.stringify(askUi));
+    check("ask bar: every topic answers on Home, fits a phone, and nothing goes to the AI until it is asked", askUi.visible && askUi.answers.length === 6 && !askUi.bad.length && askUi.typed && askUi.judge && askUi.before === 0 && /buy a car/.test(askUi.first) && askUi.view === "assistant" && askUi.opened === "finance" && askUi.closed, JSON.stringify(askUi));
     check("no JavaScript errors during the whole run", errors.length === 0, errors.slice(0, 4).join(" ; "));
   } catch (e) {
     check("the check itself ran to the end", false, e.stack || e.message);

@@ -58,3 +58,27 @@ body::before, body[data-theme="dark"]::before {
 }
 @media (prefers-reduced-motion: reduce) { .view.active > *, .ask-orb { animation: none; } }
 @media print { body::before { display: none; } }
+
+/* answers on Home */
+#askAnswer:empty { display: none; }
+.ask-card { position: relative; border: 1px solid var(--line); border-radius: 16px; background: var(--panel-soft); padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; animation: aurora-in .3s ease backwards; }
+.ask-card p { margin: 0; padding-right: 36px; }
+.ask-close { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; border: 0; background: transparent; color: var(--muted); font-size: 22px; cursor: pointer; }
+.ask-title { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.ask-big { font-size: 28px; font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.ask-sub { font-size: 13px; color: var(--muted); }
+.ask-card .ask-good { color: var(--good); } .ask-card .ask-bad { color: var(--negative); }
+.ask-line { display: block; width: 100%; height: 90px; }
+.ask-line polyline { fill: none; stroke: var(--ai-1); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.ask-line polygon { fill: color-mix(in srgb, var(--ai-1) 14%, transparent); }
+.ask-axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.ask-bars, .ask-rows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.ask-bars div, .ask-rows li { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; align-items: baseline; }
+.ask-bars span, .ask-rows span { min-width: 0; overflow-wrap: anywhere; }
+.ask-bars b, .ask-rows b { text-align: right; flex: 0 0 auto; max-width: 62%; }
+.ask-bars i { display: block; height: 8px; margin-top: 4px; border-radius: 8px; background: color-mix(in srgb, var(--muted) 18%, transparent); overflow: hidden; }
+.ask-bars em { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--ai-1), var(--ai-2)); transform-origin: left; animation: ask-grow .6s cubic-bezier(.2, .7, .2, 1) backwards; }
+@keyframes ask-grow { from { transform: scaleX(0); } }
+.ask-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.ask-card .ask-chip { background: var(--panel); }
+@media (prefers-reduced-motion: reduce) { .ask-card, .ask-bars em { animation: none; } }

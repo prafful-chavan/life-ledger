@@ -24,16 +24,20 @@
     "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
   },
   "app.js": {
-    "version": "1.0.182",
-    "sha256": "41751ca53c0c81a5fffcfd2a6282adaa8220cd7247909634256f32eed7e87d27"
+    "version": "1.0.184",
+    "sha256": "4e8156bb02b64cb0d875fd3a4cf04c554273ecda573cdeb9089f99ebfb089829"
+  },
+  "ask-core.js": {
+    "version": "1.0.0",
+    "sha256": "e81e3fbfaca517a01e1d1511bd20ab6a4a360bb2b0d98ddfbe714f72f8b76d80"
   },
   "aurora.css": {
-    "version": "1.0.2",
-    "sha256": "c479c725f980fb8d67a8e089c935580b64ce8f4db7d1235aa9beaa3daa5485f7"
+    "version": "1.0.3",
+    "sha256": "4c098b2884d0c06a8918aba2c36fd8b1afc8b0b338f335699160eb78d27d3281"
   },
   "aurora.js": {
-    "version": "1.0.0",
-    "sha256": "3c2b1425d0b48d00f969ab76062c80fcdace06df4ffb93f73fa7a4c8f11469c9"
+    "version": "1.0.1",
+    "sha256": "6667ce45d0b49d11fef0035eafcaed96843328fc5ac5e0058515ca67e8f6ae98"
   },
   "auth.js": {
     "version": "1.0.46",

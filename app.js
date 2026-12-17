@@ -5795,6 +5795,23 @@ function todayActionItems() {
   });
 }
 
+// The figures behind the "Ask" bar on Home, read fresh for each question; ask-core turns them into an answer. Nothing leaves the device.
+function askData() {
+  const safely = (f, none) => { try { return f(); } catch (e) { console.warn("[app.js] ask:", e); return none; } };
+  const s = safely(() => getNetWorthSummary().snapshot, {}) || {};
+  const names = [["mutualFunds", "Mutual funds"], ["stocks", "Indian shares and ETFs"], ["usStocks", "US shares"], ["gold", "Gold"], ["silver", "Silver"], ["fd", "Fixed deposits"], ["epf", "EPF"], ["ppf", "PPF"], ["bonds", "Bonds"], ["bankSaving", "Bank"], ["crypto", "Crypto"], ["others", "Others"]];
+  return {
+    today: todayISO(), money: (n) => formatINR(n),
+    due: safely(() => todayActionItems().filter((i) => ["bill", "outgoing", "task"].includes(i.kind)), []),
+    expenses: (state.expenses || []).map((e) => ({ date: e.date, amount: toNumber(e.amount), category: catOf(e) })),
+    netWorth: toNumber(s.netWorth), history: state.netWorthHistory,
+    mix: names.map(([key, label]) => ({ label, value: toNumber(s[key]) })),
+    goals: safely(() => liveGoals().map((g) => ({ name: g.name, due: g.dueDate, done: goalDone(g), pct: goalIsMeasured(g) ? goalView(g).pct : toNumber(g.target) > 0 ? (toNumber(g.saved) / toNumber(g.target)) * 100 : 0 })), []),
+    weights: state.bodyMetrics, exercise: safely(() => getAllUnifiedActivities(), []),
+  };
+}
+if (typeof window !== "undefined") window.LifeLedgerAskData = askData;
+
 function renderTodayActions() {
   const panel = document.getElementById("nowPanel"), box = document.getElementById("nowBox");
   if (!panel || !box || !TAC || !TAV) return;
