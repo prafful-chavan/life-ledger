@@ -53,3 +53,15 @@ assert.ok(/encrypted, in your vault/.test(text(V.panel(model([]), o))) && /Zerod
   const html = V.panel(m, { ...o, names: { Me: evil, Wife: evil } }); assert.ok(!/<img/.test(html) && /&lt;img/.test(html));
 }
 console.log("broker-trades-views: ok");
+
+// Nothing left to choose: no "Use" column, so no empty or repeated cells beside the result
+{
+  const V = require("../broker-trades-views.js");
+  const o = { names: {}, dateText: (d) => d, fmt: { inr: (n) => String(n) } };
+  const html = (items) => V.panel({ tradeCount: 1, recon: { items, soldSince: [] } }, o);
+  const done = html([item("D1", "exact", { alreadyDated: true }), item("C1", "check")]);
+  assert.ok(!/<th>Use<\/th>/.test(done) && !/data-label="Use"/.test(done) && /bt-nouse/.test(done));
+  const todo = html([item("D1", "exact", { alreadyDated: true }), item("E1", "exact")]);
+  assert.ok(/<th>Use<\/th>/.test(todo) && (todo.match(/data-label="Use"/g) || []).length === 2 && !/up-actions">\s*<\/td>/.test(todo));
+  console.log("broker-trades-views use column passed");
+}

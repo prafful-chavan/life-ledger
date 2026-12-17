@@ -1199,10 +1199,12 @@ details[open] > .bt-summary::before { transform: rotate(90deg); }
 .bt .table-wrap { max-width: 100%; overflow-x: auto; }
 .bt-table td, .bt-table th, .bt-files li, .bt .up-list li { overflow-wrap: anywhere; }
 .bt-table { width: 100%; }
+.bt .table-wrap table.bt-table th, .bt .table-wrap table.bt-table td { text-align: left; vertical-align: top; }
 @media (min-width: 701px) {
   .bt-table { table-layout: fixed; }
   .bt-table th:nth-child(1) { width: 22%; } .bt-table th:nth-child(2) { width: 14%; } .bt-table th:nth-child(3) { width: 22%; } .bt-table th:nth-child(4) { width: 25%; } .bt-table th:nth-child(5) { width: 17%; }
   .bt-table td, .bt-table th { white-space: normal; word-break: break-word; }
+  .bt-table.bt-nouse th:nth-child(1) { width: 24%; } .bt-table.bt-nouse th:nth-child(2) { width: 18%; } .bt-table.bt-nouse th:nth-child(3) { width: 40%; } .bt-table.bt-nouse th:nth-child(4) { width: 18%; }
 }
 .bt .table-wrap table.bt-table { min-width: 0; }
 

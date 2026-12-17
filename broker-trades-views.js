@@ -37,12 +37,12 @@
       <p class="up-error" role="alert" hidden></p></div>`;
   }
 
-  function row(it, o, choices) {
+  function row(it, o, choices, withUse) {
     const [tone, label] = STATUS[it.status] || STATUS.none;
     const dated = it.alreadyDated;
     const range = it.first ? `${h(o.dateText(it.first))} → ${h(o.dateText(it.last))}` : "";
     const lots = it.lots && it.lots.length ? `${plural(it.lots.length, "lot")} · ` : "";
-    const use = dated ? `<span class="dv-delta good">Dated</span>`
+    const use = dated ? ""
       : it.status === "exact" ? `<span class="dv-delta good">Will be dated</span>`
       : it.status === "short" ? `<label class="up-check"><input type="checkbox" data-act="bt-choice" data-key="${h(it.key)}" ${choices && choices.has(it.key) ? "checked" : ""}> <span>Date the ${h(String(it.explainedQty))}, leave ${h(String(it.missingQty))} unknown</span></label>`
       : "";
@@ -50,8 +50,7 @@
       <td data-label="Share"><strong>${h(it.symbol)}</strong><br><small>${h(name(o.names, it.owner))} · ${h(it.demat)}</small></td>
       <td data-label="Held">${h(String(it.heldQty))}<br><small>avg ${h(o.fmt.inr(it.heldAvg))}</small></td>
       <td data-label="Trades explain">${it.explainedQty > 0 ? h(String(it.explainedQty)) : "—"}<br><small>${lots}${range}</small></td>
-      <td data-label="Result"><span class="dv-delta ${tone}">${h(dated ? "Dated" : label)}</span>${it.note ? `<br><small>${h(it.note)}</small>` : ""}</td>
-      <td data-label="Use" class="up-actions">${use}</td></tr>`;
+      <td data-label="Result"><span class="dv-delta ${tone}">${h(dated ? "Dated" : label)}</span>${it.note ? `<br><small>${h(it.note)}</small>` : ""}</td>${withUse ? `\n      <td data-label="Use">${use}</td>` : ""}</tr>`;
   }
 
   function panel(model, o) {
@@ -60,12 +59,14 @@
     const dated = items.filter((i) => i.alreadyDated).length;
     const exact = count("exact"), chosenShort = items.filter((i) => i.status === "short" && !i.alreadyDated && choices.has(i.key)).length;
     const toApply = exact + chosenShort;
+    // the last column only exists when there is something to do: a row already dated has nothing to choose
+    const withUse = items.some((i) => !i.alreadyDated && (i.status === "exact" || i.status === "short"));
     const owners = Object.entries(m.byOwner || {}).filter(([, n]) => n > 0).map(([k, n]) => `${h(name(o.names, k))} ${n}`).join(", ");
     const summary = m.tradeCount > 0
       ? `<p class="dv-note"><strong>${m.tradeCount}</strong> trade${m.tradeCount === 1 ? "" : "s"} kept${m.range ? `, from ${h(o.dateText(m.range.from))} to ${h(o.dateText(m.range.to))}` : ""}${owners ? ` (${owners})` : ""}. Of your ${items.length} holding${items.length === 1 ? "" : "s"}: <b>${exact}</b> can be dated exactly, <b>${count("short")}</b> partly, <b>${count("check") + count("extra")}</b> need a look, <b>${count("none")}</b> have no trades${dated ? `, <b>${dated}</b> already dated` : ""}.</p>`
       : `<p class="dv-note">No trade files added yet. Once they are, each share you hold is checked against them: the shares left after replaying every buy and sell must match what you hold, in number and in average cost, before any buy date is used.</p>`;
     const table = items.length && m.tradeCount > 0
-      ? `<div class="table-wrap"><table class="dv-table up-table bt-table"><thead><tr><th>Share</th><th>Held</th><th>Trades explain</th><th>Result</th><th>Use</th></tr></thead><tbody>${items.map((i) => row(i, o, choices)).join("")}</tbody></table></div>`
+      ? `<div class="table-wrap"><table class="dv-table up-table bt-table${withUse ? "" : " bt-nouse"}"><thead><tr><th>Share</th><th>Held</th><th>Trades explain</th><th>Result</th>${withUse ? "<th>Use</th>" : ""}</tr></thead><tbody>${items.map((i) => row(i, o, choices, withUse)).join("")}</tbody></table></div>`
       : "";
     const apply = m.tradeCount > 0
       ? `<div class="up-actions"><button type="button" class="primary-button up-btn" data-act="bt-apply" ${toApply ? "" : "disabled"}>${toApply ? `Apply real buy dates to ${plural(toApply, "holding")}` : "Nothing to apply"}</button><button type="button" class="ghost-button up-btn" data-act="bt-clear">Remove the kept trades</button></div>
