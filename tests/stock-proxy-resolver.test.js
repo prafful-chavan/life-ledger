@@ -338,3 +338,9 @@ if (failedTests > 0) {
 } else {
   console.log('🎉 ALL PROXY RESOLVER TESTS PASSED SUCCESSFULLY!');
 }
+
+// a loss reads -$49.41, not $-49.41
+{
+  const assert = require("assert"), { formatUSD } = require("../app.js");
+  assert.deepStrictEqual([-49.41, -1234.5, 49.41, 0, -0.001].map(formatUSD), ["-$49.41", "-$1,234.50", "$49.41", "$0.00", "$0.00"]);
+}

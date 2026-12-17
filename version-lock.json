@@ -24,8 +24,8 @@
     "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
   },
   "app.js": {
-    "version": "1.0.186",
-    "sha256": "cef86532650c10b018e0e7275acf4ba232d5f60183a270e5f4fec87697c549e0"
+    "version": "1.0.187",
+    "sha256": "a68dfbd0d4f123ac44c40691c076625dd574f8306a7219eb532c2e75dcfcb190"
   },
   "ask-core.js": {
     "version": "1.0.1",

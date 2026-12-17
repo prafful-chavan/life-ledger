@@ -8012,7 +8012,8 @@ function addBuyDateRows(table, shares) {
 
 function formatUSD(num) {
   const n = toNumber(num);
-  return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const text = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (n < 0 && text !== '0.00' ? '-$' : '$') + text;   // the minus goes before the dollar sign
 }
 
 async function refreshUsStockPrices(force = false, silent = false) {
