@@ -1381,3 +1381,6 @@ details[open] > .bt-summary::before { transform: rotate(90deg); }
 .modal-card, .modal-card > .modal-header { background: var(--panel); }
 /* dark mode: the inline red on an overdue task is too dim to read */
 body[data-theme="dark"] .task-due.overdue { color: #fca5a5 !important; }
+
+/* a closed card is only as tall as its title: panels otherwise keep a minimum height and show a blank box */
+details.panel:not([open]), details.large-panel:not([open]) { min-height: 0; }
