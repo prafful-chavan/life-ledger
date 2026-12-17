@@ -1272,6 +1272,20 @@ const SCANNER = `(${function scan() {
     check("settings: this device's release code is shown and is the live release's code", /^[0-9a-f]{6}$/.test(ver.live.code) && ver.live.code === ver.expected && /app \d/.test(ver.live.detail), JSON.stringify(ver.live));
     check("settings: on the newest release it says so and offers no update", /newest release/.test(ver.live.status) && ver.live.updateHidden === true && ver.live.banner === false, JSON.stringify(ver.live));
     check("settings: a newer live release is noticed (message, Update now button, banner)", /newer release is live/.test(ver.newer.status) && ver.newer.updateHidden === false && ver.newer.banner === true, JSON.stringify(ver.newer));
+    const pushed = await cdp.eval(`(async()=>{ const sl=(m)=>new Promise(r=>setTimeout(r,m)); const out={};
+      let sub=null; const fake={ endpoint:'https://fcm.googleapis.com/fcm/send/e2e', toJSON(){return {endpoint:this.endpoint,keys:{p256dh:'p',auth:'a'}}}, unsubscribe:async()=>{sub=null;return true} };
+      const reg={ pushManager:{ getSubscription:async()=>sub, subscribe:async()=>(sub=fake) }, showNotification:async(t)=>{out.shown=t} };
+      Object.defineProperty(navigator.serviceWorker,'getRegistration',{value:async()=>reg,configurable:true});
+      Object.defineProperty(navigator.serviceWorker,'ready',{get:()=>Promise.resolve(reg),configurable:true});
+      window.Notification.requestPermission=async()=>'granted';
+      Object.defineProperty(window.Notification,'permission',{get:()=>'default',configurable:true});
+      document.getElementById('settingsButton').click(); await sl(800);
+      const b=document.getElementById('pushToggle'), t=()=>document.getElementById('pushStatus').textContent;
+      out.before=[b.hidden,b.textContent,t()]; b.click(); await sl(900);
+      out.on=[b.textContent,t(),(state.pushDevices||[]).length]; b.click(); await sl(900);
+      out.off=[b.textContent,(state.pushDevices||[]).length];
+      document.querySelector('#settingsModal [data-close-modal]').click(); return out; })()`);
+    check("settings: phone notifications turn on (device saved, alert shown) and off again", pushed.before[0] === false && pushed.before[1] === "Turn on notifications" && pushed.on[0] === "Turn off notifications" && pushed.on[2] === 1 && /without amounts/.test(pushed.on[1]) && pushed.shown === "Notifications are on" && pushed.off[0] === "Turn on notifications" && pushed.off[1] === 0, JSON.stringify(pushed));
     // A company name with an ampersand is shown as written (it used to appear as "&amp;" because it was escaped twice)
     await viewport(1280, 900); await sleep(400); await view("finance");
     const amp = await cdp.eval(`(async()=>{const b=document.querySelector('[data-finance-tab="stocks"]'); b.hidden=false; b.click(); await new Promise(r=>setTimeout(r,600)); return [...document.querySelectorAll('#stocksTable td')].map(t=>t.textContent).join('|')})()`);

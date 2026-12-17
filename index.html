@@ -88,7 +88,8 @@
     <script defer src="networth-weekly.js?v=1.0.0"></script>
     <script defer src="mf-panel-core.js?v=1.0.0"></script>
     <script defer src="stocks-panel-core.js?v=1.0.1"></script>
-    <script defer src="app.js?v=1.0.193"></script>
+    <script defer src="app.js?v=1.0.195"></script>
+    <script defer src="push.js?v=1.0.0"></script>
     <script defer src="cmdk-core.js?v=1.0.0"></script>
     <script defer src="nav.js?v=1.1.10"></script>
     <script defer src="holdings-integrity.js?v=1.0.1"></script>
@@ -2938,6 +2939,14 @@
           <div style="display: flex; gap: 8px; margin-top: 8px;">
             <button class="secondary-button" type="button" id="settingsSaveGoldSettings" style="flex: 1;">💾 Save Gold Settings</button>
           </div>
+        </div>
+
+        <div class="settings-divider"></div>
+
+        <div class="settings-section">
+          <h4>Phone notifications</h4>
+          <p class="muted-small" id="pushStatus" style="margin-bottom: 8px;"></p>
+          <button class="secondary-button" type="button" id="pushToggle" hidden>Turn on notifications</button>
         </div>
 
         <div class="settings-divider"></div>

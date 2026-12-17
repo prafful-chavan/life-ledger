@@ -1,0 +1,21 @@
+// The phone side of notifications: what this device can do, and what is stored for it.
+const assert = require("assert");
+const P = require("../push.js");
+const ua = { iphone: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)", android: "Mozilla/5.0 (Linux; Android 15)", mac: "Mozilla/5.0 (Macintosh)" };
+const base = { ua: ua.android, standalone: false, hasPush: true, permission: "default" };
+assert.strictEqual(P.support(base), "ready");
+assert.strictEqual(P.support({ ...base, permission: "denied" }), "blocked");
+assert.strictEqual(P.support({ ...base, hasPush: false }), "unsupported");
+assert.strictEqual(P.support({ ...base, ua: ua.iphone, hasPush: false }), "needs-home-screen", "Safari tab on iPhone");
+assert.strictEqual(P.support({ ...base, ua: ua.iphone, standalone: true }), "ready");
+assert.strictEqual(P.labelOf(ua.iphone), "iPhone");
+assert.strictEqual(P.labelOf(ua.android), "Android phone");
+assert.strictEqual(P.labelOf(ua.mac), "Mac");
+const sub = { endpoint: "https://fcm.googleapis.com/x", keys: { p256dh: "p", auth: "a" } };
+assert.deepStrictEqual(P.record(sub, ua.android, "2026-10-14"), { id: P.deviceId(sub.endpoint), endpoint: sub.endpoint, p256dh: "p", auth: "a", label: "Android phone", addedOn: "2026-10-14" });
+assert.strictEqual(P.deviceId(sub.endpoint), P.deviceId(sub.endpoint));
+assert.notStrictEqual(P.deviceId(sub.endpoint), P.deviceId("https://fcm.googleapis.com/y"));
+for (const bad of [null, {}, { endpoint: "e" }, { endpoint: "e", keys: { auth: "a" } }]) assert.strictEqual(P.record(bad, ua.mac, "2026-10-14"), null);
+assert.strictEqual(P.keyBytes(P.PUBLIC_KEY).length, 65);
+assert.strictEqual(P.keyBytes(P.PUBLIC_KEY)[0], 4);
+console.log("push: ok");

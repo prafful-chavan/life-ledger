@@ -24,8 +24,8 @@
     "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
   },
   "app.js": {
-    "version": "1.0.193",
-    "sha256": "99d271e76cdfdb618cb9a0846ca835d57f3060d3882416f26a041add6bcabb08"
+    "version": "1.0.195",
+    "sha256": "78981aac927aed103fbf2b654d17ac7bc7994673d749092faecfdaa97637d227"
   },
   "ask-core.js": {
     "version": "1.0.1",
@@ -226,6 +226,10 @@
   "protection.js": {
     "version": "1.0.4",
     "sha256": "951a03ac680df4fe4eed9e791f428f323d933944c7b6637c8867ec556aeeef52"
+  },
+  "push.js": {
+    "version": "1.0.0",
+    "sha256": "9a4bf37969b3a4905e44e7c0dcc4b9a563a64a7ba5442eaa3882610f5fecb42b"
   },
   "remember-core.js": {
     "version": "1.0.0",

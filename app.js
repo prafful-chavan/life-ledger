@@ -37,6 +37,7 @@ const defaultData = {
   taxRules: {},
   ruleSettings: {},
   dashboardSettings: {},
+  pushDevices: [],
   holdingsCheck: null,
   balanceSync: null,
   lawWatch: null,
@@ -1224,6 +1225,8 @@ function normalizeDataCore(data) {
     // The household's choices for the Salary and Spending dashboards: one-off months, price rise, budgets, fixed or flexible
     dashboardSettings: data.dashboardSettings && typeof data.dashboardSettings === "object" && !Array.isArray(data.dashboardSettings) ? data.dashboardSettings : {},
     // Holdings checked against INDmoney by the weekly task on the Mac (it writes only this field)
+    // Phones that asked for notifications (the Mac sends to these)
+    pushDevices: ensureIds(Array.isArray(data.pushDevices) ? data.pushDevices : [], "push"),
     holdingsCheck: data.holdingsCheck && typeof data.holdingsCheck === "object" && !Array.isArray(data.holdingsCheck) ? data.holdingsCheck : null,
     // The nightly balance sync's own summary (bank savings, crypto, SGB, silver copied from INDmoney); written outside the app
     balanceSync: data.balanceSync && typeof data.balanceSync === "object" && !Array.isArray(data.balanceSync) ? data.balanceSync : null,
@@ -5596,6 +5599,12 @@ const dashUi = { salaryTab: "timeline", salaryPerson: "", salaryYm: "", showReal
 try { Object.assign(dashUi, JSON.parse(localStorage.getItem("ll-dash-ui") || "{}"), { salaryYm: "", spendYm: "" }); } catch (_) { /* private mode: the defaults are fine */ }
 function rememberDashUi() { try { localStorage.setItem("ll-dash-ui", JSON.stringify({ salaryTab: dashUi.salaryTab, salaryPerson: dashUi.salaryPerson, showReal: dashUi.showReal, range: dashUi.range, spendTab: dashUi.spendTab })); } catch (_) { /* not stored */ } }
 
+// Settings → Phone notifications (push.js) keeps its list of subscribed devices here
+if (typeof window !== "undefined") window.LifeLedgerPushStore = {
+  has: (id) => (state.pushDevices || []).some((d) => d.id === id),
+  add: (rec) => { state.pushDevices = [...(state.pushDevices || []).filter((d) => d.id !== rec.id), rec]; saveData(true); },
+  remove: (id) => { state.pushDevices = (state.pushDevices || []).filter((d) => d.id !== id); saveData(true); },
+};
 function dashboardSettings() { return DSET.clean(state.dashboardSettings); }
 function saveDashboardSettings(next) {
   state.dashboardSettings = next;
