@@ -1398,3 +1398,7 @@ details.panel:not([open]), details.large-panel:not([open]) { min-height: 0; }
 .buy-dates li span { min-width: 0; }
 .buy-dates li span:last-child { text-align: right; }
 .buy-dates small { display: block; color: var(--muted); font-size: 11px; }
+/* amounts in the buy list never break between the sign and the figure */
+.buy-dates li { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 16px; }
+.buy-dates li span:nth-child(n+2) { white-space: nowrap; }
+@media (max-width: 420px) { .buy-dates li { column-gap: 10px; font-size: 13px; } }
