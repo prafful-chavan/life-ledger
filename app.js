@@ -17386,7 +17386,11 @@ async function renderMfInsightsPanel() {
     return;
   }
 
-  const codesCache = getFundCodesCache();
+  // the code already kept on the fund wins; only funds without one are looked up
+  const kept = {};
+  state.mutualFunds.forEach((t) => { const code = t.schemeCode || t.amfiCode; if (code && !kept[t.fundName]) kept[t.fundName] = { schemeCode: parseInt(code, 10) }; });
+  const unknown = uniqueNames.filter((n) => !kept[n]);
+  const codesCache = { ...(unknown.length ? await resolveSchemeCodes(unknown).catch(() => getFundCodesCache()) : {}), ...kept };
   const cards = [];
 
   for (const fundName of uniqueNames) {

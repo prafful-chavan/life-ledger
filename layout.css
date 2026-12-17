@@ -1402,3 +1402,6 @@ details.panel:not([open]), details.large-panel:not([open]) { min-height: 0; }
 .buy-dates li { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 16px; }
 .buy-dates li span:nth-child(n+2) { white-space: nowrap; }
 @media (max-width: 420px) { .buy-dates li { column-gap: 10px; font-size: 13px; } }
+
+/* on a phone the view switches wrap, so none is cut off at the edge */
+@media (max-width: 700px) { .mf-view-toggle, .stock-view-toggle, .us-stock-view-toggle { flex-wrap: wrap; } }
