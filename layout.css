@@ -1384,3 +1384,17 @@ body[data-theme="dark"] .task-due.overdue { color: #fca5a5 !important; }
 
 /* a closed card is only as tall as its title: panels otherwise keep a minimum height and show a blank box */
 details.panel:not([open]), details.large-panel:not([open]) { min-height: 0; }
+
+/* One line per share; tapping it lists each buy */
+#stocksTable tr.share-row { cursor: pointer; }
+.share-toggle { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; white-space: nowrap; }
+.share-toggle::before { content: "▸"; display: inline-block; margin-right: 6px; color: var(--muted); }
+.share-toggle[aria-expanded="true"]::before { content: "▾"; }
+.share-toggle small { color: var(--muted); font-weight: 500; font-size: 11px; }
+#stocksTable tr.share-buys[hidden] { display: none !important; }
+#stocksTable tr.share-buys td { grid-column: 1 / -1; padding: 0 12px 8px; }
+.buy-dates { list-style: none; margin: 0; padding: 0; max-width: 640px; max-height: 340px; overflow-y: auto; }
+.buy-dates li { display: grid; grid-template-columns: 1.3fr 1.2fr 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); text-align: left; }
+.buy-dates li span { min-width: 0; }
+.buy-dates li span:last-child { text-align: right; }
+.buy-dates small { display: block; color: var(--muted); font-size: 11px; }

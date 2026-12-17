@@ -1195,6 +1195,14 @@ const SCANNER = `(${function scan() {
     check("trades: the Transactions button lists the broker trades, and Holdings brings the holdings back", th.a.rows === 1 && /AAA/.test(th.a.text) && /Buy/.test(th.a.text) && /Buy \/ Sell/i.test(th.a.head) && /CMP/i.test(th.back.head), JSON.stringify([th.a, th.back.head]));
     check("trades: a holding the files do not explain asks for the trade file", /Upstox: add the trade file/.test(th.a.need) && /AAA 2 more held/.test(th.a.need), th.a.need);
     check("trades: US trades are listed, and a closed position asks for nothing", th.b.rows === 2 && /ZZZ/.test(th.b.text) && /Sell/.test(th.b.text) && th.b.need === "", JSON.stringify(th.b));
+    const perShare = JSON.parse(await cdp.eval(`(async()=>{ const S=LifeLedgerApp.getState(); const keep=S.stocks;
+      const mk=(id,date,qty,price)=>({id,owner:'Me',demat:'Upstox',symbol:'AAA',company:'AAA',quantity:qty,avgPrice:price,invested:qty*price,currentPrice:100,purchaseDate:date,date});
+      S.stocks=[mk('sg1','2025-01-01',2,90),mk('sg2','2025-02-01',3,80)];
+      document.getElementById('toggleStockViewHoldings').click(); const body=document.getElementById('stocksTable');
+      const shut=[...body.rows].map(r=>r.hidden); body.rows[0].click(); const open=!body.rows[1].hidden, text=body.rows[1].textContent, first=body.rows[0].textContent;
+      document.getElementById('toggleStockViewHoldings').click(); const stays=!body.rows[1].hidden; body.rows[0].click(); const closed=body.rows[1].hidden;
+      S.stocks=keep; return JSON.stringify({shut,open,text,first,stays,closed}); })()`));
+    check("stocks: one line per share, its buy dates open on tap, stay open after a redraw and close on a second tap", perShare.shut.length === 2 && !perShare.shut[0] && perShare.shut[1] && perShare.open && perShare.stays && perShare.closed && /2 buys/.test(perShare.first) && /01 Jan 2025/.test(perShare.text) && /01 Feb 2025/.test(perShare.text), JSON.stringify(perShare));
     const amf = JSON.parse(await cdp.eval(`(async()=>{ const S=LifeLedgerApp.getState(); const keep=S.mutualFunds;
       const mk=(i,owner,fund,type,units,date)=>({id:'amf'+i,owner,fundName:fund,transactionType:type,units,nav:10,latestNav:20,invested:units*10,currentValue:units*20,purchaseDate:date,date,demat:'Groww'});
       S.mutualFunds=[mk(1,'Me','Alpha Fund','PURCHASE',100,'2025-01-01'),mk(2,'Me','Alpha Fund','REDEMPTION',40,'2026-01-01'),mk(3,'Wife','Beta Fund','PURCHASE',50,'2025-01-01'),mk(4,'Me','Gone Fund','PURCHASE',10,'2025-01-01'),mk(5,'Me','Gone Fund','REDEMPTION',10,'2026-01-01')]; S.mutualFunds.filter((r)=>r.fundName==='Gone Fund').forEach((r)=>{ r.nav=100; r.invested=1000; });

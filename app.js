@@ -7881,7 +7881,8 @@ function renderStockHoldingsPanel() {
 
   const holdings = STP.indianHoldings(rows, { num: toNumber, isinInfo: getIsinMapping, exchangeTicker: getExchangeTicker, cache: getStockPriceCache() });
   const sm = STP.summary(holdings);
-  const { invested: totalInvested, current: totalCurrentValue, count: heldSymbolCount, oneDayChange, hasOneDay: hasOneDayData, gain: totalUnrealizedGain, gainPct: totalUnrealizedPct } = sm;
+  const shares = STP.groupHoldings(holdings);
+  const { invested: totalInvested, current: totalCurrentValue, count: buyCount, oneDayChange, hasOneDay: hasOneDayData, gain: totalUnrealizedGain, gainPct: totalUnrealizedPct } = sm;
 
   // Render Summary Cards
   if (summary) {
@@ -7894,7 +7895,7 @@ function renderStockHoldingsPanel() {
       <article class="metric-card compact-metric">
         <div class="label">💰 Invested (${activeHoldingsOwner})</div>
         <div class="value">${formatINR(totalInvested)}</div>
-        <div class="hint">${heldSymbolCount} holdings positions</div>
+        <div class="hint">${shares.filter((s) => s.totalQty > 0).length} shares · ${buyCount} buys</div>
       </article>
       <article class="metric-card compact-metric">
         <div class="label">📈 Current Value</div>
@@ -7915,7 +7916,7 @@ function renderStockHoldingsPanel() {
   }
 
   // Render Table Rows
-  const sortedStockHoldings = sortHoldings(holdings, stockSortCol, stockSortDir);
+  const sortedStockHoldings = sortHoldings(shares, stockSortCol, stockSortDir);
 
   const stockColumns = [
     ['symbol', 'Symbol'], ['company', 'Company'], ['totalQty', 'Qty'],
@@ -7953,6 +7954,60 @@ function renderStockHoldingsPanel() {
     })(),
     textCell(item.demat)
   ], `No stock holdings for ${activeHoldingsOwner}. Import a sheet or add entries manually.`, 10);
+  addBuyDateRows(table, sortedStockHoldings);
+}
+
+// Which shares are showing their buy dates: kept so a price refresh does not close them.
+const openShares = new Set();
+
+function buyDatesHTML(share) {
+  const several = new Set(share.lots.map((l) => l.owner)).size > 1;
+  const day = (l) => (l.buyDateKnown ? new Date(l.buyDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "Date not known");
+  const lines = share.lots.map((l) => {
+    const tone = l.gain >= 0 ? "var(--positive, #22c55e)" : "var(--negative, #ef4444)";
+    const who = [several ? (matchHoldingsOwner(l.owner, "Wife") ? "Archana" : "Prafful") : "", l.demat].filter(Boolean).join(" · ");
+    return `<li><span><strong>${escapeHTML(day(l))}</strong><small>${escapeHTML(who)}</small></span>` +
+      `<span>${l.totalQty.toFixed(l.totalQty % 1 === 0 ? 0 : 2)} × ${formatINR(l.avgPrice)}<small>${formatINR(l.totalInv)}</small></span>` +
+      `<span style="color:${tone}">${l.gain >= 0 ? "+" : ""}${formatINR(l.gain)}<small>${l.gain >= 0 ? "+" : ""}${l.gainPct.toFixed(2)}%</small></span></li>`;
+  });
+  return `<ul class="buy-dates">${lines.join("")}</ul>`;
+}
+
+// Tapping a share's line opens its buys underneath it.
+function addBuyDateRows(table, shares) {
+  if (!shares.length) return;
+  [...table.rows].forEach((tr, i) => {
+    const share = shares[i];
+    const symbol = tr.cells[0];
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "share-toggle";
+    button.append(...symbol.childNodes);
+    const count = document.createElement("small");
+    count.textContent = `${share.lots.length} buy${share.lots.length === 1 ? "" : "s"}`;
+    button.append(" ", count);
+    symbol.append(button);
+    tr.classList.add("share-row");
+
+    const detail = document.createElement("tr");
+    detail.className = "share-buys";
+    const cell = document.createElement("td");
+    cell.colSpan = 10;
+    detail.append(cell);
+    tr.after(detail);
+
+    const show = (open) => {
+      if (open && !cell.firstChild) cell.innerHTML = buyDatesHTML(share);
+      detail.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
+    };
+    show(openShares.has(share.key));
+    tr.addEventListener("click", () => {
+      const open = detail.hidden;
+      if (open) openShares.add(share.key); else openShares.delete(share.key);
+      show(open);
+    });
+  });
 }
 
 function formatUSD(num) {

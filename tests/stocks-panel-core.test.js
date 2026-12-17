@@ -97,3 +97,30 @@ assert.strictEqual(S.indianHoldings([row({ symbol: "Q", quantity: 3, currentPric
 sm = S.summary([{ totalQty: 1, totalInv: 0.5, currentValue: 1.5, dayChange: 0.5 }]); assert.ok(Math.abs(sm.gainPct - 200) < 1e-9, "₹0.50 invested has a percentage"); assert.strictEqual(sm.oneDayPct, 50, "yesterday's value was ₹1: +₹0.50 is +50%");
 
 console.log("stocks-panel-core tests passed");
+
+// ── one line per share ──
+{
+  const lines = S.indianHoldings([
+    row({ symbol: "AAA", quantity: 10, avgPrice: 100, invested: 1000, currentPrice: 120, prevClose: 118, demat: "Upstox", purchaseDate: "2026-02-01" }),
+    row({ symbol: "aaa", quantity: 30, avgPrice: 80, invested: 2400, currentPrice: 120, prevClose: 118, demat: "Groww", owner: "Wife", purchaseDate: "2026-01-01" }),
+    row({ symbol: "BBB", quantity: 1, avgPrice: 5, invested: 5, currentPrice: 6, prevClose: 0, purchaseDate: "", date: "" }),
+    row({ symbol: "AAA", quantity: 5, avgPrice: 100, invested: 500, currentPrice: 120, prevClose: 118, demat: "Upstox", buyDateKnown: false }),
+  ], ind());
+  const g = S.groupHoldings(lines);
+  assert.deepStrictEqual(g.map((x) => [x.key, x.lots.length, x.totalQty, x.totalInv, x.currentValue, x.gain, x.demat]), [["AAA", 3, 45, 3900, 5400, 1500, "Upstox, Groww"], ["BBB", 1, 1, 5, 6, 1, "Zerodha"]]);
+  assert.ok(Math.abs(g[0].avgPrice - 3900 / 45) < 1e-9); assert.strictEqual(g[0].currentPrice, 120); assert.strictEqual(g[0].dayChange, 90);
+  assert.ok(Math.abs(g[0].dayChangePct - (2 / 118) * 100) < 1e-9); assert.ok(Math.abs(g[0].gainPct - (1500 / 3900) * 100) < 1e-9);
+  assert.strictEqual(g[1].dayChange, null); assert.strictEqual(g[1].dayChangePct, null);
+  assert.deepStrictEqual(lines.map((l) => [l.owner, l.buyDate, l.buyDateKnown]), [["Me", "2026-02-01", true], ["Wife", "2026-01-01", true], ["Me", "", false], ["Me", "2026-10-01", false]]);
+  const sum = S.summary(lines); assert.deepStrictEqual([g.reduce((t, x) => t + x.totalInv, 0), g.reduce((t, x) => t + x.currentValue, 0)], [sum.invested, sum.current], "grouping changes no total");
+  assert.deepStrictEqual(S.groupHoldings([]), []); assert.deepStrictEqual(S.groupHoldings(null), []);
+  const zero = S.groupHoldings(S.indianHoldings([row({ symbol: "Z", quantity: 0, invested: 0, avgPrice: 7, currentPrice: 9, currentValue: 0 })], ind()))[0]; assert.deepStrictEqual([zero.avgPrice, zero.currentPrice, zero.gainPct], [7, 9, 0]);
+  console.log("stocks-panel-core one line per share passed");
+}
+// half a share is still a holding
+{
+  const l = { symbol: "H", totalQty: 0.5, avgPrice: 9, totalInv: 0.5, currentValue: 0.75, currentPrice: 9, dayChange: 0.25, demat: "X" };
+  const g = S.groupHoldings([l])[0];
+  assert.deepStrictEqual([g.avgPrice, g.currentPrice, g.gainPct, g.dayChangePct], [1, 1.5, 50, 50]);
+  assert.strictEqual(S.groupHoldings([{ ...l, currentValue: 0, dayChange: 0 }])[0].dayChangePct, null, "nothing to compare with");
+}

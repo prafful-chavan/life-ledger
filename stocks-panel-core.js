@@ -55,7 +55,8 @@
         currentPrice, prevClose, currentValue, gain, gainPct: invested > 0 ? (gain / invested) * 100 : 0,
         dayChange: prevClose ? qty * (currentPrice - prevClose) : (directChange !== null ? qty * directChange : null),
         dayChangePct: prevClose && currentPrice ? ((currentPrice - prevClose) / prevClose) * 100 : (cached && cached.changePct !== undefined ? d.num(cached.changePct) : null),
-        demat: item.demat || "-", id: item.id,
+        demat: item.demat || "-", id: item.id, owner: item.owner || "Me",
+        buyDate: item.purchaseDate || item.date || "", buyDateKnown: item.buyDateKnown !== false && Boolean(item.purchaseDate || item.date),
       };
     });
   }
@@ -85,6 +86,35 @@
   }
 
   /**
+   * One line per share: the lines of the same symbol added together, each kept in `lots` (in the order given). The average price is
+   * what was paid per share; the value, gain and day change are sums, so the totals match the lines they came from.
+   */
+  function groupHoldings(lines) {
+    const groups = new Map();
+    for (const l of lines || []) {
+      const key = String(l.symbol || "").toUpperCase();
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(l);
+    }
+    return [...groups.entries()].map(([key, lots]) => {
+      const add = (f) => lots.reduce((t, l) => t + f(l), 0);
+      const totalQty = Math.round(add((l) => l.totalQty) * 1e4) / 1e4, totalInv = add((l) => l.totalInv), currentValue = add((l) => l.currentValue);
+      const gain = currentValue - totalInv;
+      const changes = lots.filter((l) => l.dayChange !== null);
+      const dayChange = changes.length ? changes.reduce((t, l) => t + l.dayChange, 0) : null;
+      const before = changes.reduce((t, l) => t + l.currentValue, 0) - (dayChange || 0);
+      return {
+        ...lots[0], key, totalQty, totalInv, currentValue, gain, dayChange,
+        avgPrice: totalQty > 0 ? totalInv / totalQty : lots[0].avgPrice,
+        currentPrice: totalQty > 0 ? currentValue / totalQty : lots[0].currentPrice,
+        gainPct: totalInv > 0 ? (gain / totalInv) * 100 : 0,
+        dayChangePct: dayChange !== null && before > 0 ? (dayChange / before) * 100 : null,
+        demat: [...new Set(lots.map((l) => l.demat))].join(", "), lots,
+      };
+    });
+  }
+
+  /**
    * The totals above a panel, over the holdings still held (quantity above zero): invested, current value, how many, the overall
    * gain and its percentage, and the one-day change (only for holdings that have one) with its percentage of yesterday's value.
    */
@@ -102,5 +132,5 @@
     };
   }
 
-  return { panelRows, indianHoldings, usHoldings, summary };
+  return { panelRows, indianHoldings, usHoldings, groupHoldings, summary };
 });
