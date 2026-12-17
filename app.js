@@ -8872,7 +8872,10 @@ function renderGold() {
   // 1. Live Price Banner
   const livePriceDisplay = document.getElementById("goldLivePriceDisplay");
   if (livePriceDisplay) {
-    livePriceDisplay.innerHTML = `${formatINR(currentPrice24k)} <span style="font-size:0.85rem; font-weight:500; color:var(--muted);">(24K)</span> &nbsp;•&nbsp; ${formatINR(currentPrice22k)} <span style="font-size:0.85rem; font-weight:500; color:var(--muted);">(22K)</span> &nbsp;•&nbsp; ${formatINR(currentPrice18k)} <span style="font-size:0.85rem; font-weight:500; color:var(--muted);">(18K)</span>`;
+    // each price stays on one line with its carat: a narrow screen wraps between pairs, never inside one
+    livePriceDisplay.innerHTML = [[currentPrice24k, "24K"], [currentPrice22k, "22K"], [currentPrice18k, "18K"]]
+      .map(([price, carat]) => `<span style="white-space:nowrap">${formatINR(price)} <span style="font-size:0.85rem; font-weight:500; color:var(--muted);">(${carat})</span></span>`)
+      .join(" &nbsp;• ");
   }
   const timestampEl = document.getElementById("goldPriceTimestamp");
   if (timestampEl) {
