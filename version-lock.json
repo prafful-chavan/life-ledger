@@ -24,8 +24,8 @@
     "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
   },
   "app.js": {
-    "version": "1.0.184",
-    "sha256": "4e8156bb02b64cb0d875fd3a4cf04c554273ecda573cdeb9089f99ebfb089829"
+    "version": "1.0.185",
+    "sha256": "63bba7333ae30298618fc9392916c8192997f1b33d18587ca6e537a26468a3d9"
   },
   "ask-core.js": {
     "version": "1.0.1",
@@ -112,8 +112,8 @@
     "sha256": "06be7c8f8781752a3c0d32ad71c38c0f8e87be4bc2ba409d06657fd2447328b0"
   },
   "drive-sync.js": {
-    "version": "1.0.44",
-    "sha256": "f0eef0fb249d48bcbf83bce60615c4d649857669921228b7e3d57edda7177f5d"
+    "version": "1.0.45",
+    "sha256": "e3f90280355c601b63dda9838e3dff6ae883e5e2dd30864fb34df8c59d8df95c"
   },
   "expenses-core.js": {
     "version": "1.0.0",

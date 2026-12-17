@@ -3957,7 +3957,7 @@ async function syncHoldingsFromDrive() {
   toast("🔍 Scanning Google Drive for your holdings spreadsheet...");
 
   try {
-    const fileData = await window.LifeLedgerDrive.downloadMasterHoldingsFile();
+    const fileData = await window.LifeLedgerDrive.downloadMasterHoldingsFile({ silent: false });
     if (!fileData || !fileData.buffer) {
       toast("⚠️ Could not find your holdings spreadsheet on Google Drive. Check console (F12) for details.");
       return;

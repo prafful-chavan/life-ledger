@@ -465,6 +465,7 @@
 
   async function downloadMasterHoldingsFile(options = {}) {
     if (!isConfigured()) return null;
+    const askOpts = { silent: true, ...options }; // a tap on Sync passes silent:false, so a lapsed sign-in can be renewed
     try {
       const queries = [
         "name contains 'My Stock' and trashed=false",
@@ -483,7 +484,7 @@
         const queryEncoded = encodeURIComponent(q);
         const response = await driveFetch(
           `https://www.googleapis.com/drive/v3/files?q=${queryEncoded}&spaces=drive&fields=files(id,name,mimeType,modifiedTime)&orderBy=modifiedTime%20desc&pageSize=30`,
-          { ...options, silent: true }
+          askOpts
         );
         if (response.ok) {
           const data = await response.json();
@@ -542,7 +543,7 @@
         ? `https://www.googleapis.com/drive/v3/files/${bestMatch.id}/export?mimeType=application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
         : `https://www.googleapis.com/drive/v3/files/${bestMatch.id}?alt=media`;
 
-      const fileRes = await driveFetch(downloadUrl, { ...options, silent: true });
+      const fileRes = await driveFetch(downloadUrl, askOpts);
       if (!fileRes.ok) {
         console.warn(`[drive-sync] Download failed for ${bestMatch.name}: HTTP ${fileRes.status}`);
         if (typeof window.addSystemLog === "function") {
@@ -562,6 +563,7 @@
       };
     } catch (e) {
       console.warn("[drive-sync] downloadMasterHoldingsFile failed:", e.message);
+      if (askOpts.silent === false) throw e;
       if (typeof window.addSystemLog === "function") {
         window.addSystemLog(`❌ Drive Download Exception: ${e.message}`, "error", "Drive Sync");
       }

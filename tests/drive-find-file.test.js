@@ -102,6 +102,18 @@ process.on("exit", () => { if (!finished) { console.error("drive-find-file: stop
     await assert.rejects(() => t.Drive.downloadRemoteFileByName("bank-lines.enc.json"), /Sign in to Google Drive/);
     assert.ok(waited >= 30000, "gives the person time to sign in");
   }
+  // 11. The holdings sheet: a tap on Sync renews a lapsed sign-in; a background read never opens a window
+  {
+    const answer = (url) => (url.includes("alt=media") ? reply(200, BYTES) : reply(200, { files: [{ id: "s1", name: "My Stock and MF holdings for Life-Ledger.xlsx", mimeType: "x", modifiedTime: "2026-12-17T00:00:00Z" }] }));
+    const tap = load({ storedToken: lapsed, drive: answer });
+    assert.ok((await tap.Drive.downloadMasterHoldingsFile({ silent: false })).buffer);
+    assert.strictEqual(tap.popups(), 1);
+    const quiet = load({ storedToken: lapsed, drive: answer });
+    assert.strictEqual(await quiet.Drive.downloadMasterHoldingsFile(), null);
+    assert.strictEqual(quiet.popups(), 0);
+    const blocked = load({ storedToken: lapsed, signIn: "blocked", drive: answer });
+    await assert.rejects(() => blocked.Drive.downloadMasterHoldingsFile({ silent: false }), /Sign in to Google Drive/);
+  }
   finished = true;
   console.log("drive-find-file: ok");
 })().catch((e) => { console.error(e); process.exit(1); });
