@@ -5612,14 +5612,25 @@ function renderDashboards(force = false) {
   const settings = dashboardSettings();
   const model = SIC.analyze(state.income, toNumber, isSalary, { marks: settings.salary.marks, inflationPct: settings.salary.inflationPct });
   // A phone shows the chart wider than the screen: keep where it was scrolled, and start at the latest month
-  const scrolls = [salaryEl, spendEl].map((el) => { const c = el.querySelector(".dc-chart"); return c ? c.scrollLeft : null; });
+  const scrolls = [salaryEl, spendEl].map((el) => [...el.querySelectorAll(".dc-chart")].map((c) => (c.dataset.placed ? c.scrollLeft : null)));
   salaryEl.innerHTML = DVW.salary(model, { tab: dashUi.salaryTab, person: dashUi.salaryPerson, ym: dashUi.salaryYm, showReal: dashUi.showReal, range: dashUi.range }, { fmt: dashFmt, names: DASH_NAMES });
   const incomeByMonth = {};
   if (model.household) model.household.rows.forEach((row) => { incomeByMonth[row.ym] = row.net; });
   const today = todayISO();
   const spending = SPC.analyze(state.expenses, { num: toNumber, catOf, incomeByMonth, today, budgets: settings.spending.budgets, fixed: settings.spending.fixed });
   spendEl.innerHTML = DVW.spending(spending, { tab: dashUi.spendTab, ym: dashUi.spendYm }, { fmt: dashFmt, names: DASH_NAMES, day: Number(today.slice(8, 10)) });
-  [salaryEl, spendEl].forEach((el, i) => { const c = el.querySelector(".dc-chart"); if (c) c.scrollLeft = scrolls[i] === null ? c.scrollWidth : scrolls[i]; });
+  [salaryEl, spendEl].forEach((el, i) => el.querySelectorAll(".dc-chart").forEach((c, n) => placeChart(c, scrolls[i][n])));
+}
+
+// A chart of months opens at the latest one. A chart drawn while its page is hidden has no width yet, so it is placed when it gets one.
+function placeChart(chart, kept) {
+  const place = () => {
+    if (!chart.clientWidth) return false;
+    chart.scrollLeft = kept ?? (chart.querySelector(".dc-hit[data-ym]") ? chart.scrollWidth : 0);
+    chart.dataset.placed = "1";
+    return true;
+  };
+  if (!place() && typeof ResizeObserver === "function") new ResizeObserver((_, watch) => { if (place()) watch.disconnect(); }).observe(chart);
 }
 
 function bindDashboards() {

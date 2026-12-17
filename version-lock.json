@@ -24,8 +24,8 @@
     "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
   },
   "app.js": {
-    "version": "1.0.191",
-    "sha256": "6ece652dfea0f7c8adab416d84224694f93f7f3bd0c38fc220845b154f9e1440"
+    "version": "1.0.192",
+    "sha256": "d5663e153241f11ba1ef8fc21e8249417746ce55e9c51a303030a9be60de0083"
   },
   "ask-core.js": {
     "version": "1.0.1",
@@ -160,8 +160,8 @@
     "sha256": "03353d379a45e375571fdb0a354abaa202d1ade875e2b65a6a8add223ea57434"
   },
   "layout.css": {
-    "version": "1.8.74",
-    "sha256": "cb89c95579cee36c6ffa7cc2d8638df4984e22e612f4e81378102a0c0dd96e7f"
+    "version": "1.8.75",
+    "sha256": "6900860575a8cef6a326d6da14c621bdeeac6a940a1afd1805fbdfbf0ce89637"
   },
   "liability-calc.js": {
     "version": "1.0.0",
@@ -304,8 +304,8 @@
     "sha256": "a4bd3998404098703112139f1ea2c0351e8fad3db7c466af4f3faf326fbbb028"
   },
   "tax.js": {
-    "version": "1.2.8",
-    "sha256": "8d5cd710a077fcfab744a105b60c346b9cd9a4a17543ee7a29a4db71f954b7ca"
+    "version": "1.2.9",
+    "sha256": "72ad89b8b6e547b9014b789d68fc8a9704213b0b0dc5a1cdad72662323f63497"
   },
   "theme.css": {
     "version": "1.1.7",

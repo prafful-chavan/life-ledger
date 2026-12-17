@@ -1212,6 +1212,15 @@ const SCANNER = `(${function scan() {
       const text=document.getElementById('mfInsightsPanel').textContent; window.fetch=realFetch; tabs.find(b=>/Holdings/.test(b.textContent)).click(); S.mutualFunds=keep; return text; })()`);
     check("insights: a sale comes off the amount invested and a zero NAV is not a 100% fall", /₹600(\.00)? \/ ₹1,200(\.00)?/.test(ins) && !/100\.0%/.test(ins), ins.slice(0, 300));
     check("insights: a fund that already carries its code is never reported as unresolved", /Kept Code Fund/.test(ins) && !/Scheme code not resolved/.test(ins), ins.slice(0, 200));
+    const chart = JSON.parse(await cdp.eval(`(async()=>{ const wait=()=>new Promise(r=>setTimeout(r,500));
+      const view=(v)=>document.querySelector('button[data-view="'+v+'"]').click();
+      view('finance'); document.querySelector('[data-finance-tab="overview"]').click(); await wait();
+      view('dashboard'); await wait();
+      document.querySelector('#salaryDash [data-act="salary-tab"]')?.click(); await wait();   // redrawn while its page is hidden
+      const hidden=document.querySelector('#salaryDash .dc-chart'); const before=hidden&&hidden.dataset.placed||'';
+      view('finance'); await wait();
+      return JSON.stringify({found:!!hidden, before, after:document.querySelector('#salaryDash .dc-chart').dataset.placed||''}); })()`));
+    check("dashboard: a chart drawn while hidden is put at its latest month once it is shown", chart.found && chart.before === "" && chart.after === "1", JSON.stringify(chart));
     const amf = JSON.parse(await cdp.eval(`(async()=>{ const S=LifeLedgerApp.getState(); const keep=S.mutualFunds;
       const mk=(i,owner,fund,type,units,date)=>({id:'amf'+i,owner,fundName:fund,transactionType:type,units,nav:10,latestNav:20,invested:units*10,currentValue:units*20,purchaseDate:date,date,demat:'Groww'});
       S.mutualFunds=[mk(1,'Me','Alpha Fund','PURCHASE',100,'2025-01-01'),mk(2,'Me','Alpha Fund','REDEMPTION',40,'2026-01-01'),mk(3,'Wife','Beta Fund','PURCHASE',50,'2025-01-01'),mk(4,'Me','Gone Fund','PURCHASE',10,'2025-01-01'),mk(5,'Me','Gone Fund','REDEMPTION',10,'2026-01-01')]; S.mutualFunds.filter((r)=>r.fundName==='Gone Fund').forEach((r)=>{ r.nav=100; r.invested=1000; });

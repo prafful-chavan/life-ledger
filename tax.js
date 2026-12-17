@@ -24,7 +24,7 @@
   const profile = () => { const s = state(); if (!s.taxProfile || typeof s.taxProfile !== "object") s.taxProfile = {}; return s.taxProfile; };
   const chip = (cls, text) => `<span class="prot-chip ${cls}">${esc(text)}</span>`;
   const sevChip = (sev) => chip(sev === "high" ? "bad" : sev === "medium" ? "warn" : sev === "info" ? "muted" : "muted", sev);
-  const note = () => `<p class="tax-note">Planning aid, not tax advice. Figures come from your own records and the law as checked on ${esc(T().law.VERIFIED)}; a CA confirms before anything is filed or paid.</p>`;
+  const note = () => `<p class="tax-note">Planning aid, not tax advice. Figures come from your own records and the law as checked on ${esc(new Date(T().law.VERIFIED + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }))}; a CA confirms before anything is filed or paid.</p>`;
 
   /** In-page confirmation (native confirm/alert are blocked in some browsers and silently answer "no"). */
   function ask(message, yes = "Replace", no = "Cancel") {
