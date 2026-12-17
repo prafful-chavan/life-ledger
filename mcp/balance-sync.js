@@ -15,6 +15,26 @@ const MAX_FALL = 0.4; // a FALL bigger than this is shown for the household to c
 const validISO = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || "")) && !Number.isNaN(Date.parse(s));
 const num = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
 
+/** One key per bank, however it is written: "State Bank Of India" and an "SBI savings account" note are the same bank. */
+function bankKey(name) {
+  const t = String(name || "").toLowerCase().replace(/\bsavings\b.*$/, "").replace(/\(.*$/, "").trim();
+  if (/\bsbi\b|state bank/.test(t)) return "sbi";
+  if (/maharashtra/.test(t)) return "maharashtra";
+  if (/bank of india/.test(t)) return "boi";
+  return t.replace(/\b(bank|ltd|limited)\b/g, "").replace(/[^a-z0-9]/g, "");
+}
+
+/** Why a new value must not replace the old one, or the change to make. */
+function judge({ field, owner, row, raw, who, today, maxFall }) {
+  const from = num(row.value), to = num(raw);
+  if (!Number.isFinite(to) || to < 0) return { skip: { field, owner, reason: "no-value", text: `${who}: INDmoney gave no usable value` } };
+  if (to === 0 && from > 0) return { skip: { field, owner, reason: "zero", from, text: `${who}: INDmoney shows 0 but the app has ₹${Math.round(from)}; left alone (a linked account may have dropped off)` } };
+  const next = Math.round(to);
+  if (Number.isFinite(from) && Math.round(from) === next) return { same: { field, owner, id: row.id, value: next } };
+  if (Number.isFinite(from) && from > 0 && (from - next) / from > maxFall) return { skip: { field, owner, reason: "big-fall", from, to: next, text: `${who}: ₹${Math.round(from)} to ₹${next} is a fall of more than ${Math.round(maxFall * 100)}%; not applied, please confirm` } };
+  return { change: { field, owner, id: row.id, from: Math.round(from) || 0, to: next, date: today } };
+}
+
 function plan(data, ref, { today, maxFall = MAX_FALL } = {}) {
   const changes = [], skipped = [], same = [], problems = [];
   if (!validISO(today)) throw new Error("today must be YYYY-MM-DD");
@@ -27,15 +47,21 @@ function plan(data, ref, { today, maxFall = MAX_FALL } = {}) {
       const raw = m ? m[MAP[field]] : undefined;
       const to = num(raw);
       const who = `${NAME[owner]} ${field}`;
+      const take = (r) => { if (r.skip) skipped.push(r.skip); else if (r.same) same.push(r.same); else changes.push(r.change); };
+      const accounts = field === "banksaving" && m && Array.isArray(m.savings_accounts) ? m.savings_accounts : null;
+      if (accounts && rows.length) { // bank by bank: a record and an account are paired only when each bank appears once on both sides
+        for (const row of rows) {
+          const key = bankKey(row.note), found = accounts.filter((x) => bankKey(x.bank) === key);
+          const label = `${who} ${String(row.note || "").replace(/ savings account.*$/i, "") || "record"}`;
+          if (!key || found.length !== 1 || rows.filter((r) => bankKey(r.note) === key).length !== 1) skipped.push({ field, owner, reason: "no-match", text: `${label}: no single matching account in INDmoney` });
+          else take(judge({ field, owner, row, raw: found[0].value, who: label, today, maxFall }));
+        }
+        for (const x of accounts) if (num(x.value) > 0 && !rows.some((r) => bankKey(r.note) === bankKey(x.bank))) skipped.push({ field, owner, reason: "no-record", to: num(x.value), text: `${who}: INDmoney has ${x.bank} with ₹${Math.round(num(x.value))} but the app has no record for it` });
+        continue;
+      }
       if (!rows.length) { if (Number.isFinite(to) && to > 0) skipped.push({ field, owner, reason: "no-record", to, text: `${who}: INDmoney has ₹${Math.round(to)} but the app has no record to update` }); continue; }
       if (rows.length > 1) { skipped.push({ field, owner, reason: "many-records", text: `${who}: ${rows.length} records, cannot tell which one INDmoney means` }); continue; }
-      const row = rows[0], from = num(row.value);
-      if (!Number.isFinite(to) || to < 0) { skipped.push({ field, owner, reason: "no-value", text: `${who}: INDmoney gave no usable value` }); continue; }
-      if (to === 0 && from > 0) { skipped.push({ field, owner, reason: "zero", from, text: `${who}: INDmoney shows 0 but the app has ₹${Math.round(from)}; left alone (a linked account may have dropped off)` }); continue; }
-      const next = Math.round(to);
-      if (Number.isFinite(from) && Math.round(from) === next) { same.push({ field, owner, id: row.id, value: next }); continue; }
-      if (Number.isFinite(from) && from > 0 && (from - next) / from > maxFall) { skipped.push({ field, owner, reason: "big-fall", from, to: next, text: `${who}: ₹${Math.round(from)} to ₹${next} is a fall of more than ${Math.round(maxFall * 100)}%; not applied, please confirm` }); continue; }
-      changes.push({ field, owner, id: row.id, from: Math.round(from) || 0, to: next, date: today });
+      take(judge({ field, owner, row: rows[0], raw, who, today, maxFall }));
     }
   }
   return { changes, skipped, same, problems, status: "ok" };
@@ -94,4 +120,4 @@ function summary(p) {
   return bits.join(", ");
 }
 
-module.exports = { MAP, FIELDS, MAX_FALL, LABEL, plan, apply, onlyValuesChanged, report, summary };
+module.exports = { MAP, FIELDS, MAX_FALL, LABEL, bankKey, plan, apply, onlyValuesChanged, report, summary };

@@ -170,3 +170,19 @@ const E = require("../sync-engine.js");
   await assert.rejects(V.updateField({ gatewayUrl: "x", password: pw, field: "banksaving", value: {}, fetchImpl }), /not allowed/);
   console.log("mcp-balance-sync tests passed");
 })().catch((e) => { console.error(e); process.exit(1); });
+
+// Several banks for one person: paired bank by bank
+{
+  assert.strictEqual(B.bankKey("State Bank Of India"), B.bankKey("SBI savings account (per INDmoney, 15 Dec 2026)"));
+  assert.strictEqual(B.bankKey("BANK OF INDIA"), "boi");
+  assert.notStrictEqual(B.bankKey("Bank of Maharashtra"), B.bankKey("Bank of India"));
+  assert.strictEqual(B.bankKey("ICICI Bank"), B.bankKey("ICICI savings account"));
+  assert.strictEqual(B.bankKey("IDFC First Bank"), B.bankKey("IDFC First savings account"));
+  const rows = [["a", "SBI", 1000], ["b", "ICICI", 2000], ["c", "Old", 50], ["d", "Axis", 100], ["e", "HDFC", 100], ["f", "HDFC", 100]]
+    .map(([id, bank, value]) => ({ id, owner: "Me", value, date: "2026-11-01", note: `${bank} savings account (x)` }));
+  const out = B.plan({ banksaving: rows }, { fetchedAt: T, members: { Me: { savings_account: 9, savings_accounts: [{ bank: "State Bank Of India", value: 1500.4 }, { bank: "ICICI Bank", value: 100 }, { bank: "Axis Bank", value: 100 }, { bank: "HDFC Bank", value: 300 }, { bank: "Yes Bank", value: 70 }] } } }, { today: T });
+  assert.deepStrictEqual(out.changes.filter((c) => c.field === "banksaving").map((c) => [c.id, c.to]), [["a", 1500]]);
+  assert.deepStrictEqual(out.same.map((c) => c.id), ["d"]);
+  assert.deepStrictEqual(out.skipped.filter((s) => s.field === "banksaving").map((s) => s.reason), ["big-fall", "no-match", "no-match", "no-match", "no-record"]);
+  console.log("mcp-balance-sync bank matching passed");
+}
