@@ -50,6 +50,7 @@ assert.deepStrictEqual(run(policy, "2026-11-19").messages, [{ title: "Demo Term 
 const friday = "2026-10-16";
 assert.deepStrictEqual(run({}, friday, 9).messages, []);
 assert.deepStrictEqual(run({}, friday, 21).messages.map((m) => m.tag), ["trades"]);
+assert.deepStrictEqual(run({}, friday, 20).keys, ["trades:" + friday], "from 8 pm, remembered so it is said once");
 assert.deepStrictEqual(run({}, friday, 21, { ["trades:" + friday]: friday }).messages, []);
 assert.deepStrictEqual(run({}, T, 21).messages, [], "Fridays only");
 
