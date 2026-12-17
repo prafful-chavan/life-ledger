@@ -17078,7 +17078,7 @@ async function fetchHistoricalNAV(schemeCode) {
   const cache = getMfHistoryCache();
   const cached = cache[schemeCode];
   if (cached && (Date.now() - cached.timestamp) < MF_HISTORY_TTL && cached.data?.length > 10) {
-    return cached.data;
+    return cached.data.filter(d => d.nav > 0);
   }
   try {
     const res = await fetch(mfapiUrl(`mf/${schemeCode}`));
@@ -17089,7 +17089,7 @@ async function fetchHistoricalNAV(schemeCode) {
       const parsed = json.data.map(d => ({
         date: parseNavDate(d.date),
         nav: parseFloat(d.nav)
-      })).filter(d => d.date && !isNaN(d.nav)).reverse();
+      })).filter(d => d.date && d.nav > 0).reverse();
       cache[schemeCode] = { data: parsed, timestamp: Date.now() };
       saveMfHistoryCache(cache);
       return parsed;
@@ -17416,8 +17416,8 @@ async function renderMfInsightsPanel() {
 
       // Calculate fund's invested + current for the selected owner
       const fundTxns = state.mutualFunds.filter(t => t.fundName === fundName && matchHoldingsOwner(t.owner, activeHoldingsOwner));
-      const totalInvested = fundTxns.reduce((s, t) => s + toNumber(t.invested), 0);
-      const totalUnits = fundTxns.reduce((s, t) => s + toNumber(t.units), 0);
+      // the same average-cost basis as the holdings list: a sale takes units and cost away, it is never added as a buy
+      const { invested: totalInvested, netUnits: totalUnits } = calcMfCostBasis(fundTxns);
       const latestNav = history[history.length - 1].nav;
       const currentValue = totalUnits * latestNav;
 

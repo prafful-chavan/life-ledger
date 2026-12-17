@@ -1204,9 +1204,13 @@ const SCANNER = `(${function scan() {
       S.stocks=keep; return JSON.stringify({shut,open,text,first,stays,closed}); })()`));
     check("stocks: one line per share, its buy dates open on tap, stay open after a redraw and close on a second tap", perShare.shut.length === 2 && !perShare.shut[0] && perShare.shut[1] && perShare.open && perShare.stays && perShare.closed && /2 buys/.test(perShare.first) && /01 Jan 2025/.test(perShare.text) && /01 Feb 2025/.test(perShare.text), JSON.stringify(perShare));
     const ins = await cdp.eval(`(async()=>{ const S=LifeLedgerApp.getState(); const keep=S.mutualFunds;
-      S.mutualFunds=[{id:'in1',owner:'Me',fundName:'Kept Code Fund',schemeCode:999001,transactionType:'PURCHASE',units:1,nav:10,invested:10,purchaseDate:'2025-01-01',date:'2025-01-01',demat:'Groww'}];
+      S.mutualFunds=[{id:'in1',owner:'Me',fundName:'Kept Code Fund',schemeCode:999001,transactionType:'PURCHASE',units:100,nav:10,invested:1000,purchaseDate:'2025-01-01',date:'2025-01-01',demat:'Groww'},
+        {id:'in2',owner:'Me',fundName:'Kept Code Fund',schemeCode:999001,transactionType:'REDEMPTION',units:40,nav:12,invested:480,purchaseDate:'2025-06-01',date:'2025-06-01',demat:'Groww'}];
+      const hk='lifeLedger_mfHistoryCache'; const realFetch=window.fetch;
+      window.fetch=(u,o)=>/999001/.test(String(u))?Promise.resolve(new Response(JSON.stringify({status:'SUCCESS',data:Array.from({length:40},(x,i)=>({date:String(28-(i%28)).padStart(2,'0')+'-'+String(12-Math.floor(i/28)).padStart(2,'0')+'-2025',nav:i===5?'0':'20'}))}))):realFetch(u,o);
       const tabs=[...document.querySelectorAll('.mf-view-toggle button')]; tabs.find(b=>/Insights/.test(b.textContent)).click(); await new Promise(r=>setTimeout(r,2500));
-      const text=document.getElementById('mfInsightsPanel').textContent; tabs.find(b=>/Holdings/.test(b.textContent)).click(); S.mutualFunds=keep; return text; })()`);
+      const text=document.getElementById('mfInsightsPanel').textContent; window.fetch=realFetch; tabs.find(b=>/Holdings/.test(b.textContent)).click(); S.mutualFunds=keep; return text; })()`);
+    check("insights: a sale comes off the amount invested and a zero NAV is not a 100% fall", /₹600(\.00)? \/ ₹1,200(\.00)?/.test(ins) && !/100\.0%/.test(ins), ins.slice(0, 300));
     check("insights: a fund that already carries its code is never reported as unresolved", /Kept Code Fund/.test(ins) && !/Scheme code not resolved/.test(ins), ins.slice(0, 200));
     const amf = JSON.parse(await cdp.eval(`(async()=>{ const S=LifeLedgerApp.getState(); const keep=S.mutualFunds;
       const mk=(i,owner,fund,type,units,date)=>({id:'amf'+i,owner,fundName:fund,transactionType:type,units,nav:10,latestNav:20,invested:units*10,currentValue:units*20,purchaseDate:date,date,demat:'Groww'});
