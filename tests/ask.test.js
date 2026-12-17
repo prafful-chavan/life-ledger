@@ -40,3 +40,12 @@ assert.ok(A.html(due, "q").includes('class="ask-bad">2 days late'));
 assert.ok(A.html(null, "why").includes("needs judgement") && A.html(null, "why").includes('data-ai="why"'));
 assert.ok(!/NaN|undefined/.test([none, due, sp, empty, nw, alone, inv, g, h].map((a) => A.html(a, "q")).join("")));
 console.log("ask: ok");
+// every "Open …" button must name a screen and tab that the app really has
+const page = require("fs").readFileSync(require("path").join(__dirname, "..", "index.html"), "utf8");
+const data = { today: "2026-03-10", netWorth: 1, money, history: [], due: [], expenses: [], mix: [], goals: [] };
+for (const key of ["due", "spending", "networth", "invest", "goals", "health"]) {
+  const [view, tab] = A.answer(key, data).go.split(":");
+  assert.ok(page.includes(`data-view="${view}"`), `${key}: no screen ${view}`);
+  if (tab) assert.ok(page.includes(`data-finance-tab="${tab}"`), `${key}: no tab ${tab}`);
+}
+console.log("ask targets: ok");

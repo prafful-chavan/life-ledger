@@ -73,7 +73,7 @@
         title: "Family net worth", headline: d.money(num(d.netWorth)),
         sub: change === null ? "no earlier record in the last 30 days" : `${change >= 0 ? "up" : "down"} ${d.money(Math.abs(change))} since ${short(points[0].date)}`,
         tone: change === null ? "" : change >= 0 ? "good" : "bad", chart: points.length > 1 ? { kind: "line", items: points } : null,
-        rows: [], go: "finance:networth", goLabel: "Open net worth history",
+        rows: [], go: "finance:networthhistory", goLabel: "Open net worth history",
       };
     },
     invest(d) {

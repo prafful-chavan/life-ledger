@@ -28,8 +28,8 @@
     "sha256": "4e8156bb02b64cb0d875fd3a4cf04c554273ecda573cdeb9089f99ebfb089829"
   },
   "ask-core.js": {
-    "version": "1.0.0",
-    "sha256": "e81e3fbfaca517a01e1d1511bd20ab6a4a360bb2b0d98ddfbe714f72f8b76d80"
+    "version": "1.0.1",
+    "sha256": "d37848a6cf4b65be67777f60329707b7882eb25cec2deae6b9b9c7f72a31223d"
   },
   "aurora.css": {
     "version": "1.0.3",
