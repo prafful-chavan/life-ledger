@@ -8405,7 +8405,7 @@ function renderSimpleAssets() {
         <article class="metric-card compact-metric">
           <div class="label">Current value (${activeHoldingsOwner})</div>
           <div class="value">${formatINR(totalValue)}</div>
-          <div class="hint">${rows.length} entry / entries</div>
+          <div class="hint">${rows.length} ${rows.length === 1 ? "entry" : "entries"}</div>
         </article>
       `;
     }
@@ -8414,7 +8414,7 @@ function renderSimpleAssets() {
       table,
       rows,
       (item) => [
-        item.date || "-",
+        item.date ? formatDate(item.date) : "-",
         item.owner || item.paidBy || "Me",
         formatINR(item.value),
         item.note || "-",
