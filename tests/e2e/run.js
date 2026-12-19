@@ -1286,6 +1286,15 @@ const SCANNER = `(${function scan() {
       out.off=[b.textContent,(state.pushDevices||[]).length];
       document.querySelector('#settingsModal [data-close-modal]').click(); return out; })()`);
     check("settings: phone notifications turn on (device saved, alert shown) and off again", pushed.before[0] === false && pushed.before[1] === "Turn on notifications" && pushed.on[0] === "Turn off notifications" && pushed.on[2] === 1 && /without amounts/.test(pushed.on[1]) && pushed.shown === "Notifications are on" && pushed.off[0] === "Turn on notifications" && pushed.off[1] === 0, JSON.stringify(pushed));
+    // Weight: the newest reading wins even when it was added last; overweight shows in red on Health and on Home (made-up readings)
+    await viewport(375, 812);
+    await cdp.eval(`(()=>{ const s=LifeLedgerApp.getState(); s.goals=(s.goals||[]).filter((g)=>g.id!=="e2e-h").concat([{id:"e2e-h",name:"Weight",owner:"Me",unit:"kg",target:70,direction:"down",heightCm:168,track:"Body measurements"}]); s.bodyMetrics=[{id:"w-new",date:"2026-12-19",time:"11:34",weight:84.5,bmi:29.2},{id:"w-old",date:"2026-10-19",time:"09:09",weight:83.9,bmi:29.0}].reverse(); s.bodyMetrics.push(s.bodyMetrics.shift()); LifeLedgerApp.renderAll(); return 1; })()`);
+    await view("exercise"); await sleep(500);
+    const wHealth = await cdp.eval(`(()=>{ const p=document.getElementById('bodyCompositionPanel'); const a=p.querySelector('[role=alert]'); const w=[...p.querySelectorAll('.metric-card')].find(c=>/WEIGHT/i.test(c.innerText)); return { alert:a?a.innerText.slice(0,200):"", ideal:p.innerText.replace(/\\s+/g," ").slice(0,700), weight:w?w.innerText.replace(/\\s+/g," ").slice(0,30):"", red:w?getComputedStyle(w.querySelectorAll('div')[1]).color:"" }; })()`);
+    check("health: overweight shows a red warning and the newest weight, whatever the row order", /Overweight: BMI 29.2/.test(wHealth.alert) && /Ideal weight for 168 cm 52\.2–70\.3 kg/i.test(wHealth.ideal) && /14\.2 kg above the top of the range/.test(wHealth.ideal) && /84\.5/.test(wHealth.weight) && (([r, g, b]) => r > 150 && g < 90 && b < 90)((wHealth.red.match(/\d+/g) || []).map(Number)), JSON.stringify(wHealth));
+    await view("dashboard");
+    const wHome = await cdp.eval(`(()=>{ const r=[...document.querySelectorAll('.gl-row')].find(e=>/Health/.test(e.innerText)); return r?{ text:r.innerText.replace(/\\s+/g," "), warn:r.classList.contains('gl-warn') }:null; })()`);
+    check("home: the Health line shows the newest weight with an overweight warning in red", wHome && /84\.5 kg/.test(wHome.text) && /Overweight, BMI 29\.2/.test(wHome.text) && wHome.warn, JSON.stringify(wHome));
     // A company name with an ampersand is shown as written (it used to appear as "&amp;" because it was escaped twice)
     await viewport(1280, 900); await sleep(400); await view("finance");
     const amp = await cdp.eval(`(async()=>{const b=document.querySelector('[data-finance-tab="stocks"]'); b.hidden=false; b.click(); await new Promise(r=>setTimeout(r,600)); return [...document.querySelectorAll('#stocksTable td')].map(t=>t.textContent).join('|')})()`);

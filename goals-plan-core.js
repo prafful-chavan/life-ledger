@@ -102,7 +102,7 @@
   // ── the goals written in the household's salary sheet ("Our Goals - Needs"), added once ──────────────────────────────
   const BY = "2030-12-31";   // the sheet's heading: "Goal complete by 2030"
   const L = 100000, CR = 10000000;
-  const PRAFFUL_CM = 170.18, ARCHANA_CM = 152.4;   // 5 ft 7 in and 5 ft 0 in, as the household gave them
+  const PRAFFUL_CM = 168, ARCHANA_CM = 152.4;   // Prafful 168 cm (he gave it on 19 Dec 2026); Archana 5 ft 0 in
   const M = (cat, unit, target, extra) => ({ kind: "measure", cat, unit, target, ...(extra || {}) });
   const SHEET_GOALS = [
     // body and health

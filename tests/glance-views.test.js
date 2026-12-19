@@ -57,3 +57,16 @@ for (const row of Object.values(r)) {
 }
 
 console.log("glance-views: ok");
+
+// Health row: newest weigh-in wins (even when appended last, or two on one day), and overweight is flagged in red words
+{
+  const body = [{ date: "2026-12-19", time: "11:34", weight: 84.5 }, { date: "2026-12-19", time: "07:00", weight: 85.1 }, { date: "2026-10-19", weight: 83.9 }];
+  const mixed = [body[2], body[0], body[1]];
+  const h = rows({ ...data, body: mixed, bodyBand: { label: "Overweight", tone: "bad", bmi: 29.2 }, activities: [], workouts: [] }).health;
+  assert.strictEqual(h.value, "84.5 kg", "the 11:34 reading beats the 07:00 one the same day");
+  assert.strictEqual(h.tone, "warn", "overweight shows red");
+  assert.ok(/^Overweight, BMI 29\.2 · /.test(h.sub), h.sub);
+  const ok = rows({ ...data, body: mixed, bodyBand: { label: "Healthy weight", tone: "", bmi: 23 }, activities: [{ type: "walk", date: "2026-03-16" }], workouts: [] }).health;
+  assert.strictEqual(ok.tone, ""); assert.strictEqual(ok.sub, "you moved today");
+  assert.strictEqual(rows({ ...data, body: mixed, activities: [{ type: "walk", date: "2026-03-16" }], workouts: [] }).health.sub, "you moved today", "no band known: no warning text");
+}

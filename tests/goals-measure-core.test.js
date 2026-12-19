@@ -232,3 +232,19 @@ assert.strictEqual(M.view({ kind: "score", saved: 99 }, TODAY).done, false);
 assert.strictEqual(M.needs([{ unit: "hours/week", target: 1.25 }], TODAY).hoursPerWeek, 1.3);
 assert.deepStrictEqual(M.groupByCategory([{ id: "a" }, { id: "b", cat: "body" }, { id: "c", cat: "people" }, { id: "d", cat: "skills" }, { id: "e", kind: "income" }]).map((g) => g.unit), ["₹", "₹ a month or year", "kg, days a week", "hours a week", "hours a week"]);
 console.log("goals-measure-core tests passed");
+
+// BMI bands: the body-composition card and the Home Health row turn red for overweight and obese
+{
+  const M2 = require("../goals-measure-core.js");
+  const t = (v) => { const b = M2.bmiBand(v); return b && [b.key, b.tone]; };
+  assert.deepStrictEqual(t(18.4), ["under", "warn"]);
+  assert.deepStrictEqual(t(18.5), ["healthy", ""]);
+  assert.deepStrictEqual(t(24.9), ["healthy", ""]);
+  assert.deepStrictEqual(t(25), ["over", "bad"]);
+  assert.deepStrictEqual(t(29.2), ["over", "bad"]);
+  assert.deepStrictEqual(t(29.9), ["over", "bad"]);
+  assert.deepStrictEqual(t(30), ["obese", "bad"]);
+  assert.strictEqual(M2.bmiBand(0), null); assert.strictEqual(M2.bmiBand(undefined), null); assert.strictEqual(M2.bmiBand("x"), null);
+  assert.strictEqual(M2.bmiBand(29.2).label, "Overweight");
+}
+{ const M3 = require("../goals-measure-core.js"); assert.strictEqual(M3.bmiBand(0.5).key, "under", "any positive BMI has a band"); }

@@ -51,6 +51,18 @@
     const m = num(cm) / 100;
     return round(num(kg) / (m * m), 1);
   }
+  /**
+   * Where a BMI sits: under 18.5 underweight, 18.5 to 24.9 healthy, 25 to 29.9 overweight, 30 or more obese (the usual bands).
+   * `tone` is "bad" for overweight and obese (shown in red), "warn" for underweight, "" when healthy. No BMI gives null.
+   */
+  function bmiBand(value) {
+    const b = num(value);
+    if (!(b > 0)) return null;
+    if (b < BMI_LOW) return { key: "under", label: "Underweight", tone: "warn", bmi: b };
+    if (b < 25) return { key: "healthy", label: "Healthy weight", tone: "", bmi: b };
+    if (b < 30) return { key: "over", label: "Overweight", tone: "bad", bmi: b };
+    return { key: "obese", label: "Obese", tone: "bad", bmi: b };
+  }
   /** The weights that give a BMI of 18.5 and 24.9 at this height. */
   function healthyRange(cm) {
     if (!(num(cm) > 0)) return null;
@@ -178,5 +190,5 @@
     return [...groups.entries()].sort((a, b) => ORDER[a[0]] - ORDER[b[0]]).map(([id, list]) => ({ id, label: labelOf(id), unit: (CATEGORIES.find((c) => c.id === id) || {}).unit || "", goals: list }));
   }
 
-  return { CATEGORIES, categoryOf, labelOf, bmi, healthyRange, weightPlan, periodOf, windowFor, periodProgress, incomeProgress, view, needs, groupByCategory, BMI_LOW, BMI_HIGH };
+  return { CATEGORIES, categoryOf, labelOf, bmi, bmiBand, healthyRange, weightPlan, periodOf, windowFor, periodProgress, incomeProgress, view, needs, groupByCategory, BMI_LOW, BMI_HIGH };
 });

@@ -26,8 +26,14 @@
   const dShort = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const days = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 864e5);
   const ISO = /^\d{4}-\d{2}-\d{2}/;
-  const latest = (list) => (Array.isArray(list) ? list : []).filter((x) => x && ISO.test(String(x.date || ""))).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+  // newest first by date, then by time of day (two readings on one day: the later one wins)
+  const latest = (list) => (Array.isArray(list) ? list : []).filter((x) => x && ISO.test(String(x.date || ""))).sort((a, b) => (String(b.date).slice(0, 10) + " " + String(b.time || "")).localeCompare(String(a.date).slice(0, 10) + " " + String(a.time || "")))[0];
   const first = (s) => { const t = String(s || "").replace(/\s+/g, " ").trim(); return t.length > 60 ? t.slice(0, 58).replace(/\s+\S*$/, "") + "…" : t; };
+  // "Overweight, BMI 29.2 · last exercise 3 days ago": the weight warning comes first, in red (tone "warn")
+  const healthSub = (band, ago) => {
+    const move = ago === null ? "no exercise logged yet" : ago <= 0 ? "you moved today" : `last exercise ${plural(ago, "day")} ago`;
+    return band && band.tone === "bad" ? `${band.label}, BMI ${band.bmi} · ${move}` : move;
+  };
   const row = (key, label, value, sub, where, tone) => ({ key, label, value: value || "", sub: sub || "", tone: tone || "", ...where });
 
   function build(d = {}, today = "") {
@@ -69,7 +75,7 @@
     const streak = Math.max(0, ...(d.habits || []).map((h) => num(h && h.streak)));
     const lifeRows = [
       row("goals", "Goals", goals.length ? plural(goals.length, "goal") : "", next ? `next: ${first(next.name)}, ${dShort(next.dueDate)}` : "add what you are working towards", { go: "goals" }),
-      row("health", "Health", weighed ? `${num(weighed.weight)} kg` : "", ago === null ? "no exercise logged yet" : ago <= 0 ? "you moved today" : `last exercise ${plural(ago, "day")} ago`, { go: "exercise" }, ago !== null && ago >= 7 ? "warn" : ""),
+      row("health", "Health", weighed ? `${num(weighed.weight)} kg` : "", healthSub(d.bodyBand, ago), { go: "exercise" }, (d.bodyBand && d.bodyBand.tone === "bad") || (ago !== null && ago >= 7) ? "warn" : ""),
       row("habits", "Habits", streak ? `${plural(streak, "day")}` : "", streak ? "longest running streak" : "start a streak", { go: "habits" }),
       row("todo", "To-do", openTasks ? plural(openTasks, "task") : "Nothing open", openTasks ? "still open" : "", { go: "todo" }),
       row("career", "Career", "", "roadmap, interviews, job switch", { go: "career" }),

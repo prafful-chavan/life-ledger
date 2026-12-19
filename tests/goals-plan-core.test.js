@@ -234,7 +234,7 @@ assert.deepStrictEqual(G.planSheetImport([], TODAY, (k) => "id-" + k).add.find((
 // ── categories, units, heights and the upgrade of goals saved before units existed ──
 (function () {
   const sheet = (k) => G.SHEET_GOALS.find((x) => x.key === k);
-  assert.strictEqual(sheet("weight-prafful").heightCm, 170.18, "5 ft 7 in");
+  assert.strictEqual(sheet("weight-prafful").heightCm, 168, "168 cm");
   assert.strictEqual(sheet("weight-archana").heightCm, 152.4, "5 ft 0 in");
   assert.strictEqual(sheet("weight-archana").current, 51);
   assert.strictEqual(sheet("weight-archana").start, 51);

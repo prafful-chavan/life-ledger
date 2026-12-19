@@ -5897,6 +5897,7 @@ function glanceData() {
     advisorScore: Number.isFinite(score) ? score : null,
     sales: (state.sales || []).length, salesPending: (state.salesPending || []).length,
     stale: safely(() => (STV ? STV.find(state, todayISO()).rows.length : 0)),
+    bodyBand: (() => { const m = goalsMeasureCore(), w = latestWeighIn(); return m && w ? m.bmiBand(w.bmi) : null; })(),
     goals: state.goals, activities: state.activities, workouts: state.workouts, body: state.bodyMetrics, tasks: state.tasks, habits: state.habits,
     policies: (state.insurance || []).length, documents: (state.documents || []).length,
   };
@@ -11449,6 +11450,11 @@ function goalDone(goal) {
   if (goalIsMeasured(goal)) return goalView(goal).done;
   return (goal.saved || 0) >= (goal.target || 1) && (goal.target || 0) > 0;
 }
+/** The newest weigh-in (by date, then time of day) that has a weight, or null. The array order is never trusted: new readings are appended. */
+function latestWeighIn() {
+  const rows = [...(state.bodyMetrics || [])].filter((b) => toNumber(b.weight) > 0).sort((a, b) => new Date(b.date + "T" + (b.time || "00:00")) - new Date(a.date + "T" + (a.time || "00:00")));
+  return rows[0] || null;
+}
 /** The latest measured weight for the person (only the owner "Me" has body measurements), or 0. */
 function latestWeightKg(owner) {
   if (owner === "Wife") return 0;
@@ -13600,7 +13606,7 @@ function buildFitnessLlmSummary(mode = "comprehensive", timeframe = "30") {
   const avgCyclingSpeed = totalCyclingMin > 0 ? ((totalCyclingKm / (totalCyclingMin / 60))).toFixed(1) : "0";
 
   // Body composition latest
-  const latestBm = state.bodyMetrics && state.bodyMetrics.length > 0 ? state.bodyMetrics[0] : null;
+  const latestBm = latestWeighIn();   // the newest reading, not whichever row happens to be first
 
   // Raw JSON payload mode
   if (mode === "rawjson") {
@@ -13930,18 +13936,40 @@ function renderBodyCompositionPanel() {
     return '🔴 Obese';
   };
 
+  // Overweight or obese: the weight and BMI turn red and a warning says by how much (healthy range from the height on the weight goal)
+  const GMc = goalsMeasureCore();
+  const band = GMc ? GMc.bmiBand(latest.bmi) : null;
+  const flagged = Boolean(band && band.tone === "bad");
+  const redText = flagged ? "var(--negative,#ef4444)" : "var(--text)";
+  const heightGoal = (state.goals || []).find((g) => g.track === "Body measurements" && (g.owner || "Me") === "Me" && toNumber(g.heightCm) > 0);
+  const range = GMc && heightGoal ? GMc.healthyRange(toNumber(heightGoal.heightCm)) : null;   // weights that give a BMI of 18.5 to 24.9
+  const toLose = range && flagged ? Math.round((toNumber(latest.weight) - range.maxKg) * 10) / 10 : 0;
+  const w = toNumber(latest.weight);
+  // always visible: your height and the ideal (healthy) weight range, and where you are against it
+  const ideal = range ? `<div style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between;border:1px solid var(--line,#e5e7eb);background:var(--panel-soft,transparent);border-radius:12px;padding:10px 14px;margin-bottom:14px;">
+      <div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);">🎯 Ideal weight for ${Math.round(toNumber(heightGoal.heightCm))} cm</div>
+        <div style="font-size:1.25rem;font-weight:800;color:var(--text);">${range.minKg}–${range.maxKg} kg</div></div>
+      <div style="font-size:12px;font-weight:700;color:${w > range.maxKg ? "var(--negative,#ef4444)" : w < range.minKg ? "var(--warning,#b45309)" : "var(--positive,#16a34a)"};">${w > range.maxKg ? `${Math.round((w - range.maxKg) * 10) / 10} kg above the top of the range` : w < range.minKg ? `${Math.round((range.minKg - w) * 10) / 10} kg below the range` : "You are in the healthy range"}</div>
+    </div>` : `<div style="font-size:12px;color:var(--muted);margin-bottom:14px;">Add your height on your weight goal to see your ideal weight here.</div>`;
+  const warning = flagged ? `<div role="alert" style="border:1px solid var(--negative,#ef4444);background:rgba(239,68,68,0.10);border-radius:12px;padding:12px 14px;margin-bottom:14px;color:var(--negative,#ef4444);">
+      <div style="font-weight:800;font-size:14px;">⚠️ ${escapeHTML(band.label)}: BMI ${band.bmi}</div>
+      <div style="font-size:12px;margin-top:4px;">${toLose > 0 ? `About ${toLose} kg to lose to reach the healthy range. ` : ""}Extra weight raises the risk of diabetes, blood pressure and heart trouble. Walk daily and eat less sugar and fried food.</div>
+    </div>` : "";
+
   panel.innerHTML = `
+    ${warning}
+    ${ideal}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:20px;">
-      <div class="metric-card" style="text-align:center;padding:12px 8px;">
+      <div class="metric-card" style="text-align:center;padding:12px 8px;${flagged ? "border:1px solid var(--negative,#ef4444);" : ""}">
         <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);margin-bottom:4px;">⚖️ Weight</div>
-        <div style="font-size:1.5rem;font-weight:800;color:var(--text);">${fmt(latest.weight, 'kg')}</div>
+        <div style="font-size:1.5rem;font-weight:800;color:${redText};">${fmt(latest.weight, 'kg')}</div>
         <div style="color:${wChangeColor};font-size:10px;font-weight:600;">${wChange !== null ? `${wChangeSign} ${Math.abs(wChange)}kg vs prev` : 'First entry'}</div>
         <div style="color:${totalWColor};font-size:9px;">${totalWSign} ${Math.abs(totalWChange)}kg total</div>
       </div>
-      <div class="metric-card" style="text-align:center;padding:12px 8px;">
+      <div class="metric-card" style="text-align:center;padding:12px 8px;${flagged ? "border:1px solid var(--negative,#ef4444);" : ""}">
         <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);margin-bottom:4px;">📊 BMI</div>
-        <div style="font-size:1.5rem;font-weight:800;color:var(--text);">${fmt(latest.bmi)}</div>
-        <div style="font-size:9px;color:var(--muted);">${bmiStatus(latest.bmi)}</div>
+        <div style="font-size:1.5rem;font-weight:800;color:${redText};">${fmt(latest.bmi)}</div>
+        <div style="font-size:9px;color:${flagged ? "var(--negative,#ef4444)" : "var(--muted)"};font-weight:${flagged ? 700 : 400};">${band ? escapeHTML(band.label) : bmiStatus(latest.bmi)}</div>
         ${fmtChg(latest.bmi, prev?.bmi, '', true)}
       </div>
       <div class="metric-card" style="text-align:center;padding:12px 8px;">
