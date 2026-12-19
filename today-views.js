@@ -47,7 +47,16 @@
     if (!d) return "";
     const today = String(o.today || ""), dateText = typeof o.dateText === "function" ? o.dateText : (x) => x;
     const old = today && d.asOf < today;
-    const tiles = (Array.isArray(d.tiles) ? d.tiles : []).filter((t) => t && str(t.label) && str(t.big)).slice(0, 4);
+    const live = o.health && Number(o.health.kg) > 0 ? o.health : null;
+    // The morning model can predate a weigh-in made later the same day: the Health tile shows the latest weight and its age.
+    const withLive = (t) => {
+      if (!live || t.key !== "health") return t;
+      const age = Number.isFinite(Number(live.daysAgo)) ? Math.max(0, Math.round(Number(live.daysAgo))) : null;
+      const said = age === null ? "" : age === 0 ? "weighed today" : `weighed ${age}d ago`;
+      const sub = str(t.sub) ? (/weighed \d+d ago|weighed today/i.test(t.sub) ? t.sub.replace(/weighed \d+d ago|weighed today/i, said) : t.sub + (said ? " · " + said : "")) : said;
+      return { ...t, big: `${live.kg} kg`, sub, tone: tone(live.tone) || t.tone };
+    };
+    const tiles = (Array.isArray(d.tiles) ? d.tiles : []).filter((t) => t && str(t.label) && str(t.big)).slice(0, 4).map(withLive);
     const acts = (Array.isArray(d.actions) ? d.actions : []).filter((a) => a && str(a.title)).slice(0, 3);
     const ins = d.insight && str(d.insight.title) ? d.insight : null;
     const up = (Array.isArray(d.comingUp) ? d.comingUp : []).filter(str).slice(0, 4);

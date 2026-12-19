@@ -5784,7 +5784,9 @@ const homeOpen = new Set(); // cards unfolded from their line, this visit only
 function renderTodayBrief() {
   const panel = document.getElementById("todayPanel"), box = document.getElementById("todayBox");
   if (!panel || !box || !TDV) return;
-  const markup = TDV.html(state.briefRun, { today: todayISO(), dateText: (iso) => formatDate(iso) });
+  const w = latestWeighIn(), GM = goalsMeasureCore(), band = w && GM ? GM.bmiBand(w.bmi) : null;
+  const health = w ? { kg: toNumber(w.weight), daysAgo: Math.round((Date.parse(todayISO() + "T00:00:00Z") - Date.parse(String(w.date).slice(0, 10) + "T00:00:00Z")) / 864e5), tone: band && band.tone === "bad" ? "bad" : "" } : null;
+  const markup = TDV.html(state.briefRun, { today: todayISO(), dateText: (iso) => formatDate(iso), health });
   panel.hidden = !markup;
   box.innerHTML = markup;
   if (!box.dataset.bound) {

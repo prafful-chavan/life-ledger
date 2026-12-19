@@ -64,3 +64,18 @@ console.log("today-views: ok");
   A.strictEqual((html.match(/data-go=/g) || []).length, 7, "only what leads somewhere is marked");
   console.log("today links: ok");
 }
+
+// The Health tile takes the LIVE weigh-in: the saved morning model can predate a weigh-in made later the same day
+{
+  const base = run({ ...model, tiles: [{ key: "health", label: "Health", big: "83.9 kg", sub: "1 workout this week · last 5d ago · weighed 61d ago", tone: null }, { key: "wealth", label: "Wealth", big: "₹50 L" }] });
+  const live = text(V.html(base, { today: "2026-03-16", health: { kg: 84.5, daysAgo: 0, tone: "bad" } }));
+  assert.ok(/HEALTH|Health 84\.5 kg 1 workout this week · last 5d ago · weighed today/.test(live), live);
+  assert.ok(!/83\.9/.test(live) && !/61d/.test(live), "the old weight and age are gone");
+  assert.ok(/td-tile td-bad"/.test(V.html(base, { today: "2026-03-16", health: { kg: 84.5, daysAgo: 3, tone: "bad" } })), "overweight turns the tile red");
+  assert.ok(/weighed 3d ago/.test(text(V.html(base, { today: "2026-03-16", health: { kg: 84.5, daysAgo: 3 } }))));
+  // no live weight: the saved model is shown untouched; nonsense live data is ignored
+  for (const bad of [undefined, null, {}, { kg: 0 }, { kg: "x" }]) assert.ok(/83\.9 kg/.test(text(V.html(base, { today: "2026-03-16", health: bad }))), JSON.stringify(bad));
+  const noAge = text(V.html(run({ ...model, tiles: [{ key: "health", label: "Health", big: "80 kg", sub: "2 sessions" }] }), { today: "2026-03-16", health: { kg: 84.5, daysAgo: 0 } }));
+  assert.ok(/84\.5 kg 2 sessions · weighed today/.test(noAge), noAge);
+}
+assert.ok(/Health 1 kg/.test(text(V.html(run({ ...model, tiles: [{ key: "health", label: "Health", big: "9 kg" }] }), { today: "2026-03-16", health: { kg: 1, daysAgo: 0 } }))), "any positive weight is used");

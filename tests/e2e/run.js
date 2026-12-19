@@ -1295,6 +1295,8 @@ const SCANNER = `(${function scan() {
     await view("dashboard");
     const wHome = await cdp.eval(`(()=>{ const r=[...document.querySelectorAll('.gl-row')].find(e=>/Health/.test(e.innerText)); return r?{ text:r.innerText.replace(/\\s+/g," "), warn:r.classList.contains('gl-warn') }:null; })()`);
     check("home: the Health line shows the newest weight with an overweight warning in red", wHome && /84\.5 kg/.test(wHome.text) && /Overweight, BMI 29\.2/.test(wHome.text) && wHome.warn, JSON.stringify(wHome));
+    const wToday = await cdp.eval(`(()=>{ const t=[...document.querySelectorAll('#todayBox .td-tile')].find(e=>/Health/i.test(e.innerText)); return t?{ text:t.innerText.replace(/\\s+/g," "), bad:t.classList.contains('td-bad') }:"no tile (no brief in the throwaway vault)"; })()`);
+    check("home: the Today Health tile, when there is one, shows the live weight, not the morning's", typeof wToday === "string" || (/84\.5 kg/.test(wToday.text) && !/83\.9/.test(wToday.text)), JSON.stringify(wToday));
     // A company name with an ampersand is shown as written (it used to appear as "&amp;" because it was escaped twice)
     await viewport(1280, 900); await sleep(400); await view("finance");
     const amp = await cdp.eval(`(async()=>{const b=document.querySelector('[data-finance-tab="stocks"]'); b.hidden=false; b.click(); await new Promise(r=>setTimeout(r,600)); return [...document.querySelectorAll('#stocksTable td')].map(t=>t.textContent).join('|')})()`);

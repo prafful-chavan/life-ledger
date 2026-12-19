@@ -24,8 +24,8 @@
     "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
   },
   "app.js": {
-    "version": "1.0.197",
-    "sha256": "58b2a4417cb6360b8529836f58d29dd00b5c8d809662396d7aa765da9fb6c12e"
+    "version": "1.0.198",
+    "sha256": "65ab42bb5829fc155d04bd9460a91849952814f86c02dbfc352ff43f42113fec"
   },
   "ask-core.js": {
     "version": "1.0.1",
@@ -324,8 +324,8 @@
     "sha256": "35301c17580fc37b18d4c3683f40983e5797f9a08492e50742414444151ef4c7"
   },
   "today-views.js": {
-    "version": "1.0.1",
-    "sha256": "18391489761246b183d89fc69dbcefff40ab4183cfbd3219237605072398eee0"
+    "version": "1.0.2",
+    "sha256": "5248a105d0cfb4bfd77835578fe9e8810a5f77a24fce1f478a4161dee68bed5b"
   },
   "trade-history-core.js": {
     "version": "1.0.0",
