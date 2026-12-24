@@ -1,0 +1,350 @@
+{
+  "advisor-ai.js": {
+    "version": "2.0.1",
+    "sha256": "2dc96400bead420ebee49ee69b8c16992e1daf5a0cbf37cef419a010f980fba5"
+  },
+  "advisor-context.js": {
+    "version": "1.0.4",
+    "sha256": "d5e4ddf3f195dab3502935aeedec853d49040a1980ea719fed814a3fb11788f3"
+  },
+  "advisor-engine.js": {
+    "version": "2.0.6",
+    "sha256": "bd11e7e6637739faae035873be4441023726d837d981d675211fa9ff8de4bcf1"
+  },
+  "advisor.js": {
+    "version": "2.0.10",
+    "sha256": "d61859dd2ad5cff7e66a560e9fe286150ccaf6039035a7922267b916c13d1d3a"
+  },
+  "ai-agent.js": {
+    "version": "1.0.51",
+    "sha256": "01679c80c324b8fabcd1a9db9694a6c3c4b0c2e6bbb951ac0d299d0133c305bd"
+  },
+  "app-version.js": {
+    "version": "1.0.0",
+    "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
+  },
+  "app.js": {
+    "version": "1.0.199",
+    "sha256": "b8cd3670e5832cd320723db9b0d59bbc96d6d72c6abc272845b41b771910c6eb"
+  },
+  "ask-core.js": {
+    "version": "1.0.1",
+    "sha256": "d37848a6cf4b65be67777f60329707b7882eb25cec2deae6b9b9c7f72a31223d"
+  },
+  "aurora.css": {
+    "version": "1.0.3",
+    "sha256": "4c098b2884d0c06a8918aba2c36fd8b1afc8b0b338f335699160eb78d27d3281"
+  },
+  "aurora.js": {
+    "version": "1.0.1",
+    "sha256": "6667ce45d0b49d11fef0035eafcaed96843328fc5ac5e0058515ca67e8f6ae98"
+  },
+  "auth.js": {
+    "version": "1.0.46",
+    "sha256": "a2575a0a97d618f4ec15d3ac5495b985415ac92d8095a4e9f169b94901c8d424"
+  },
+  "bank-core.js": {
+    "version": "1.0.3",
+    "sha256": "3622ea95724a5234ce851f7e5b65d5ec73a167eb3dfacff496ee475329b7aaa0"
+  },
+  "bank-views.js": {
+    "version": "1.0.4",
+    "sha256": "215fb598dbbf8b40c416b1fe95f0225e325e2fddba9967a3b1e57909a575616f"
+  },
+  "breakdown-core.js": {
+    "version": "1.0.0",
+    "sha256": "623b817172e4400e78848ecd67ff32455d5b3bbd1eca33d2ab75645fde8469fc"
+  },
+  "broker-trades-core.js": {
+    "version": "1.0.11",
+    "sha256": "47ef3a038510163616b42d0ca7135da14f766ee19810369f2489505ce13e892a"
+  },
+  "broker-trades-views.js": {
+    "version": "1.0.2",
+    "sha256": "7f77b9e717364581e9ce46991f3ebba00404b345bbf1f9dfea939d8e4824f6dd"
+  },
+  "card-lines-core.js": {
+    "version": "1.0.1",
+    "sha256": "e6e6de17560d977f0ae28105b0882ae2e1bc6cc00521fa8e93d04beba00a1cad"
+  },
+  "card-lines-views.js": {
+    "version": "1.0.3",
+    "sha256": "6fc4542cef8c8007bdfaf99ed14a6b8e27ea80ad93955c495481ef311e1ec201"
+  },
+  "cards-core.js": {
+    "version": "1.0.2",
+    "sha256": "cae966fb0b435db55fe59c672f02bd77c00764d1acae1034d67710d42ba6e8d6"
+  },
+  "cards-views.js": {
+    "version": "1.0.3",
+    "sha256": "18549b3f84b43fd8f6bffe8fc0582d2497dfa80a94cb43e8394ad7e4b08d65c0"
+  },
+  "cmdk-core.js": {
+    "version": "1.0.0",
+    "sha256": "31f7b391bad45b9fbb1fcdc4440dc1ba34119e7bef47a802239a52ab05a9d5bf"
+  },
+  "dashboard-charts.js": {
+    "version": "1.0.4",
+    "sha256": "89622eee4d6cc2ecf476b0a58bcf8f13c25fbf4a2bd88d1761c7f415590a6900"
+  },
+  "dashboard-settings.js": {
+    "version": "1.0.1",
+    "sha256": "1a4dca1490112c115a37a092e108c89f39f1ae69e6e9b1a194e79a49eaa649c1"
+  },
+  "dashboard-views.js": {
+    "version": "1.0.2",
+    "sha256": "396d27aa7294aa9e4a1017b51e63f4506e59ef36ddae7681eb60e8d8b3b6d131"
+  },
+  "data-health.js": {
+    "version": "1.0.9",
+    "sha256": "7db8cd67ed5c717025d229fcaae19eca0f8c43583be701fb41dd5cc409192583"
+  },
+  "day-meter-core.js": {
+    "version": "1.0.1",
+    "sha256": "ccf2bd37a53b6e9e9a9f04cf93d23fab30988d21fa8320e0de8afa3446d2d1e8"
+  },
+  "docs-vault-core.js": {
+    "version": "1.0.2",
+    "sha256": "72a497dd9547e54e34b60c10ee4b06b0206521b5b972fcde7bc232728d6ef3dd"
+  },
+  "docs-vault-views.js": {
+    "version": "1.0.1",
+    "sha256": "06be7c8f8781752a3c0d32ad71c38c0f8e87be4bc2ba409d06657fd2447328b0"
+  },
+  "drive-sync.js": {
+    "version": "1.0.45",
+    "sha256": "e3f90280355c601b63dda9838e3dff6ae883e5e2dd30864fb34df8c59d8df95c"
+  },
+  "expenses-core.js": {
+    "version": "1.0.0",
+    "sha256": "e29e61bbb5d5058a42dd593b6fd8a368f28b576d35dc946b57cdd65c2dee15da"
+  },
+  "explain.js": {
+    "version": "1.0.1",
+    "sha256": "9bf8fa16232b6639fc68d2f185b9025142d7835187630c554932b159047a81bb"
+  },
+  "glance-views.js": {
+    "version": "1.0.1",
+    "sha256": "8932edaeaa23896e12cb2a3a2483e7351f8b8b9175cd0e10885b32433c1d8a0e"
+  },
+  "goals-measure-core.js": {
+    "version": "1.0.1",
+    "sha256": "e0ffa735ab79c0dd77e9b8382b96c88a770dd7a5d3b9719949a73be9c93d87b7"
+  },
+  "goals-plan-core.js": {
+    "version": "1.0.6",
+    "sha256": "41ca14e2b52c86590f39a7194edf773d7459e775c711c8db1b0fc2df0fa2f30e"
+  },
+  "hero-series.js": {
+    "version": "1.0.1",
+    "sha256": "11908e91c37c4c88396ecd1fb2acc98122f67159a7f777d35d45d40806adbe6c"
+  },
+  "holdings-integrity.js": {
+    "version": "1.0.1",
+    "sha256": "cfb5866ecab3eca6b007e71f4f9c36945cea0a511c3b9de1ae1674b109f2cd1c"
+  },
+  "job-switch-core.js": {
+    "version": "1.0.1",
+    "sha256": "1e4df2f70d992d7fa3e6d6eacdb5225c36c91715ac6d1b34b591391a4dda8fa0"
+  },
+  "job-switch-views.js": {
+    "version": "1.0.1",
+    "sha256": "685146235034be503f020c1a9348cc61d648217ce92740d91dcb7ce9bab8afa3"
+  },
+  "knowledge-modules.js": {
+    "version": "1.0.0",
+    "sha256": "5a74d029c14018699257e23258aa477e6f92ce536e8204e62b4c90057766e03b"
+  },
+  "knowledge.js": {
+    "version": "1.0.2",
+    "sha256": "03353d379a45e375571fdb0a354abaa202d1ade875e2b65a6a8add223ea57434"
+  },
+  "layout.css": {
+    "version": "1.8.76",
+    "sha256": "062618e25d49003a9cc574904808c2a45c7b20076d690c1d0ba1988cfecf24f6"
+  },
+  "liability-calc.js": {
+    "version": "1.0.0",
+    "sha256": "f85a15be1821daa9c18b589e14ed6c6582894588983d2f9858102b0adf398ff6"
+  },
+  "mf-panel-core.js": {
+    "version": "1.0.0",
+    "sha256": "06fe7270092e50fec5be267b682d5fc4ec97ecc0c1b8dff11cb8e0e488e593e5"
+  },
+  "nav.js": {
+    "version": "1.1.10",
+    "sha256": "23487583606a1f8f38d6ec3a31852670f76e66d2ed78a7533eff1e59233ced1a"
+  },
+  "networth-close.js": {
+    "version": "1.0.6",
+    "sha256": "e638550698d13e5de3124e78e2d6abfcdee5b75619936c386b486b3f2d445076"
+  },
+  "networth-delta.js": {
+    "version": "1.0.3",
+    "sha256": "845f8d3d8592e74300c62f12c6e45b167746a9bf93cf81099b37a4cb2474ab81"
+  },
+  "networth-snapshot.js": {
+    "version": "1.0.2",
+    "sha256": "e29f12705525c6b302936fd7183219d7903c09389abe5dc39d723544f60d6952"
+  },
+  "networth-weekly.js": {
+    "version": "1.0.1",
+    "sha256": "efbb44474b0f41a232f1a0284e0181b43158589c3f19d387ac7b88f3b0fe5a1c"
+  },
+  "outgo-calendar-core.js": {
+    "version": "1.0.1",
+    "sha256": "0b6c5b5c69abb034534b0ad5eb0022dfb0ef730341f4ae476c0b41f97ffda7af"
+  },
+  "outgo-calendar-views.js": {
+    "version": "1.0.2",
+    "sha256": "b0a2b1b25227289728083b2eabe36d95238e8caf5fbce49034b7ea8f6917f7e5"
+  },
+  "pnl-core.js": {
+    "version": "1.0.1",
+    "sha256": "438a04a832209d4fede0e96a63bcf482bda8c22c2ecb88b64d5d7b0d9ceca591"
+  },
+  "pnl-views.js": {
+    "version": "1.0.1",
+    "sha256": "d16707d809659dc71130753fff8636d103fd03464f5828b479c3da583e1bde57"
+  },
+  "portfolio-core.js": {
+    "version": "1.0.1",
+    "sha256": "e3ba9b6be25c4fc7a75c5f968a202caddea3bbe22d1bca9782d4c9439c9238dc"
+  },
+  "portfolio-views.js": {
+    "version": "1.0.1",
+    "sha256": "3a956b731fcce96e82ccc01272e57c192bef907c3309b305c814da598de47c41"
+  },
+  "price-history.js": {
+    "version": "1.0.1",
+    "sha256": "ae5f5d14a5cd4b1def0b96355d94bc7395c3fbc31c3edaeba84cc84583660ed4"
+  },
+  "protection-core.js": {
+    "version": "1.0.3",
+    "sha256": "85c73c989e8e889689e50f8e4fd407724d5ad7cdd19722bdefe585b3cb2f49c1"
+  },
+  "protection.js": {
+    "version": "1.0.5",
+    "sha256": "6f81ad8f8c8a764bafe131f74ba713bbc3194590136297b150187df89a6f7ed5"
+  },
+  "push.js": {
+    "version": "1.0.0",
+    "sha256": "9a4bf37969b3a4905e44e7c0dcc4b9a563a64a7ba5442eaa3882610f5fecb42b"
+  },
+  "remember-core.js": {
+    "version": "1.0.0",
+    "sha256": "4dae42ad2ef0fcd84896ced6952dbc165b572619d0e979fecdc18cf37a876a15"
+  },
+  "render-queue.js": {
+    "version": "1.0.0",
+    "sha256": "dc2feacb5c5b2235efed38b14e46199b98498a3813b1d93793d6be5a02df38f4"
+  },
+  "salary-core.js": {
+    "version": "1.0.2",
+    "sha256": "bb547f205a87c027bae108462a2bdac6538774076a10c344e63c22f2a03200e3"
+  },
+  "salary-insights-core.js": {
+    "version": "1.0.1",
+    "sha256": "7d3822bf03c3dc70632d315ebcde8e9c66b6c6d3e3d538bb94d7fca284172c00"
+  },
+  "salary-ledger-core.js": {
+    "version": "1.0.0",
+    "sha256": "7d79cc68737c773b4c75c1e31e35d9960f6c7c2dd7ef3e341928dff5e71075fa"
+  },
+  "sales-core.js": {
+    "version": "1.0.1",
+    "sha256": "1f57add0842fe3e08e24641bb5f671092301eeb27cdcac71143bbb5eabc94cd1"
+  },
+  "script-gate.js": {
+    "version": "1.0.1",
+    "sha256": "53a4e7d1d54b0c630b31fe8817498437dfdda4adf352b1065d7866dcd7151a6d"
+  },
+  "spending-core.js": {
+    "version": "1.0.5",
+    "sha256": "229a6d67f6c1b1d52d3dfe0fb409d1cb19f580333fb8099d49190574a0b95408"
+  },
+  "spending-import.js": {
+    "version": "1.0.14",
+    "sha256": "e8a60bceb17d3b85966a79b6b9b8868623610443dee35f3483c31d482a827777"
+  },
+  "spending-insights-core.js": {
+    "version": "1.0.2",
+    "sha256": "f75badc0aba6a62fc6d758a23dec77ba80e77daa675f4605ef40cf70fa914051"
+  },
+  "stale-values-core.js": {
+    "version": "1.0.0",
+    "sha256": "a349a2e6d273c8bee93581e63e3c8e5446ff330091efc3a4e6a843b705e57bbd"
+  },
+  "stocks-panel-core.js": {
+    "version": "1.0.1",
+    "sha256": "39215391a6ef0cfa32def50e318c127b973a6a9d7b4da045c0fa854ca1355cbe"
+  },
+  "styles.css": {
+    "version": "1.0.29",
+    "sha256": "80e4c22a91fc9a7f1eacb7835b3c340f814de54359b1dadc44dfee23fb54f1e7"
+  },
+  "sync-client.js": {
+    "version": "1.0.5",
+    "sha256": "305b46a82d6d6950210efbbc9ecf5ded1b8ee0b4314356d16fb2c06b5f649278"
+  },
+  "sync-engine.js": {
+    "version": "1.1.3",
+    "sha256": "07174aa5f805529655ad37f1c70cfd3b7dd811a617d7de93331e189d6451afc0"
+  },
+  "sync-ui.js": {
+    "version": "1.0.3",
+    "sha256": "de335d1a694c49ee2ce98519b4a735a500f824cec2790e41035569bc6f2a432a"
+  },
+  "task-due-core.js": {
+    "version": "1.0.0",
+    "sha256": "cbc81667613154e3cab98e3aec41ea422eb7a9a80d7542de36a3f13e2933ed81"
+  },
+  "tax-core.js": {
+    "version": "1.2.17",
+    "sha256": "05d230d28eb553d4607318c732615c24c2c74907b4e9e8230c7b6f630044ae4d"
+  },
+  "tax-oracle.js": {
+    "version": "1.0.0",
+    "sha256": "a4bd3998404098703112139f1ea2c0351e8fad3db7c466af4f3faf326fbbb028"
+  },
+  "tax.js": {
+    "version": "1.2.9",
+    "sha256": "72ad89b8b6e547b9014b789d68fc8a9704213b0b0dc5a1cdad72662323f63497"
+  },
+  "theme.css": {
+    "version": "1.1.7",
+    "sha256": "643883e5740a0d70879b5d40d196ec3af9b1bf06a4494ff05c1e88e1567483b8"
+  },
+  "today-actions-core.js": {
+    "version": "1.0.2",
+    "sha256": "53d5ab7b53af66b1a334a7749e00ab9b222c9fefa62000c4e66ba9dbf3c50b2a"
+  },
+  "today-actions-views.js": {
+    "version": "1.0.0",
+    "sha256": "35301c17580fc37b18d4c3683f40983e5797f9a08492e50742414444151ef4c7"
+  },
+  "today-views.js": {
+    "version": "1.0.2",
+    "sha256": "5248a105d0cfb4bfd77835578fe9e8810a5f77a24fce1f478a4161dee68bed5b"
+  },
+  "trade-history-core.js": {
+    "version": "1.0.0",
+    "sha256": "8c4cae6552f1b78b47a4d537c5856d1dfeb0a82cfdaf215a91ebf097b0ade9a5"
+  },
+  "ui-polish.js": {
+    "version": "1.0.4",
+    "sha256": "bd24cc972de203a8294bfc40313e4ae980cdaa69425dddf4848316362951e31d"
+  },
+  "upkeep-views.js": {
+    "version": "1.0.1",
+    "sha256": "92b58195a9eaa9db9d660d93e6ded858c3d32cdd7856e046c1906e01acac1322"
+  },
+  "vault-store.js": {
+    "version": "1.0.8",
+    "sha256": "e5583e3919ff63738b63906841b67480b9bc07bb8b668c65d1cc9908ffb7ec4b"
+  },
+  "what-if-core.js": {
+    "version": "1.0.0",
+    "sha256": "e74c79d5656e46bf7e971bc8365f441340131e36e9538c3868ec5a430109a5cb"
+  }
+}
