@@ -9,6 +9,7 @@
  * when something needs attention, plus a short "all healthy" note on Sundays.
  */
 const { kit } = require("./brief-render.js");
+const Cards = require("../cards-core.js");
 const { card, chip, h2, small, wrap, sealed, esc, dateLong, daysBetween } = kit;
 
 const num = (v) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
@@ -86,6 +87,12 @@ function check(input) {
     const old = (balanceSync.byHand || []).filter((h) => h.date && daysBetween(h.date, today) > HAND_KEPT_DAYS);
     if (old.length) add("hand-kept", "warn", "A balance kept by hand is getting old", old.map((h) => `${h.text} (last set ${dateLong(h.date)})`).join("; "), "Look at that bank's app and update the balance in the app.");
   } else add("balance-sync", "warn", "The nightly balance sync has no result yet", "It runs every evening at 8 pm in the cloud.", "Open the routine “Life Ledger nightly balance sync” and run it once.");
+  // 6b2. Card statements: the loader runs on the Mac, so this cloud check is what notices when one never arrived
+  if (Array.isArray(state.cardStatements) && state.cardStatements.length) {
+    const late = Cards.lateStatements(state.cardStatements, today);
+    if (late.length) add("card-statements", "warn", late.length === 1 ? "A card statement is missing" : "Card statements are missing", late.map((l) => `${l.card}: none since ${dateLong(l.last)}, the next was expected about ${dateLong(l.expected)}`).join("; "), "Check the bill in the bank's app, then run “Load new bank and credit card statements” from the Scheduled tab on the Mac.");
+    else add("card-statements", "ok", "Card statements are up to date", "Every card's latest statement is loaded.");
+  }
   // 6c. The morning brief's own receipt (the cloud run at 10 am records it after the email is accepted); checked in the evening
   if (briefRun && briefRun.checkedOn) {
     if (briefRun.checkedOn < today) add("brief", "warn", "The morning brief did not go out today", `The last one was sent on ${dateLong(briefRun.checkedOn)}.`, "Open the routine “Life Ledger daily brief” and read its last run.");

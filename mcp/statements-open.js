@@ -37,6 +37,7 @@ async function main() {
     if (text) fs.writeFileSync(path.join(outDir, base + ".txt"), text);
     report.push({ source: it.source, id: it.messageId || "", opened: !!text, chars: text ? text.length : 0 });
   }
+  fs.writeFileSync(path.join(outDir, "_opened.json"), JSON.stringify(report));   // statements-run.js reports the ones that stayed shut
   console.log(JSON.stringify(report, null, 1));
 }
 if (require.main === module) main().catch((e) => { console.error(String(e.message || e)); process.exit(1); });

@@ -33,6 +33,10 @@ assert.ok(R.intact(out.html), "the html carries its length marker");
 const hand = (n) => good({ balanceSync: { checkedOn: WED, status: "ok", updated: [], held: [], byHand: [{ text: "Prafful banksaving Axis: not listed in INDmoney", date: day(n) }] } });
 assert.strictEqual(HW.check(hand(45)).problems.length, 0); assert.strictEqual(ids(HW.check(hand(46))), "hand-kept");
 
+// a card statement that never arrived: a month after the last one, plus a week's grace
+const cardOn = (date) => { const g = good(); g.state.cardStatements = [{ card: "Test Card", date, opening: 0, movement: 10, payments: 0, closing: 10 }]; return HW.check(g); };
+assert.strictEqual(cardOn("2026-09-14").problems.length, 0); assert.strictEqual(ids(cardOn("2026-09-13")), "card-statements");
+
 // cloud copy
 r = HW.check(good({ source: { fromCache: true, cachedAt: "2026-10-19T04:00:00Z", reason: "Gateway HTTP 404" } }));
 assert.strictEqual(ids(r), "cloud"); assert.strictEqual(r.status, "fail"); assert.ok(/saved copy from 19 Oct 2026/.test(r.problems[0].detail));
