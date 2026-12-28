@@ -186,3 +186,34 @@ const E = require("../sync-engine.js");
   assert.deepStrictEqual(out.skipped.filter((s) => s.field === "banksaving").map((s) => s.reason), ["big-fall", "no-match", "no-match", "no-match", "no-record"]);
   console.log("mcp-balance-sync bank matching passed");
 }
+
+// Balances the household keeps itself: left alone, and no nightly warning
+{
+  const bank = (id, note, value, owner = "Me") => ({ id, owner, value, date: "2026-11-01", note });
+  const ref = (list) => ({ fetchedAt: T, members: { Me: { savings_account: 1, savings_accounts: list } } });
+  const run = (rows, list) => B.plan({ banksaving: rows }, ref(list), { today: T });
+  let p = run([bank("a", "Axis savings account (told by the owner; not listed in INDmoney)", 700)], []);
+  assert.deepStrictEqual([p.skipped.length, p.changes.length, p.byHand.length], [0, 0, 1]);
+  assert.strictEqual(B.report(p, T).status, "ok", "nothing to nag about");
+  assert.strictEqual(B.report(p, T).byHand[0].date, "2026-11-01");
+  // A bank message is trusted over INDmoney for five days, not longer, and never from the future
+  const ago = (n) => { const d = new Date(Date.parse(T) - n * 864e5); return `${d.getUTCDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+  const mail = (n) => run([bank("a", `Axis savings account (per bank message ${ago(n)})`, 900)], [{ bank: "Axis Bank", value: 800 }]);
+  assert.deepStrictEqual([0, 5].map((n) => mail(n).byHand.length), [1, 1]);
+  assert.deepStrictEqual([6, -1].map((n) => mail(n).changes.map((c) => c.to)), [[800], [800]]);
+
+  // Money moved between own accounts
+  const two = (aTo, bTo) => run([bank("a", "Axis savings account", 100000), bank("b", "HDFC savings account", 20000)], [{ bank: "Axis Bank", value: aTo }, { bank: "HDFC Bank", value: bTo }]);
+  p = two(10000, 110000);
+  assert.deepStrictEqual(p.changes.map((c) => [c.id, c.from, c.to, c.date]).sort(), [["a", 100000, 10000, T], ["b", 20000, 110000, T]], "both sides of a transfer are taken together");
+  assert.strictEqual(p.skipped.length, 0);
+  p = two(10000, 60000);
+  assert.strictEqual(p.changes.length, 0, "half a transfer is never taken");
+  assert.deepStrictEqual(p.skipped.map((s) => s.reason).sort(), ["big-fall", "rise-waits"]);
+  p = two(10000, 21000);
+  assert.deepStrictEqual(p.changes.map((c) => c.id), ["b"], "a small rise has nothing to do with it");
+  p = two(100000, 90000);
+  assert.deepStrictEqual(p.changes.map((c) => c.id), ["b"], "a rise with no fall is taken as before");
+  assert.deepStrictEqual(two(10000, 108200).skipped.length, 0, "2% apart still agrees"); assert.strictEqual(two(10000, 108199).changes.length, 0, "just over 2% does not");
+  console.log("mcp-balance-sync own accounts and transfers passed");
+}

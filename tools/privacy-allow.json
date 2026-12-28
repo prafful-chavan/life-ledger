@@ -1,4 +1,5 @@
 [
+ "tests/isin-resolution.test.js|10450.5",
  "tests/e2e/run.js|10108",
  "tests/mcp-statements-ingest.test.js|15641",
  "tests/mcp-xlsx-read.test.js|19999",

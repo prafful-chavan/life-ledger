@@ -29,6 +29,10 @@ assert.strictEqual(HW.render(HW.check(good({ today: SUN })), { today: SUN }).sen
 assert.strictEqual(HW.render(r, { today: WED, force: true }).send, true, "force sends");
 assert.ok(R.intact(out.html), "the html carries its length marker");
 
+// a balance only the household can update is asked about after 45 days
+const hand = (n) => good({ balanceSync: { checkedOn: WED, status: "ok", updated: [], held: [], byHand: [{ text: "Prafful banksaving Axis: not listed in INDmoney", date: day(n) }] } });
+assert.strictEqual(HW.check(hand(45)).problems.length, 0); assert.strictEqual(ids(HW.check(hand(46))), "hand-kept");
+
 // cloud copy
 r = HW.check(good({ source: { fromCache: true, cachedAt: "2026-10-19T04:00:00Z", reason: "Gateway HTTP 404" } }));
 assert.strictEqual(ids(r), "cloud"); assert.strictEqual(r.status, "fail"); assert.ok(/saved copy from 19 Oct 2026/.test(r.problems[0].detail));

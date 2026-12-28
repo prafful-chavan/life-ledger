@@ -17,6 +17,7 @@ const isoOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 const hrs = (n) => (n >= 48 ? `${Math.round(n / 24)} days` : Math.round(n) === 1 ? "1 hour" : `${Math.round(n)} hours`);
 
 /** Prices are expected to be fresh on a working day; over a weekend or on Monday morning they can be ~3 days old. */
+const HAND_KEPT_DAYS = 45;   // a balance only the household can update is asked about after this long
 const FIRST_BRIEF_DUE = "2026-11-19";   // the cloud brief's first scheduled run is 18 Nov at 10 am; one day of grace
 
 function priceLimitHours(today) { const d = dayOfWeek(today); return d === 0 || d === 6 || d === 1 ? 84 : 40; }
@@ -82,6 +83,8 @@ function check(input) {
     else if (age > 2) add("balance-sync", "warn", "The nightly balance sync is overdue", `It last ran on ${dateLong(balanceSync.checkedOn)}.`, "Open the routine “Life Ledger nightly balance sync” and read its last run.");
     else if (balanceSync.status === "held") add("balance-sync", "warn", "The balance sync held some values back", held || "A value fell sharply or INDmoney showed nothing.", "Check the balance in the bank or broker app, then update it in the app.");
     else add("balance-sync", "ok", "Balances synced from INDmoney", `Last synced ${dateLong(balanceSync.checkedOn)}.`);
+    const old = (balanceSync.byHand || []).filter((h) => h.date && daysBetween(h.date, today) > HAND_KEPT_DAYS);
+    if (old.length) add("hand-kept", "warn", "A balance kept by hand is getting old", old.map((h) => `${h.text} (last set ${dateLong(h.date)})`).join("; "), "Look at that bank's app and update the balance in the app.");
   } else add("balance-sync", "warn", "The nightly balance sync has no result yet", "It runs every evening at 8 pm in the cloud.", "Open the routine “Life Ledger nightly balance sync” and run it once.");
   // 6c. The morning brief's own receipt (the cloud run at 10 am records it after the email is accepted); checked in the evening
   if (briefRun && briefRun.checkedOn) {

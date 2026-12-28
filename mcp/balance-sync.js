@@ -12,6 +12,9 @@ const FIELDS = Object.keys(MAP);
 const OWNERS = ["Me", "Wife"];
 const NAME = { Me: "Prafful", Wife: "Archana" };
 const MAX_FALL = 0.4; // a FALL bigger than this is shown for the household to confirm, not applied (a linked account can drop off); rises are applied
+const BIG_MOVE = 10000;   // rupees: a smaller rise is never held back while a fall is waiting
+const MAIL_DAYS = 5;      // a balance taken from the bank's own message is newer than INDmoney's for about this long
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const validISO = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || "")) && !Number.isNaN(Date.parse(s));
 const num = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
 
@@ -24,6 +27,38 @@ function bankKey(name) {
   return t.replace(/\b(bank|ltd|limited)\b/g, "").replace(/[^a-z0-9]/g, "");
 }
 
+/**
+ * Records the household keeps itself. The note says so: "... not listed in INDmoney" (always), or "... per bank message
+ * 27 Dec 2026" (for MAIL_DAYS days, while INDmoney is still behind the bank). They are left alone without a warning.
+ */
+function keptByHand(row, today) {
+  const note = String((row && row.note) || "");
+  if (/not listed in INDmoney/i.test(note)) return "not listed in INDmoney";
+  const m = /per bank message (\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4})/i.exec(note), mon = m ? MONTHS.indexOf(m[2].toLowerCase()) : -1;
+  if (mon < 0) return "";
+  const age = (Date.parse(today) - Date.UTC(Number(m[3]), mon, Number(m[1]))) / 864e5;
+  return age >= 0 && age <= MAIL_DAYS ? "the bank's own message is newer" : "";
+}
+
+/**
+ * Money moved between the household's own accounts shows as a fall in one and a rise in another. Taking only the rise would
+ * count it twice, so both sides are taken together when they agree, and otherwise the big rises wait with the fall.
+ */
+function settleTransfers(changes, skipped) {
+  const isBank = (x) => x.field === "banksaving";
+  const falls = skipped.filter((x) => isBank(x) && x.reason === "big-fall" && x.from - x.to >= BIG_MOVE);
+  const rises = changes.filter((x) => isBank(x) && x.to - x.from >= BIG_MOVE);
+  if (!falls.length || !rises.length) return { changes, skipped };
+  const down = falls.reduce((t, x) => t + x.from - x.to, 0), up = rises.reduce((t, x) => t + x.to - x.from, 0);
+  if (Math.abs(down - up) <= Math.max(1000, down * 0.02)) {
+    return { changes: changes.concat(falls.map((x) => ({ field: x.field, owner: x.owner, id: x.id, from: Math.round(x.from), to: x.to, date: x.date }))), skipped: skipped.filter((x) => !falls.includes(x)) };
+  }
+  return {
+    changes: changes.filter((x) => !rises.includes(x)),
+    skipped: skipped.concat(rises.map((x) => ({ field: x.field, owner: x.owner, reason: "rise-waits", from: x.from, to: x.to, text: `${NAME[x.owner]} ${x.field}: ₹${x.from} to ₹${x.to} waits, because another account fell at the same time and the money must not be counted twice` }))),
+  };
+}
+
 /** Why a new value must not replace the old one, or the change to make. */
 function judge({ field, owner, row, raw, who, today, maxFall }) {
   const from = num(row.value), to = num(raw);
@@ -31,15 +66,15 @@ function judge({ field, owner, row, raw, who, today, maxFall }) {
   if (to === 0 && from > 0) return { skip: { field, owner, reason: "zero", from, text: `${who}: INDmoney shows 0 but the app has ₹${Math.round(from)}; left alone (a linked account may have dropped off)` } };
   const next = Math.round(to);
   if (Number.isFinite(from) && Math.round(from) === next) return { same: { field, owner, id: row.id, value: next } };
-  if (Number.isFinite(from) && from > 0 && (from - next) / from > maxFall) return { skip: { field, owner, reason: "big-fall", from, to: next, text: `${who}: ₹${Math.round(from)} to ₹${next} is a fall of more than ${Math.round(maxFall * 100)}%; not applied, please confirm` } };
+  if (Number.isFinite(from) && from > 0 && (from - next) / from > maxFall) return { skip: { field, owner, id: row.id, date: today, reason: "big-fall", from, to: next, text: `${who}: ₹${Math.round(from)} to ₹${next} is a fall of more than ${Math.round(maxFall * 100)}%; not applied, please confirm` } };
   return { change: { field, owner, id: row.id, from: Math.round(from) || 0, to: next, date: today } };
 }
 
 function plan(data, ref, { today, maxFall = MAX_FALL } = {}) {
-  const changes = [], skipped = [], same = [], problems = [];
+  const changes = [], skipped = [], same = [], problems = [], byHand = [];
   if (!validISO(today)) throw new Error("today must be YYYY-MM-DD");
-  if (!ref || !ref.members || typeof ref.members !== "object") { problems.push("The INDmoney copy is missing"); return { changes, skipped, same, problems, status: "bad-reference" }; }
-  if (ref.fetchedAt !== today) { problems.push(`The INDmoney copy is from ${ref.fetchedAt || "an unknown day"}, not today`); return { changes, skipped, same, problems, status: "bad-reference" }; }
+  if (!ref || !ref.members || typeof ref.members !== "object") { problems.push("The INDmoney copy is missing"); return { changes, skipped, same, problems, byHand, status: "bad-reference" }; }
+  if (ref.fetchedAt !== today) { problems.push(`The INDmoney copy is from ${ref.fetchedAt || "an unknown day"}, not today`); return { changes, skipped, same, problems, byHand, status: "bad-reference" }; }
   for (const field of FIELDS) {
     for (const owner of OWNERS) {
       const rows = ((data && data[field]) || []).filter((r) => r && r.owner === owner);
@@ -53,7 +88,9 @@ function plan(data, ref, { today, maxFall = MAX_FALL } = {}) {
         for (const row of rows) {
           const key = bankKey(row.note), found = accounts.filter((x) => bankKey(x.bank) === key);
           const label = `${who} ${String(row.note || "").replace(/ savings account.*$/i, "") || "record"}`;
-          if (!key || found.length !== 1 || rows.filter((r) => bankKey(r.note) === key).length !== 1) skipped.push({ field, owner, reason: "no-match", text: `${label}: no single matching account in INDmoney` });
+          const why = keptByHand(row, today);
+          if (why) byHand.push({ field, owner, id: row.id, date: row.date, text: `${label}: ${why}` });
+          else if (!key || found.length !== 1 || rows.filter((r) => bankKey(r.note) === key).length !== 1) skipped.push({ field, owner, reason: "no-match", text: `${label}: no single matching account in INDmoney` });
           else take(judge({ field, owner, row, raw: found[0].value, who: label, today, maxFall }));
         }
         for (const x of accounts) if (num(x.value) > 0 && !rows.some((r) => bankKey(r.note) === bankKey(x.bank))) skipped.push({ field, owner, reason: "no-record", to: num(x.value), text: `${who}: INDmoney has ${x.bank} with ₹${Math.round(num(x.value))} but the app has no record for it` });
@@ -64,7 +101,7 @@ function plan(data, ref, { today, maxFall = MAX_FALL } = {}) {
       take(judge({ field, owner, row: rows[0], raw, who, today, maxFall }));
     }
   }
-  return { changes, skipped, same, problems, status: "ok" };
+  return { ...settleTransfers(changes, skipped), same, problems, byHand, status: "ok" };
 }
 
 /** Returns a copy of data with only value and date changed on the planned records. */
@@ -110,6 +147,7 @@ function report(p, today) {
     same: p.same.length,
     held: p.skipped.map((x) => ({ owner: x.owner, field: x.field, label: LABEL[x.field], reason: x.reason, text: x.text })),
     problems: p.problems.slice(0, 3),
+    byHand: (p.byHand || []).map((x) => ({ owner: x.owner, field: x.field, label: LABEL[x.field], date: x.date || "", text: x.text })),
   };
 }
 
@@ -120,4 +158,4 @@ function summary(p) {
   return bits.join(", ");
 }
 
-module.exports = { MAP, FIELDS, MAX_FALL, LABEL, bankKey, plan, apply, onlyValuesChanged, report, summary };
+module.exports = { keptByHand, MAP, FIELDS, MAX_FALL, LABEL, bankKey, plan, apply, onlyValuesChanged, report, summary };

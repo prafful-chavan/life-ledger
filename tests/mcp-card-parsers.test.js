@@ -105,6 +105,49 @@ test("iciCard flags lines that miss the closing balance, and foreign text", () =
   assert.equal(P.iciCard("x").ok, false);
 });
 
+// The lettered font: B..K stand for 1..9 and 0; every figure is drawn twice, and the plain numbers on the rows are not the amounts.
+const LETTERED = (closing, secondAmount = "CKK.KK") => `
+                   STATEMENT DATE
+             December 20, 2026
+                 PAYMENT DUE DATE
+                January 7, 2027
+                     Total Amount due                 Previous Balance          Purchases / Charges       Cash Advances        Payments / Credits
+                        \` ${closing}
+                       \`${closing}                      \`BKK.KK
+                                                         \` BKK.KK                \`CFK.KK
+                                                                                  \` CFK.KK                \`K.KK
+                                                                                                           \` K.KK               \`BKK.KK
+                                                                                                                                \` BKK.KK
+                   Minimum Amount due                                      CREDIT SUMMARY
+                           \`FK.KK
+                            FK.KK                        Credit Limit
+                                                         \`B,KKK.KK
+                                                 4000XXXXXXXX1111
+                                                 07/12/2026              10000000001                BBPS Payment received                        0                22.22
+                                                                                                                                                              BKK.KK CR
+
+                                                 08/12/2026              10000000002                SHOP CITY IN                                 2                 33.33
+                                                                                                                                                              FK.KK
+                                                 15/12/2026              10000000003                OTHER SHOP IN                                 30                ${secondAmount}
+                                                                                                                                                                 111.11
+     Total Points earned*                                32
+  Statement period : November 21, 2026 to December 20, 2026
+`;
+test("iciCard reads the lettered font, ignores the stray plain numbers, and still proves the sums", () => {
+  const r = P.iciCard(LETTERED("CFK.KK"));
+  assert.deepEqual(r.problems, []);
+  assert.equal(r.ok, true);
+  assert.deepEqual([r.statement.opening, r.statement.purchases, r.statement.credits, r.statement.closing, r.statement.minDue, r.statement.points], [100, 250, 100, 250, 50, 32]);
+  assert.deepEqual(r.lines.map((l) => [l.date, l.amount]), [["2026-12-07", -100], ["2026-12-08", 50], ["2026-12-15", 200]]);
+  assert.equal(r.statement.dueDate, "2027-01-07");
+});
+test("iciCard never passes a lettered statement whose sums do not agree", () => {
+  assert.equal(P.iciCard(LETTERED("CGK.KK")).ok, false, "wrong total");
+  assert.equal(P.iciCard(LETTERED("CFK.KK", "DKK.KK")).ok, false, "wrong line");
+  assert.equal(P.iciCard(LETTERED("CFK.KK", "200.00")).ok, false, "a plain number is never taken as the amount");
+  assert.equal(P.iciCard(LETTERED("CFK.KK").replace("\`K.KK", "\`X.XX")).ok, false, "a figure that cannot be read");
+});
+
 const AU = (closing) => `
 Statement for your credit card ending with 1234 (24 Oct - 23 Nov 2026)
   Total bill amount                                     Minimum amount due                                                                ₹1,000.00

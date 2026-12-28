@@ -66,9 +66,38 @@ const check = (opening, add, sub, closing, lines, problems, tol) => {
   if (add != null && Math.abs(r2(opening + add - sub) - closing) > t) problems.push("summary box does not add up");
 };
 
+/**
+ * From December 2026 ICICI's PDF draws its amounts with a font whose letters B..K stand for 1..9 and 0, so the text comes out as
+ * "B,CDE.FG" for 1,234.56. Plain numbers on such rows are NOT the bill's amounts and are dropped. The result is still proven by the
+ * statement's own sums like any other, so a changed font is reported as unreadable and never guessed.
+ */
+const LETTERED = /`\s?[B-K][B-K,]*\.[B-K]{2}(?![A-Za-z])/;
+const unletter = (s) => s.replace(/[B-K]/g, (c) => String((c.charCodeAt(0) - 65) % 10));
+function plainIcici(t) {
+  const start = t.indexOf("Previous Balance"), end = t.indexOf("CREDIT SUMMARY");
+  if (start < 0 || end < start || !LETTERED.test(t.slice(start, end))) return t;
+  const amounts = (part) => part.split("\n").flatMap((row) => [...row.matchAll(/`([B-K][B-K,]*\.[B-K]{2})(?![A-Za-z])/g)].map((m) => ({ at: m.index, v: unletter(m[1]) }))).sort((a, b) => a.at - b.at).map((x) => x.v);
+  const five = amounts(t.slice(start, end)), min = amounts(t.slice(end, end + 700))[0];
+  if (five.length !== 5) return t;   // each figure must be there exactly once, left to right
+  const rows = t.slice(end).split("\n"), lines = [];
+  for (let i = 0; i < rows.length; i++) {
+    const m = /^\s*(\d{2}\/\d{2}\/\d{4}\s+\d{9,}\s+.+?\s{2,}-?\d+)(?=\s|$)/.exec(rows[i]);
+    if (!m) continue;
+    let found = null;                // the amount is on the row itself or on the next line that has any text
+    for (let k = i; k < rows.length && !found; k++) {
+      if (k > i && /^\s*\d{2}\/\d{2}\/\d{4}\s/.test(rows[k])) break;
+      const rest = k === i ? rows[k].slice(m[0].length) : rows[k];
+      found = /(?:^|\s)([B-K][B-K,]*\.[B-K]{2})( CR)?\s*$/.exec(rest);
+      if (k > i && rest.trim()) break;
+    }
+    lines.push(found ? `${m[1]}    ${unletter(found[1])}${found[2] || ""}` : "");
+  }
+  return `${t.slice(0, start)}Previous Balance\n${five.join("   ")}\n${min ? `Minimum Amount due\n${min}\n` : ""}${lines.join("\n")}\n${t.slice(end).split("\n").filter((r) => !/^\s*\d{2}\/\d{2}\/\d{4}\s+\d{9,}/.test(r)).join("\n")}`;
+}
+
 /** ICICI Bank credit card. */
 function iciCard(text) {
-  const t = String(text || ""), problems = [], bad = (m) => ({ statement: null, lines: [], ok: false, problems: [m] });
+  const t = plainIcici(String(text || "")), problems = [], bad = (m) => ({ statement: null, lines: [], ok: false, problems: [m] });
   const per = /Statement period\s*:\s*([A-Za-z]+) (\d{1,2}), (\d{4}) to ([A-Za-z]+) (\d{1,2}), (\d{4})/.exec(t);
   const sd = /STATEMENT DATE[\s\S]{0,400}?([A-Z][a-z]+) (\d{1,2}), (\d{4})/.exec(t);
   const due = /PAYMENT DUE DATE[\s\S]{0,900}?([A-Z][a-z]+) (\d{1,2}), (\d{4})/.exec(t);
