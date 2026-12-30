@@ -178,7 +178,7 @@ const E = require("../sync-engine.js");
   assert.notStrictEqual(B.bankKey("Bank of Maharashtra"), B.bankKey("Bank of India"));
   assert.strictEqual(B.bankKey("ICICI Bank"), B.bankKey("ICICI savings account"));
   assert.strictEqual(B.bankKey("IDFC First Bank"), B.bankKey("IDFC First savings account"));
-  const rows = [["a", "SBI", 1000], ["b", "ICICI", 2000], ["c", "Old", 50], ["d", "Axis", 100], ["e", "HDFC", 100], ["f", "HDFC", 100]]
+  const rows = [["a", "SBI", 1000], ["b", "ICICI", 30000], ["c", "Old", 50], ["d", "Axis", 100], ["e", "HDFC", 100], ["f", "HDFC", 100]]
     .map(([id, bank, value]) => ({ id, owner: "Me", value, date: "2026-11-01", note: `${bank} savings account (x)` }));
   const out = B.plan({ banksaving: rows }, { fetchedAt: T, members: { Me: { savings_account: 9, savings_accounts: [{ bank: "State Bank Of India", value: 1500.4 }, { bank: "ICICI Bank", value: 100 }, { bank: "Axis Bank", value: 100 }, { bank: "HDFC Bank", value: 300 }, { bank: "Yes Bank", value: 70 }] } } }, { today: T });
   assert.deepStrictEqual(out.changes.filter((c) => c.field === "banksaving").map((c) => [c.id, c.to]), [["a", 1500]]);
@@ -196,11 +196,17 @@ const E = require("../sync-engine.js");
   assert.deepStrictEqual([p.skipped.length, p.changes.length, p.byHand.length], [0, 0, 1]);
   assert.strictEqual(B.report(p, T).status, "ok", "nothing to nag about");
   assert.strictEqual(B.report(p, T).byHand[0].date, "2026-11-01");
-  // A bank message is trusted over INDmoney for five days, not longer, and never from the future
+  // A bank message is trusted over INDmoney that day and the next, not longer, and never from the future
   const ago = (n) => { const d = new Date(Date.parse(T) - n * 864e5); return `${d.getUTCDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
   const mail = (n) => run([bank("a", `Axis savings account (per bank message ${ago(n)})`, 900)], [{ bank: "Axis Bank", value: 800 }]);
-  assert.deepStrictEqual([0, 5].map((n) => mail(n).byHand.length), [1, 1]);
-  assert.deepStrictEqual([6, -1].map((n) => mail(n).changes.map((c) => c.to)), [[800], [800]]);
+  assert.deepStrictEqual([0, 1].map((n) => mail(n).byHand.length), [1, 1]);
+  assert.deepStrictEqual([2, -1].map((n) => mail(n).changes.map((c) => c.to)), [[800], [800]]);
+
+  // Everyday spending from a small balance is taken; a fall of 10,000 rupees or more and over 40% still asks
+  const fall = (from, to) => run([bank("a", "Axis savings account", from)], [{ bank: "Axis Bank", value: to }]);
+  assert.deepStrictEqual(fall(12000, 2001).changes.map((c) => c.to), [2001]);
+  assert.deepStrictEqual(fall(12000, 2000).skipped.map((c) => c.reason), ["big-fall"]);
+  assert.deepStrictEqual(fall(12000, 0).skipped.map((c) => c.reason), ["zero"], "an account that dropped off is never set to 0");
 
   // Money moved between own accounts
   const two = (aTo, bTo) => run([bank("a", "Axis savings account", 100000), bank("b", "HDFC savings account", 20000)], [{ bank: "Axis Bank", value: aTo }, { bank: "HDFC Bank", value: bTo }]);

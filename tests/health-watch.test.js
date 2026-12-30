@@ -33,6 +33,14 @@ assert.ok(R.intact(out.html), "the html carries its length marker");
 const hand = (n) => good({ balanceSync: { checkedOn: WED, status: "ok", updated: [], held: [], byHand: [{ text: "Prafful banksaving Axis: not listed in INDmoney", date: day(n) }] } });
 assert.strictEqual(HW.check(hand(45)).problems.length, 0); assert.strictEqual(ids(HW.check(hand(46))), "hand-kept");
 
+// a price source that still answers but hands out an old NAV; and expenses waiting for a yes
+const navOn = (navDate, extra) => { const g = good(); g.state = { ...g.state, mutualFunds: (g.state.mutualFunds || []).map((r) => ({ ...r, navDate })), ...extra }; return g; };
+{ const base = HW.check(good()).problems.length, t = Date.parse(good().today) / 864e5, R = require("../mcp/daily-refresh.js");
+  const back = (n) => { let d = t; while (R.weekdaysBetween(d, t) < n) d--; const x = new Date(d * 864e5); return `${String(x.getUTCDate()).padStart(2, "0")}-${String(x.getUTCMonth() + 1).padStart(2, "0")}-${x.getUTCFullYear()}`; };
+  assert.ok(good().state.mutualFunds.length > 0);
+  assert.strictEqual(HW.check(navOn(back(3))).problems.length, base); assert.ok(/nav-date/.test(ids(HW.check(navOn(back(4))))));
+  assert.ok(/expenses-waiting/.test(ids(HW.check(navOn(back(1), { spendingImport: { ids: [], waiting: 36 } }))))); }
+
 // a card statement that never arrived: a month after the last one, plus a week's grace
 const cardOn = (date) => { const g = good(); g.state.cardStatements = [{ card: "Test Card", date, opening: 0, movement: 10, payments: 0, closing: 10 }]; return HW.check(g); };
 assert.strictEqual(cardOn("2026-09-14").problems.length, 0); assert.strictEqual(ids(cardOn("2026-09-13")), "card-statements");

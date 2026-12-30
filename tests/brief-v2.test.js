@@ -119,7 +119,7 @@ assert.ok(!D.holdingsVsMarket({ funds: { rows: [fund("Sold Fund", "Me", 0, 50)] 
   assert.ok(/<meta charset="utf-8">/.test(r.html), "declares its encoding");
   assert.ok(/Net worth down ₹12,000 today on markets · 3 things to do · no exercise for 9 days\./.test(txt), "verdict");
   assert.ok(/WEALTH ₹50 L −₹12,000 today · \+₹2 L this month/i.test(txt), "wealth tile");
-  assert.ok(/SAVED IN FEBRUARY 75% ₹1,20,000 of ₹1,60,000 salary/i.test(txt));
+  assert.ok(/SAVED IN FEBRUARY 75% ₹1,20,000 left of January's salary, ₹1,60,000/i.test(txt));
   assert.ok(/INVESTED THIS MONTH ₹30,000 of ₹50,000 target · 50% of month gone/i.test(txt));
   assert.ok(/Health 80 kg 0 workouts this week · last 9d ago · weighed 40d ago/.test(txt), "stale weight is said out loud");
   const one = strip(D.renderDay(pack({ fitness: { body: { weightKg: 80 }, sessions: { last7Days: 1, last30Days: 3, daysSinceLast: 0 } } }), { now: TODAY }).html);

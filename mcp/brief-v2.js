@@ -191,7 +191,7 @@ function dayModel(pack, today) {
   const T = (key, label, big, sub, tone) => ({ key, label, big, sub, tone: tone || null });
   const tiles = [
     T("wealth", "Wealth", compact(nw.netWorth), `${signed(delta)} today${mc ? ` · ${signed(mc.change)} this month` : ""}`),
-    sav ? T("saved", `Saved in ${monthName(sav.month)}`, `${sav.pct.toFixed(0)}%`, `${inr(sav.salary - sav.spent)} of ${inr(sav.salary)} salary`, sav.pct >= 50 ? "good" : sav.pct >= 20 ? "warn" : "bad")
+    sav ? T("saved", `Saved in ${monthName(sav.month)}`, `${sav.pct.toFixed(0)}%`, `${inr(sav.salary - sav.spent)} left of ${monthName(prevMonth(sav.month + "-01"))}'s salary, ${inr(sav.salary)}`, sav.pct >= 50 ? "good" : sav.pct >= 20 ? "warn" : "bad")
       : T("saved", "Saved last month", "—", "no finished month yet"),
     investedTile(T, pack.investedThisMonth, sipDone, sipTarget, num(sip.monthElapsedPct)),
     has(body.weightKg) || has(sess.daysSinceLast)

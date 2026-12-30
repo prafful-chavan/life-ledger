@@ -9,7 +9,7 @@
  * when something needs attention, plus a short "all healthy" note on Sundays.
  */
 const { kit } = require("./brief-render.js");
-const Cards = require("../cards-core.js");
+const Cards = require("../cards-core.js"), Refresh = require("./daily-refresh.js");
 const { card, chip, h2, small, wrap, sealed, esc, dateLong, daysBetween } = kit;
 
 const num = (v) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
@@ -48,6 +48,17 @@ function check(input) {
     if (h > limit * (key === "goldHoursOld" ? 1.5 : 1)) add("price-" + key, "warn", `${label} ${be} ${hrs(h)} old`, `They normally refresh whenever the app is open. Older than ${hrs(limit)} on ${dayOfWeek(today) === 1 || dayOfWeek(today) === 0 || dayOfWeek(today) === 6 ? "a weekend" : "a working day"} means a source failed or the app was not opened.`, "Open the app and press Refresh prices. If one source stays old, tell me which.");
     else add("price-" + key, "ok", `${label} ${be} fresh`, `${hrs(h)} old.`);
   }
+
+  // 2b. The price's own date: a source can answer every hour and still hand out last week's NAV
+  const navDays = (state.mutualFunds || []).map((r) => Refresh.dayNo(r.navDate)).filter(Number.isFinite);
+  if (navDays.length) {
+    const newest = Math.max(...navDays), late = Refresh.weekdaysBetween(newest, Date.parse(today) / 864e5);
+    if (late > 3) add("nav-date", "warn", "Fund prices are from an old day", `The newest fund price is from ${dateLong(isoOf(newest * 864e5))}, ${late} working days ago.`, "Ask Claude to look at the fund price source.");
+    else add("nav-date", "ok", "Fund prices are from a recent day", `The newest is from ${dateLong(isoOf(newest * 864e5))}.`);
+  }
+  // 2c. Expenses changed in the Spending app that nobody has confirmed
+  const waiting = num((state.spendingImport || {}).waiting);
+  if (waiting) add("expenses-waiting", "warn", `${waiting} changed expenses are waiting`, "They were edited or deleted in the Spending app, so the old copies may be counted twice here.", "In the app: Settings, Spending app import, Import now, then confirm.");
 
   // 3. Holdings without a price (a purchase that never got priced is silently valued at cost or zero)
   const noPriceStocks = (state.stocks || []).filter((s) => num(s.quantity) > 0 && !(num(s.currentPrice) > 0));

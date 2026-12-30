@@ -57,8 +57,11 @@ function realBuilder(env) {
 }
 
 if (require.main === module) {
+  const env = process.env, argv = process.argv.slice(2), login = Common.login(env);
+  // new expenses and fund prices first, so the brief is written from today's figures; if that fails the brief still goes out
+  const fresh = login.gatewayUrl && login.password && argv.includes("--build") !== argv.includes("--send") ? require("./daily-refresh.js").safely(login, console.error) : Promise.resolve();
   const hard = setTimeout(() => { console.error("Gave up: the brief took more than 8 minutes"); process.exit(EXIT.build); }, 8 * 60 * 1000);
-  run({ argv: process.argv.slice(2), buildBrief: realBuilder(process.env), deliver: Common.deliverer(process.env), receipt: Common.fieldWriter(process.env, "briefRun") })
+  fresh.then(() => run({ argv, buildBrief: realBuilder(process.env), deliver: Common.deliverer(process.env), receipt: Common.fieldWriter(process.env, "briefRun") }))
     .then((code) => { clearTimeout(hard); process.exit(code); })
     .catch((e) => { console.error(e.message); process.exit(EXIT.build); });
 }

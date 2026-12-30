@@ -4,6 +4,7 @@
  *   node mcp/balance-sync-run.js [--dry-run]
  * Reads ~/.life-ledger-mcp/indmoney-balances.json (written just before by the nightly task), plans the change against the
  * freshly pulled vault, and (unless --dry-run) writes only value and date on those records. Password from the keychain.
+ * Then daily-refresh.js brings in new expenses and fund prices (skip with --balances-only).
  */
 const fs = require("fs"), os = require("os"), path = require("path");
 const V = require("./vault-client.js"), kc = require("./keychain.js"), B = require("./balance-sync.js");
@@ -32,4 +33,5 @@ const DIR = process.env.LL_DIR || path.join(os.homedir(), ".life-ledger-mcp");
   show(last);
   if (last.status !== "ok") process.exitCode = 1;
   console.log(`Saved to the vault (rev ${r.rev}).`);
+  if (!process.argv.includes("--balances-only")) await require("./daily-refresh.js").safely({ gatewayUrl: cfg.gatewayUrl, password });
 })().catch((e) => { console.error(e.message); process.exit(1); });

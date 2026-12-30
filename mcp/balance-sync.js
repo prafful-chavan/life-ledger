@@ -13,7 +13,7 @@ const OWNERS = ["Me", "Wife"];
 const NAME = { Me: "Prafful", Wife: "Archana" };
 const MAX_FALL = 0.4; // a FALL bigger than this is shown for the household to confirm, not applied (a linked account can drop off); rises are applied
 const BIG_MOVE = 10000;   // rupees: a smaller rise is never held back while a fall is waiting
-const MAIL_DAYS = 5;      // a balance taken from the bank's own message is newer than INDmoney's for about this long
+const MAIL_DAYS = 1;      // a balance taken from the bank's own message is kept for that day and the next; INDmoney catches up within hours
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const validISO = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || "")) && !Number.isNaN(Date.parse(s));
 const num = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
@@ -66,7 +66,9 @@ function judge({ field, owner, row, raw, who, today, maxFall }) {
   if (to === 0 && from > 0) return { skip: { field, owner, reason: "zero", from, text: `${who}: INDmoney shows 0 but the app has ₹${Math.round(from)}; left alone (a linked account may have dropped off)` } };
   const next = Math.round(to);
   if (Number.isFinite(from) && Math.round(from) === next) return { same: { field, owner, id: row.id, value: next } };
-  if (Number.isFinite(from) && from > 0 && (from - next) / from > maxFall) return { skip: { field, owner, id: row.id, date: today, reason: "big-fall", from, to: next, text: `${who}: ₹${Math.round(from)} to ₹${next} is a fall of more than ${Math.round(maxFall * 100)}%; not applied, please confirm` } };
+  // money leaves a savings account every day: a fall is only questioned when it is big in rupees too
+  const everyday = field === "banksaving" && from - next < BIG_MOVE;
+  if (Number.isFinite(from) && from > 0 && !everyday && (from - next) / from > maxFall) return { skip: { field, owner, id: row.id, date: today, reason: "big-fall", from, to: next, text: `${who}: ₹${Math.round(from)} to ₹${next} is a fall of more than ${Math.round(maxFall * 100)}%; not applied, please confirm` } };
   return { change: { field, owner, id: row.id, from: Math.round(from) || 0, to: next, date: today } };
 }
 

@@ -1,0 +1,86 @@
+// New expenses and fund prices without a device: pure rules, then the whole step against a made-up household and a stand-in gateway.
+const test = require("node:test"), assert = require("node:assert/strict"), http = require("http"), path = require("path"), crypto = require("crypto");
+const D = require("../mcp/daily-refresh.js"), V = require("../mcp/vault-client.js"), Core = require("../spending-core.js");
+const PW = "test-only-password", NOW = Date.parse("2026-03-10T14:30:00Z"), TODAY = "2026-03-10";
+const LIST = "Scheme Code;ISIN;ISIN2;Scheme Name;Net Asset Value;Date\n\nOpen Ended\n101;INF1;-;Alpha Fund;110.5;09-Mar-2026\r\n102;INF2;-;Beta Fund;Direct;Growth;20;06-Mar-2026\n103;INF3;-;Gamma;N.A.;09-Mar-2026\n104;INF4;-;Delta;200;09-Mar-2026\n";
+const row = (id, code, nav, date, units = 10) => ({ id, fundName: "F" + code, schemeCode: code, units, nav: 90, latestNav: nav, navDate: date, navFetchedAt: 1, prevNav: 1, currentValue: units * nav });
+
+test("AMFI's list: extra columns, line ends and rows without a price", () => {
+  const m = D.parseAmfi(LIST);
+  assert.deepEqual([...m.keys()], [101, 102, 104]); assert.deepEqual(m.get(101), { nav: 110.5, date: "09-03-2026" }); assert.equal(m.get(102).nav, 20);
+});
+test("a newer NAV is taken; the same, an older, a future or an unbelievable one is not", () => {
+  const m = D.parseAmfi(LIST), plan = (r, today = TODAY) => D.planNavs([r], m, { now: NOW, today });
+  assert.deepEqual(plan(row("a", 101, 108, "06-03-2026")).rows[0], { ...row("a", 101, 108, "06-03-2026"), latestNav: 110.5, navDate: "09-03-2026", navFetchedAt: NOW, prevNav: 108, currentValue: 1105 });
+  assert.equal(plan(row("a", 101, 108, "04-03-2026")).rows[0].prevNav, null, "after a gap the day's change is not known");
+  for (const d of ["09-03-2026", "10-03-2026"]) assert.equal(plan(row("a", 101, 108, d)).updated, 0);
+  assert.equal(plan(row("a", 101, 108, "05-03-2026"), "2026-03-08").updated, 0, "dated after today");
+  const odd = plan(row("a", 104, 100, "06-03-2026")); assert.equal(odd.updated, 0); assert.deepEqual(odd.refused, ["F104"]);
+  assert.equal(plan(row("a", 999, 100, "06-03-2026")).updated, 0);
+});
+test("working days between two dates", () => { assert.equal(D.weekdaysBetween(D.dayNo("06-03-2026"), D.dayNo("09-03-2026")), 1); assert.equal(D.weekdaysBetween(D.dayNo("05-03-2026"), D.dayNo("10-03-2026")), 3); });
+
+const exp = (i, extra = {}) => ({ id: "sp-r" + i, date: "2026-02-" + String((i % 27) + 1).padStart(2, "0"), category: "Food", paidBy: "Me", amount: 10 + i, note: "n" + i, ...extra });
+const many = (n) => Array.from({ length: n }, (_, i) => exp(i));
+const base = (n = 60) => ({ expenses: many(n), spendingImport: { ids: many(n).map((e) => e.id), file: "h0", importedAt: "x", sources: { meFileHash: "h0", meDevices: 1 }, tagMigrated: true } });
+const go = (data, incoming, files = [{ hash: "h1" }]) => D.planExpenses(data, D.SOURCES[0], files, incoming, { today: TODAY, at: "now" });
+
+test("expenses: new rows are added once, tomorrow's wait, a few edits are mirrored", () => {
+  const fresh = exp(900, { date: TODAY }), p = go(base(), many(60).concat(fresh, exp(901, { date: "2026-03-11" })));
+  assert.equal(p.added, 1); assert.equal(p.data.expenses.length, 61); assert.equal(p.data.spendingImport.file, "h1"); assert.equal(p.data.spendingImport.tagMigrated, true);
+  assert.equal(go(p.data, many(60).concat(fresh)).data, undefined, "a second run changes nothing");
+  const lost = base(); lost.expenses.push(fresh); assert.equal(go(lost, many(60).concat(fresh)).added, 0, "a row that is already there is never doubled, even if its id was forgotten");
+  const e = go(base(), many(60).slice(2).concat(fresh)); assert.equal(e.removed, 2); assert.ok(!e.data.spendingImport.ids.includes("sp-r0"));
+});
+test("expenses: anything doubtful is left and counted", () => {
+  const big = go(base(200), many(200).slice(30)); assert.equal(big.removed, 0); assert.equal(big.waiting, 30);
+  const half = go(base(), many(10)); assert.equal(half.removed, 0); assert.match(half.why, /incomplete/);
+  const two = base(); two.spendingImport.sources.meDevices = 2; assert.match(go(two, many(59)).why, /device/);
+  assert.match(go({ expenses: [], spendingImport: { ids: [] } }, many(5)).why, /never imported/);
+  const same = base(); same.expenses.push({ ...exp(1), id: "spw-x", paidBy: "Wife" });
+  assert.match(D.planExpenses(same, D.SOURCES[1], [{ hash: "h0" }], many(60), { today: TODAY, at: "now" }).why, /other person/);
+});
+test("the guard: only imported expenses and price fields may change", () => {
+  const b = { ...base(3), goals: [1], mutualFunds: [row("a", 101, 100, "06-03-2026")] }; b.expenses.push({ id: "typed-1", amount: 5 });
+  const but = (o) => D.onlyRefreshed(b, { ...b, ...o });
+  assert.ok(but({ expenses: b.expenses.slice(1) })); assert.ok(but({ mutualFunds: [{ ...b.mutualFunds[0], latestNav: 5 }] }));
+  assert.ok(!but({ expenses: b.expenses.slice(0, 3) }), "a typed row is never removed"); assert.ok(!but({ expenses: b.expenses.concat({ id: "typed-2" }) }));
+  assert.ok(!but({ expenses: b.expenses.map((e, i) => (i ? e : { ...e, amount: 1 })) })); assert.ok(!but({ expenses: b.expenses.concat(b.expenses[0]) }));
+  assert.ok(!but({ mutualFunds: [{ ...b.mutualFunds[0], units: 11 }] })); assert.ok(!but({ mutualFunds: [] })); assert.ok(!but({ goals: [2] }));
+});
+
+async function world({ amfiOk = true, snapshotOk = true, drop = 0 } = {}) {
+  const SQL = await require("../vendor/sqljs-1.8.0/sql-wasm.js")({ locateFile: (f) => path.join(__dirname, "../vendor/sqljs-1.8.0", f) });
+  const secs = (iso) => Date.parse(iso + "T06:00:00Z") / 1000 - 978307200;
+  const rows = Array.from({ length: 30 }, (_, i) => [i + 1, 100 + i, secs("2026-02-" + String((i % 27) + 1).padStart(2, "0")), "Item " + i]);
+  const make = (list) => { const db = new SQL.Database(); db.run("CREATE TABLE ZTRANSACTION(Z_PK,ZAMOUNT,ZDATE,ZDISPLAYNAME,ZNOTE,ZCATEGORY,ZTYPE); CREATE TABLE ZCATEGORY(Z_PK,ZNAME); INSERT INTO ZCATEGORY VALUES(1,'Food')"); for (const r of list) db.run("INSERT INTO ZTRANSACTION VALUES(?,?,?,?,'',1,'Expense')", r); return Buffer.from(db.export()).toString("base64"); };
+  const asRows = (list) => Core.rowsToExpenses(list.map(([pk, amount, date, name]) => ({ pk, amount, date, name, note: "", category: "Food" })), { paidBy: "Me", idPrefix: "sp-" });
+  const old = asRows(rows), backup = make(rows.slice(drop).concat([[99, 777, secs(TODAY), "New one"]]));
+  const data = { expenses: old, mutualFunds: [row("a", 101, 108, "06-03-2026")], goals: [{ id: "g" }], spendingImport: { ids: old.map((e) => e.id), file: "h0", sources: { meFileHash: "h0", meDevices: 1 } } };
+  const salt = crypto.randomBytes(16), gate = { rev: 4, snaps: 0, vault: { ...(await V.encryptVault({ data, sync: { v: 1, k: {}, u: {}, d: {}, p: {} } }, PW, { salt })), entryCount: V.countEntries(data) } };
+  const server = http.createServer((q, r) => { let b = ""; q.on("data", (c) => (b += c)).on("end", () => {
+    if (q.url === "/amfi") { r.statusCode = amfiOk ? 200 : 403; return r.end(LIST); }
+    const m = JSON.parse(b); let out = { ok: false, error: "not connected" };
+    if (m.op === "pull") out = { ok: true, rev: gate.rev, vault: gate.vault };
+    if (m.op === "push") { gate.vault = m.vault; out = { ok: true, rev: ++gate.rev }; }
+    if (m.op === "snapshotNow" && snapshotOk) { gate.snaps++; out = { ok: true }; }
+    if (m.op === "spendingMeta" && m.source === "me") out = { ok: true, source: "me", files: [{ id: "f", hash: "h1" }] };
+    if (m.op === "spendingLatest" && m.source === "me") out = { ok: true, source: "me", data: backup };
+    r.end(JSON.stringify(out)); }); });
+  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+  const u = `http://127.0.0.1:${server.address().port}/`, log = []; let error = null;
+  try { await D.refresh({ gatewayUrl: u, password: PW, now: NOW, amfiUrl: u + "amfi", log: (l) => log.push(l) }); } catch (e) { error = e; }
+  server.closeAllConnections(); server.close();
+  return { log: log.join("\n"), error, gate, data: (await V.decryptVault(gate.vault, PW)).data };
+}
+test("whole step: the new expense and the new price are saved, the unconnected person is only reported", async () => {
+  const w = await world(); assert.equal(w.error, null);
+  assert.equal(w.data.expenses.length, 31, w.log); assert.equal(w.data.expenses.at(-1).amount, 777); assert.equal(w.data.mutualFunds[0].latestNav, 110.5);
+  assert.deepEqual(w.data.goals, [{ id: "g" }]); assert.equal(w.gate.rev, 5); assert.equal(w.gate.snaps, 0); assert.match(w.log, /Archana expenses: could not be read/);
+});
+test("whole step: without AMFI the expenses still arrive; rows go only after a restore point", async () => {
+  const [a, b, c] = await Promise.all([world({ amfiOk: false }), world({ drop: 2 }), world({ drop: 2, snapshotOk: false })]);
+  assert.equal(a.data.expenses.length, 31); assert.equal(a.data.mutualFunds[0].latestNav, 108); assert.match(a.log, /AMFI could not be read/);
+  assert.equal(b.data.expenses.length, 29); assert.equal(b.gate.snaps, 1);
+  assert.ok(c.error); assert.equal(c.gate.rev, 4, "no restore point: nothing is written");
+});

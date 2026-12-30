@@ -16610,6 +16610,20 @@ function isNavStale(cached) {
   return false;
 }
 
+/** "24-12-2026" -> 20261224, so NAV dates can be compared; 0 when unknown. */
+const navDayNumber = (d) => { const m = /^(\d\d)-(\d\d)-(\d{4})$/.exec(String(d || "")); return m ? Number(m[3] + m[2] + m[1]) : 0; };
+
+/** Puts a fetched NAV on a fund row. The cloud run reads AMFI's official list, so a newer price already there is never replaced by an older one. */
+function applyNavToRow(item, got) {
+  if (!(toNumber(item.latestNav) > 0 && navDayNumber(item.navDate) > navDayNumber(got.date))) {
+    item.latestNav = got.nav;
+    item.navDate = got.date || null;
+    item.navFetchedAt = got.timestamp || 0;
+    item.prevNav = got.prevNav || null;
+  }
+  item.currentValue = toNumber(item.units) * toNumber(item.latestNav);
+}
+
 function updateMutualFundsFromCache() {
   const codesCache = getFundCodesCache();
   const navCache = getNavCache();
@@ -16619,11 +16633,7 @@ function updateMutualFundsFromCache() {
     if (cachedCodeObj) {
       const cachedNavObj = navCache[cachedCodeObj.schemeCode];
       if (cachedNavObj) {
-        item.latestNav = cachedNavObj.nav;
-        item.navDate = cachedNavObj.date || null;
-        item.navFetchedAt = cachedNavObj.timestamp || 0;
-        item.prevNav = cachedNavObj.prevNav || null;
-        item.currentValue = toNumber(item.units) * cachedNavObj.nav;
+        applyNavToRow(item, cachedNavObj);
       }
     }
   });
@@ -16761,11 +16771,7 @@ async function refreshMutualFundNAVs(force = false, silent = false) {
         if (schemeCode) {
           const cachedNavObj = navCache[schemeCode];
           if (cachedNavObj) {
-            item.latestNav = cachedNavObj.nav;
-            item.navDate = cachedNavObj.date;
-            item.navFetchedAt = cachedNavObj.timestamp || 0;
-            item.prevNav = cachedNavObj.prevNav;
-            item.currentValue = toNumber(item.units) * cachedNavObj.nav;
+            applyNavToRow(item, cachedNavObj);
           }
         }
       });
@@ -17569,6 +17575,7 @@ async function renderMfInsightsPanel() {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    applyNavToRow,
     resolveSchemeCodes,
     liveGoals,
     goalsPlan,
