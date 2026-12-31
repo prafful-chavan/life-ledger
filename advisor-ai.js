@@ -15,6 +15,7 @@
 WRITE FOR A BUSY NON-EXPERT
 - Short sentences, everyday words. If you must use a finance term, explain it in a few words.
 - Say "the market" instead of "benchmark", "yearly growth" instead of XIRR, "fall from its high" instead of drawdown, "balance" instead of rebalance, "very small investments" instead of dust.
+- Write money as ₹ with Indian commas and no paise (₹1,00,000), never "INR". "returnPct" is the gain since they bought it and "r1y" is the last year: say which one you mean.
 - Do not quote the health score number; the app already shows it. Do not repeat the same point in several places.
 
 HARD RULES
@@ -64,11 +65,29 @@ Give at most 6 moves. Give perHolding notes for the 10 largest holdings and for 
   }
 
   // Raised whenever the engine's rules change: advice written under older rules is not shown any more.
-  const RULES = "v3";
+  const RULES = "v4";
   const writtenUnderTheseRules = (review) => Boolean(review && String(review.fingerprint || "").startsWith(RULES + "#"));
 
   const UNIT = { crore: 1e7, cr: 1e7, lakh: 1e5, lac: 1e5, thousand: 1e3, k: 1e3 };
   const rupees = (text) => [...String(text || "").matchAll(/(?:₹|\bRs\.?)\s*(\d[\d,]*(?:\.\d+)?)\s*(crore|cr|lakh|lac|thousand|k)?(?![a-z])/gi)].map((m) => Number(m[1].replace(/,/g, "")) * (UNIT[String(m[2] || "").toLowerCase()] || 1));
+
+  const inRupees = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+  /** "123,456.78 INR" or "Rs 5000" -> the way the rest of the app writes money. Lakh and crore stay as words. */
+  function tidyMoney(text) {
+    const put = (num, unit) => (unit ? `₹${num} ${unit}` : inRupees(Number(num.replace(/,/g, ""))));
+    return String(text == null ? "" : text)
+      .replace(/(?:₹\s*)?(?<![\d.,])(\d[\d,]*(?:\.\d+)?)\s*(crore|cr|lakh|lac|thousand|k)?\s*(?:INR|rupees)\b/gi, (_, n, u) => put(n, u))
+      .replace(/\b(?:INR|Rs\.?)\s*(\d[\d,]*(?:\.\d+)?)(?:\s*(crore|cr|lakh|lac|thousand|k)\b)?/gi, (_, n, u) => put(n, u));
+  }
+  const percents = (text) => [...String(text || "").matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(?:%|per ?cent\b)/gi)].map((m) => Number(m[1].replace(/,/g, "")));
+  /** Every plain number and percentage the model was given, plus the two tax rates from its rules. */
+  function knownPercents(data) {
+    const out = [20, 12.5];
+    const walk = (v) => { if (typeof v === "number") out.push(Math.abs(v)); else if (typeof v === "string") out.push(...percents(v)); else if (v && typeof v === "object") Object.values(v).forEach(walk); };
+    walk(data); return out;
+  }
+  /** True when each percentage in the text is one the model was given, or that figure rounded to a whole number. */
+  const percentsOk = (text, known) => percents(text).every((a) => known.some((k) => Math.abs(a - k) <= (Number.isInteger(a) ? 0.5 : 0.051)));
 
   /** Every amount the model was given, as numbers and inside sentences (plus the yearly tax-free ₹1.25 lakh from its rules). */
   function knownAmounts(data) {
@@ -87,7 +106,8 @@ Give at most 6 moves. Give perHolding notes for the 10 largest holdings and for 
     if (!raw || typeof raw !== "object") throw new Error("The AI answer was not a JSON object.");
     const byId = new Map((result.signals || []).map((s) => [s.id, s]));
     const byKey = new Map((result.holdings || []).map((h) => [h.key, h]));
-    const known = knownAmounts([brief || null, result]), ok = (t) => amountsOk(t, known), sure = (t) => (ok(t) ? t : "");
+    const known = knownAmounts([brief || null, result]), knownPct = knownPercents([brief || null, result]);
+    const ok = (t) => amountsOk(tidyMoney(t), known) && percentsOk(t, knownPct), sure = (t) => (ok(t) ? tidyMoney(t) : "");
     const dropped = [];
     const moves = [];
     const rawMoves = Array.isArray(raw.moves) ? raw.moves : Array.isArray(raw.actions) ? raw.actions : [];
@@ -114,10 +134,10 @@ Give at most 6 moves. Give perHolding notes for the 10 largest holdings and for 
     moves.sort((x, y) => x.priority - y.priority);
     const holdingNotes = {};
     (Array.isArray(raw.perHolding) ? raw.perHolding : []).forEach((n) => {
-      if (n && byKey.has(n.key) && n.comment && ok(n.comment)) holdingNotes[n.key] = trunc(n.comment, 280);
+      if (n && byKey.has(n.key) && n.comment && ok(n.comment)) holdingNotes[n.key] = trunc(tidyMoney(n.comment), 280);
     });
     if (!moves.length && !(raw.summary || raw.headline || raw.nextMonthPlan)) throw new Error("The AI answer had nothing usable.");
-    const list = (v, n, len) => (Array.isArray(v) ? v : []).filter(ok).slice(0, n).map((x) => trunc(x, len)).filter(Boolean);
+    const list = (v, n, len) => (Array.isArray(v) ? v : []).filter(ok).slice(0, n).map((x) => trunc(tidyMoney(x), len)).filter(Boolean);
     return {
       ok: true,
       dropped,
@@ -145,5 +165,5 @@ Give at most 6 moves. Give perHolding notes for the 10 largest holdings and for 
     return `${RULES}#${result.asOf}#${bucket}#${sig}#${alloc}#${goals}`;
   }
 
-  return { SYSTEM_PROMPT, DISCLAIMER, buildBrief, validateReview, writtenUnderTheseRules, amountsOk, knownAmounts, fingerprint, ACTIONS };
+  return { SYSTEM_PROMPT, DISCLAIMER, buildBrief, validateReview, writtenUnderTheseRules, amountsOk, knownAmounts, tidyMoney, percentsOk, knownPercents, fingerprint, ACTIONS };
 });

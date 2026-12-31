@@ -4869,7 +4869,7 @@ function buildAdvisorInput() {
         key: `${isUS ? "us" : "in"}:${sym}`, cls: isUS ? "us" : "stock", name: txns[0].company || sym, symbol: sym,
         owner: owners.length > 1 ? "Both" : owners[0],
         value: basis.netQty * priced.price * fx, invested: basis.invested * fx,
-        histKey: isUS ? sym : advisorYahooTicker(sym),
+        histKey: isUS ? sym : (window.LifeLedgerAdvisor?.historyKey || ((_, t) => t))(sym, advisorYahooTicker(sym)),
         latest: { date: now, price: priced.price },
       });
     });

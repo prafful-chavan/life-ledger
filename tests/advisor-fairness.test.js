@@ -64,5 +64,18 @@ assert.strictEqual(r.holdings[0].display, "Sample savings account · Archana"); 
   assert.strictEqual(AI.validateReview({ summary: "you have ₹900", moves: [] }, res, { cash: 900 }).review.summary, "you have ₹900", "figures from the brief count");
 }
 // advice written under older rules is not shown
-assert.strictEqual(AI.writtenUnderTheseRules({ fingerprint: AI.fingerprint(r) }), true); for (const x of [null, {}, { fingerprint: "2026-10-15#1" }, { fingerprint: "v2#x" }]) assert.strictEqual(AI.writtenUnderTheseRules(x), false);
+assert.strictEqual(AI.writtenUnderTheseRules({ fingerprint: AI.fingerprint(r) }), true); for (const x of [null, {}, { fingerprint: "2026-10-15#1" }, { fingerprint: "v2#x" }, { fingerprint: "v3#x" }]) assert.strictEqual(AI.writtenUnderTheseRules(x), false);
+// money is shown one way, and is checked however the AI wrote it
+for (const [a, b] of [["worth 123,456.78 INR now", "worth ₹1,23,457 now"], ["INR 5000", "₹5,000"], ["Rs. 30,00,000 a year", "₹30,00,000 a year"], ["above 1.25 lakh INR a year", "above ₹1.25 lakh a year"], ["₹700 INR", "₹700"], ["Rs 5 k", "₹5 k"], ["₹9,000 stays", "₹9,000 stays"], ["12 months", "12 months"], [null, ""]]) assert.strictEqual(AI.tidyMoney(a), b);
+// percentages: only ones it was given, or the same rounded
+{
+  const k = AI.knownPercents({ a: 46.9, b: -7.25, t: "under 0.5% each" }), ok = (t) => AI.percentsOk(t, k);
+  for (const t of ["47%", "46.9%", "nearly 47 percent", "−7.3%", "0.5%", "20% then 12.5%", "none"]) assert.strictEqual(ok(t), true, t);
+  for (const t of ["48%", "46.5%", "4.69%", "46.9% and 61%"]) assert.strictEqual(ok(t), false, t);
+  const res = { signals: [{ id: "g", title: "T", why: ["W"], severity: "info" }], holdings: [{ key: "k", returnPct: 11.1 }] };
+  const v = AI.validateReview({ summary: "worth 900 INR", good: ["up 11.1%", "up 99%", "has 777 INR"], perHolding: [{ key: "k", comment: "you have INR 900" }], moves: [{ signalIds: ["g"], action: "REVIEW", title: "fell 88%", why: "worth 900.4 INR" }] }, res, { cash: 900 }).review;
+  assert.deepStrictEqual([v.summary, v.good, v.holdingNotes.k, v.moves[0].title, v.moves[0].why], ["worth ₹900", ["up 11.1%"], "you have ₹900", "T", "worth ₹900"]);
+}
+// a listed fund with a short market history uses its official daily value; everything else keeps its ticker
+assert.deepStrictEqual(["MID150BEES", "mid150bees.NS", "NIFTYBEES"].map((x) => A.historyKey(x, x + "!")), ["mf:146271", "mf:146271", "NIFTYBEES!"]);
 console.log("advisor-fairness tests passed");

@@ -178,6 +178,10 @@
     return { ...series, dates: series.dates.slice(0, cut).concat(d), closes: series.closes.slice(0, cut).concat(p) };
   }
 
+  // Listed funds whose market-price history starts only recently at the price source: the fund's own official daily value (AMFI code) covers the full year
+  const OFFICIAL_VALUE = { MID150BEES: "146271" };
+  const historyKey = (symbol, ticker) => { const code = OFFICIAL_VALUE[String(symbol || "").toUpperCase().replace(/\.(NS|BO)$/, "")]; return code ? `mf:${code}` : ticker; };
+
   function benchmarkFor(h) {
     if (h.cls === "us") return "sp500";
     if (h.cls === "gold" || groupOf(h) === "gold") return "gold";
@@ -685,5 +689,5 @@
     };
   }
 
-  return { analyze, xirr, momentum, returnOver, annualVol, groupOf, kindOf, isBroad, withLatest, benchmarkFor, verdictFor, ACTION_LABEL, STATUS_LABEL, MOVE_LABEL, GROUP_LABEL, DEFAULT_PROFILE, CFG };
+  return { analyze, xirr, momentum, returnOver, annualVol, groupOf, kindOf, isBroad, withLatest, historyKey, benchmarkFor, verdictFor, ACTION_LABEL, STATUS_LABEL, MOVE_LABEL, GROUP_LABEL, DEFAULT_PROFILE, CFG };
 });

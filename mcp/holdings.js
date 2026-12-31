@@ -77,7 +77,7 @@ function groupHoldings(state, fx) {
       out.push({
         key: `${isUS ? "us" : "in"}:${sym}`, cls: isUS ? "us" : "stock", name: rows[0].company || sym, symbol: sym, owner: owners.length > 1 ? "Both" : owners[0], owners,
         qty, price: price * f, prevPrice: (num(rows[0].prevClose) || price) * f, value: qty * price * f, invested: rows.reduce((s, r) => s + num(r.invested), 0) * f,
-        histKey: isUS ? sym : (/\.[A-Z]{1,3}$/.test(sym) ? sym : `${sym}.NS`),
+        histKey: isUS ? sym : Advisor.historyKey(sym, /\.[A-Z]{1,3}$/.test(sym) ? sym : `${sym}.NS`),
         flows: rows.filter((r) => isoOf(r.purchaseDate || r.date)).map((r) => ({ date: isoOf(r.purchaseDate || r.date), amount: -num(r.invested) * f })),
         category: rows[0].category,
       });
