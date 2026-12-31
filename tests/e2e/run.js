@@ -1401,6 +1401,15 @@ const SCANNER = `(${function scan() {
       window.removeEventListener('submit', spy, true); return JSON.stringify({visible,answers,bad,typed:/Spending this month/.test(typed),judge:/needs judgement/.test(judge),before,first:sent[0]||'',view,opened,closed}); })()`));
     await viewport(1280, 900); await sleep(300);
     check("ask bar: every topic answers on Home, fits a phone, and nothing goes to the AI until it is asked", askUi.visible && askUi.answers.length === 6 && !askUi.bad.length && askUi.typed && askUi.judge && askUi.before === 0 && /buy a car/.test(askUi.first) && askUi.view === "assistant" && askUi.opened === "finance" && askUi.closed, JSON.stringify(askUi));
+    // An expense reworded on another device (or by the nightly import): same date, amount and count, only the text and id differ
+    const fresh = JSON.parse(await cdp.eval(`(async()=>{ const A=LifeLedgerApp, wait=n=>new Promise(r=>setTimeout(r,n)), copy=()=>JSON.parse(JSON.stringify(A.getState())), keep=copy(), out={};
+      document.querySelector('.nav-item[data-view="finance"]').click(); await wait(400); document.querySelector('[data-finance-tab="expenses"]').click(); await wait(600);
+      const month=document.getElementById('expenseMonthSelect').value, table=()=>document.getElementById('expenseTable').textContent;
+      const reword=(list,text)=>{ const i=list.findIndex(e=>String(e.date).startsWith(month)); return list.map((e,j)=>j===i?{...e,id:'sp-e2e-'+text.length,note:text}:e); };
+      const next=copy(); next.expenses=reword(next.expenses,'Reworded elsewhere'); A.applyRemoteData(next); await wait(500); out.sync=table().includes('Reworded elsewhere');
+      const live=A.getState(); live.expenses=reword(live.expenses,'Reworded by the import'); A.renderAll(); await wait(500); out.imported=table().includes('Reworded by the import'); out.old=table().includes('Reworded elsewhere');
+      A.applyRemoteData(keep); await wait(400); return JSON.stringify(out); })()`));
+    check("expenses: a text changed on another device or by the import shows at once, without a reload", fresh.sync && fresh.imported && !fresh.old, JSON.stringify(fresh));
     check("no JavaScript errors during the whole run", errors.length === 0, errors.slice(0, 4).join(" ; "));
   } catch (e) {
     check("the check itself ran to the end", false, e.stack || e.message);

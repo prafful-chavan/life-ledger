@@ -6568,9 +6568,11 @@ async function importSalaryLedgerFile(file) {
 const expenseDeps = () => ({ monthKey: toMonthKey, num: toNumber, category: catOf });
 
 function getExpenseMonthIndex() {
-  if (expenseMonthIndexCache) return expenseMonthIndexCache;
-  expenseMonthIndexCache = window.LifeLedgerExpenses.monthIndex(state.expenses, expenseDeps());
-  return expenseMonthIndexCache;
+  // Tied to the list it was made from: data that arrives by sync or import is a new list, so the old index is never shown for it.
+  const list = state.expenses, size = (list || []).length, c = expenseMonthIndexCache;
+  if (c && c.list === list && c.size === size) return c.index;
+  expenseMonthIndexCache = { list, size, index: window.LifeLedgerExpenses.monthIndex(list, expenseDeps()) };
+  return expenseMonthIndexCache.index;
 }
 
 function listExpenseMonths() {
