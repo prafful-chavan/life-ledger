@@ -109,6 +109,8 @@
       if (keep) {
         breakdown[cls] = num(existing[cls]);
         changes[cls] = num(prevChanges[cls]);
+        // the same locked NAVs, but the price of the day before arrived later: the move is now known in full
+        if (cls === "mutualFunds" && l.held && l.hasChange && Math.abs(num(existing[cls]) - liveValue) < 1) changes[cls] = Number(num(l.change).toFixed(2));
         asOf[cls] = prevAsOf[cls] || "";
         settled[cls] = true;
         if (cls === "usStocks") usKeptLocked = true;

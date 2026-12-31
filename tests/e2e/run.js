@@ -1401,6 +1401,14 @@ const SCANNER = `(${function scan() {
       window.removeEventListener('submit', spy, true); return JSON.stringify({visible,answers,bad,typed:/Spending this month/.test(typed),judge:/needs judgement/.test(judge),before,first:sent[0]||'',view,opened,closed}); })()`));
     await viewport(1280, 900); await sleep(300);
     check("ask bar: every topic answers on Home, fits a phone, and nothing goes to the AI until it is asked", askUi.visible && askUi.answers.length === 6 && !askUi.bad.length && askUi.typed && askUi.judge && askUi.before === 0 && /buy a car/.test(askUi.first) && askUi.view === "assistant" && askUi.opened === "finance" && askUi.closed, JSON.stringify(askUi));
+    // The 30-day low comes from the price history through the scheme code kept on the fund's own rows; no device-only list of codes is needed
+    const low30 = JSON.parse(await cdp.eval(`(async()=>{ const S=LifeLedgerApp.getState(), wait=n=>new Promise(r=>setTimeout(r,n)), keep=S.mutualFunds, K='mfNavHistory:v1', C='lifeLedgerFundCodes:v4', h=localStorage.getItem(K), c=localStorage.getItem(C);
+      localStorage.removeItem(C); localStorage.setItem(K, JSON.stringify({999002:{timestamp:Date.now(),data:Array.from({length:40},(_,i)=>({date:new Date(Date.now()-(40-i)*864e5).toISOString(),nav:50+i}))}}));
+      S.mutualFunds=[{id:'lw1',owner:'Me',fundName:'Low Check Fund',schemeCode:999002,transactionType:'PURCHASE',units:10,nav:50,latestNav:88,invested:500,purchaseDate:'2025-01-01',date:'2025-01-01',demat:'Groww'}];
+      document.querySelector('.nav-item[data-view="finance"]').click(); await wait(300); document.querySelector('[data-finance-tab="mutualfunds"]').click(); LifeLedgerApp.renderAll(); await wait(500);
+      const row=[...document.querySelectorAll('tr')].filter(r=>/Low Check Fund/.test(r.textContent)).map(r=>r.textContent).join(' ');
+      S.mutualFunds=keep; h===null?localStorage.removeItem(K):localStorage.setItem(K,h); if(c!==null) localStorage.setItem(C,c); LifeLedgerApp.renderAll(); await wait(200); return JSON.stringify({row}); })()`));
+    check("mutual funds: the 30-day low is found through the code on the fund's rows", /₹60\.00/.test(low30.row), low30.row.slice(0, 300));
     // An expense reworded on another device (or by the nightly import): same date, amount and count, only the text and id differ
     const fresh = JSON.parse(await cdp.eval(`(async()=>{ const A=LifeLedgerApp, wait=n=>new Promise(r=>setTimeout(r,n)), copy=()=>JSON.parse(JSON.stringify(A.getState())), keep=copy(), out={};
       document.querySelector('.nav-item[data-view="finance"]').click(); await wait(400); document.querySelector('[data-finance-tab="expenses"]').click(); await wait(600);

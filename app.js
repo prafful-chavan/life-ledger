@@ -4531,11 +4531,11 @@ function renderNetWorthWeekly(history) {
 const STP = (typeof window !== "undefined" && window.LifeLedgerStocksPanel) || (typeof require === "function" ? require("./stocks-panel-core.js") : null);
 // The rules of the Mutual funds panel (rows, portfolio figures, SIP budget, per-fund lines, invest signal) live in mf-panel-core.js.
 const MFP = (typeof window !== "undefined" && window.LifeLedgerMfPanel) || (typeof require === "function" ? require("./mf-panel-core.js") : null);
-const mfPanelDeps = () => ({
+const mfPanelDeps = () => { let all; const mfHistories = () => (all = all || getMfHistoryCache()); return {
   costBasis: calcMfCostBasis, isRedemption, num: toNumber, xirr: calculateXIRR, now: Date.now(), matchOwner: matchHoldingsOwner,
-  history: (fundName) => { const codeObj = getFundCodesCache()[fundName]; return codeObj?.schemeCode ? getMfHistoryCache()[codeObj.schemeCode]?.data : null; },
+  history: (fundName, schemeCode) => { const code = parseInt(schemeCode || getFundCodesCache()[fundName]?.schemeCode, 10); return code ? mfHistories()[code]?.data : null; },
   navVs30d: computeNavVs30dAvg,
-});
+}; };
 
 function isFullBackup(data) {
   return (

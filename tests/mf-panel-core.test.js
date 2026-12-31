@@ -78,10 +78,12 @@ const out = P.holdings([sell("S", 10, 150, "2026-02-05"), buy("S", 10, 100, "202
 const hist = (n, f) => Array.from({ length: n }, (_, i) => ({ nav: f(i) }));
 let h30 = P.holdings([buy("A", 1, 100, "2026-01-05")], deps({ history: () => hist(30, (i) => 100 + i) }))[0]; assert.strictEqual(h30.lowestNav30d, 100); assert.ok(Math.abs(h30.navVs30d - ((129 - 114.5) / 114.5) * 100) < 1e-9);
 h30 = P.holdings([buy("A", 1, 100, "2026-01-05")], deps({ history: () => hist(29, (i) => 100 + i) }))[0]; assert.strictEqual(h30.lowestNav30d, 100); assert.strictEqual(h30.navVs30d, null, "29 points: no average yet");
-h30 = P.holdings([buy("A", 1, 100, "2026-01-05")], deps({ history: () => hist(40, (i) => 200 - i) }))[0]; assert.strictEqual(h30.lowestNav30d, 200 - 39, "only the last 30 count");
+h30 = P.holdings([buy("A", 1, 100, "2026-01-05", { latestNav: 170 })], deps({ history: () => hist(40, (i) => 200 - i) }))[0]; assert.strictEqual(h30.lowestNav30d, 200 - 39, "only the last 30 count");
 h30 = P.holdings([buy("A", 1, 100, "2026-01-05")], deps({ history: () => [] }))[0]; assert.deepStrictEqual([h30.lowestNav30d, h30.navVs30d], [null, null], "empty history: none");
 h30 = P.holdings([buy("A", 1, 100, "2026-01-05")], deps({ history: () => hist(1, () => 77) }))[0]; assert.strictEqual(h30.lowestNav30d, 77, "one point is enough for the lowest"); assert.strictEqual(P.holdings([], deps()).length, 0);
 let seen = null; P.holdings([buy("Zeta Fund", 1, 100, "2026-01-05")], deps({ history: (n) => { seen = n; return null; } })); assert.strictEqual(seen, "Zeta Fund", "the history is looked up by fund name");
+P.holdings([buy("Zeta Fund", 1, 100, "2026-01-05"), buy("Zeta Fund", 1, 100, "2026-01-06", { schemeCode: "101" })], deps({ history: (n, c) => { seen = c; return null; } })); assert.strictEqual(seen, "101", "and by the code kept on its rows");
+assert.strictEqual(P.holdings([buy("A", 1, 100, "2026-01-05", { latestNav: 90 })], deps({ history: () => hist(30, (i) => 100 + i) }))[0].lowestNav30d, 90, "today's price counts, also when the history lags");
 
 // ── the signal ──
 assert.strictEqual(P.investSignal(100, 100), "low", "at the lowest"); assert.strictEqual(P.investSignal(99, 100), "low", "under it");

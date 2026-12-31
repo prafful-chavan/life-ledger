@@ -85,6 +85,12 @@ assert.strictEqual(r.mutualFunds, 400000, "other classes are not locked"); asser
 // a newer fetch after the close (more than a minute later) supersedes the lock; within a minute does not
 r = S.assembleSnapshot(base({ existing: locked("stocks"), live: liveAll({ stocks: { held: true, hasChange: true, change: -999, fetchedAt: ist(WED, 20, 0) + 60001, asOf: "" } }) })); assert.strictEqual(r.changes.stocks, -999, "a newer close wins");
 r = S.assembleSnapshot(base({ existing: locked("stocks"), live: liveAll({ stocks: { held: true, hasChange: true, change: -999, fetchedAt: ist(WED, 20, 0) + 60000, asOf: "" } }) })); assert.strictEqual(r.changes.stocks, -111, "within a minute: the lock stays");
+// a locked fund value keeps its value, but takes the full move when the missing price of the day before arrives
+{
+  const mf = (value, l) => S.assembleSnapshot(base({ existing: { ...locked("mutualFunds"), mutualFunds: value }, live: liveAll({ mutualFunds: { held: true, hasChange: true, change: -999, fetchedAt: ist(WED, 20, 0), asOf: WED, ...l } }) }));
+  assert.deepStrictEqual([mf(400000).mutualFunds, mf(400000).changes.mutualFunds], [400000, -999]);
+  assert.strictEqual(mf(400000, { hasChange: false }).changes.mutualFunds, -111, "nothing better is known: kept"); assert.strictEqual(mf(400002).changes.mutualFunds, -111, "another value: the lock stays");
+}
 // holdings changed after the lock (the fingerprint differs): recompute
 r = S.assembleSnapshot(base({ existing: locked("stocks"), sigNow: { mutualFunds: "1:10", stocks: "2:9", usStocks: "1:1000" } })); assert.strictEqual(r.stocks, 150000, "a new holding opens the lock");
 r = S.assembleSnapshot(base({ existing: locked("stocks"), sigNow: { mutualFunds: "9:99", stocks: "1:5", usStocks: "1:1000" } })); assert.strictEqual(r.stocks, 12345, "another class changing does not open this one");

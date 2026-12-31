@@ -102,7 +102,7 @@
   }
 
   /**
-   * One line per fund. d adds history(fundName) → the fund's NAV history [{ nav }] or null, and navVs30d(history) → % or null.
+   * One line per fund. d adds history(fundName, schemeCode) → the fund's NAV history [{ nav }] or null, and navVs30d(history) → % or null.
    * The latest and previous NAV come from the fund's newest transaction (rows are newest first).
    * XIRR is per fund; the 30-day lowest NAV and "NAV vs its 30-day average" come from the history when there is one.
    */
@@ -119,9 +119,9 @@
       const flows = txns.map((t) => ({ date: new Date(dateOfTxn(t) || d.now), amount: d.isRedemption(t) ? +d.num(t.invested) : -d.num(t.invested) }));
       if (totalUnits > 0) flows.push({ date: new Date(d.now), amount: currentValue });
       let navVs30d = null, lowestNav30d = null;
-      const data = d.history ? d.history(fundName) : null;
+      const data = d.history ? d.history(fundName, (txns.find((t) => t.schemeCode || t.amfiCode) || {}).schemeCode || (txns.find((t) => t.amfiCode) || {}).amfiCode) : null;
       if (data && data.length > 0) {
-        lowestNav30d = Math.min(...data.slice(-30).map((x) => x.nav));
+        lowestNav30d = Math.min(d.num(latestNav) || Infinity, ...data.slice(-30).map((x) => x.nav));
         if (data.length >= 30) navVs30d = d.navVs30d(data);
       }
       return {
