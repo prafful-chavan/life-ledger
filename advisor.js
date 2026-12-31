@@ -242,7 +242,7 @@
     const mkt = Math.round((h.r1y - h.vs1yBenchmark) * 10) / 10;
     const max = Math.max(10, Math.abs(h.r1y), Math.abs(mkt));
     const bar = (v, c) => { const w = Math.round((Math.abs(v) / max) * 50); const left = v >= 0 ? 50 : 50 - w; return `<i class="${c}" style="left:${left}%;width:${w}%"></i>`; };
-    const label = h.cls === "us" ? "US market" : h.cls === "gold" ? "Gold" : "Nifty 50";
+    const label = h.cls === "us" ? "US market" : h.group === "gold" ? "Gold" : "Nifty 50";
     return `<div class="adv-vs">
       <div class="adv-vs-row"><span>This one</span><div class="adv-vs-track">${bar(h.r1y, "me")}</div><b class="${cls(h.r1y)}">${signedPct(h.r1y)}</b></div>
       <div class="adv-vs-row"><span>${label}</span><div class="adv-vs-track">${bar(mkt, "mkt")}</div><b>${signedPct(mkt)}</b></div>
@@ -254,7 +254,9 @@
     const t = h.tax;
     if (!t || h.groupKey === "safe") return "";
     const text = t.gain <= 0 ? `none: selling books a ${inr(-t.gain)} loss` : t.tax == null && t.taxRange ? (t.taxRange[1] <= 0 ? `none on a ${inr(t.gain)} gain (either way)` : `about ${t.taxRange[0] === t.taxRange[1] ? inr(t.taxRange[1]) : `${inr(t.taxRange[0])}–${inr(t.taxRange[1])}`} on a ${inr(t.gain)} gain (buy dates unknown)`) : t.gain <= 0 ? `none: selling books a ${inr(-t.gain)} loss` : `${inr(t.tax)} on a ${inr(t.gain)} gain${t.exemptUsed > 0 ? ` (${inr(t.exemptUsed)} tax-free)` : ""}`;
-    return `<p class="adv-h-tax">Tax if sold today: ${esc(text)}</p>`;
+    const k = h.locked, day = (d) => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+    const lock = k ? `<p class="adv-h-tax">🔒 ${esc(`${inr(k.value)} of this cannot be sold yet (tax-saver funds are locked for 3 years). The next part opens on ${day(k.next)}, the last on ${day(k.last)}.`)}</p>` : "";
+    return `${lock}<p class="adv-h-tax">${k ? "Tax if all of it could be sold today" : "Tax if sold today"}: ${esc(text)}</p>`;
   }
 
   function holdingCard(h, notes) {
@@ -264,7 +266,7 @@
       ? `<div><b>${inr(h.value)}</b><span>Worth now</span></div><div><b>${h.weight}%</b><span>Of your money</span></div>`
       : `<div><b>${inr(h.value)}</b><span>Worth now</span></div><div><b>${inr(h.invested)}</b><span>You put in</span></div><div><b class="${cls(h.returnPct)}">${signedPct(h.returnPct)}</b><span>Gain so far</span></div>`;
     return `<article class="adv-h ${v.status}">
-      <div class="adv-h-top"><strong>${esc(h.name)}</strong><span class="adv-chip">${esc(v.label)}</span></div>
+      <div class="adv-h-top"><strong>${esc(h.display || h.name)}</strong><span class="adv-chip">${esc(v.label)}</span></div>
       <div class="adv-h-nums">${money}</div>
       ${vsBars(h)}
       <p class="adv-h-head">${esc(v.headline)}</p>
@@ -360,6 +362,7 @@
     $("advSummary").textContent = rv.review && rv.review.summary ? rv.review.summary : ruleSummary();
     const when = new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
     $("advMeta").textContent = `Live · ${result.holdings.length} investments · ${inr(result.metrics.total)} · updated ${when}` + (result.profileSet ? "" : " · Tell me about your goals (⚙) so I can judge against your plan");
+    document.querySelectorAll("#advAsk button").forEach((b) => { if (/debt/.test(b.textContent)) b.hidden = !result.liabilities.length; });   // no loans: nothing to ask
     $("advisor")?.classList.toggle("is-thinking", Boolean(aiRunning));
     renderKpis();
     renderPillars();

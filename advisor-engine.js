@@ -144,7 +144,8 @@
         if (/liquid|overnight|gilt|g-sec|\bbond\b|bharat bond|treasury/.test(name)) return "debt";
         return "equity";
       case "gold": case "silver": return "gold";
-      case "fd": case "epf": case "ppf": case "bonds": return "debt";
+      case "bonds": return h.isGold ? "gold" : "debt";                    // a Sovereign Gold Bond moves with gold
+      case "fd": case "epf": case "ppf": return "debt";
       case "bank": return "cash";
       case "mf":
         if (/gold/.test(name)) return "gold";
@@ -163,6 +164,18 @@
     if (h.cls === "stock" || h.cls === "us") return /\betf\b|bees|etf/.test(name) || KNOWN_ETF.test(String(h.symbol || "")) ? "etf" : "stock";
     if (h.cls === "mf") return /index|nifty|sensex|\betf\b|next 50|midcap 150|smallcap 250/.test(name) ? "index" : "active";
     return h.cls;
+  }
+
+  // Follows one industry or a theme, not the whole market: never described, or suggested, as a market-wide fund
+  const NARROW = /\bit\b|itbees|bank|financ|pharma|health|auto|\bev\b|energy|infra|fmcg|consum|metal|realty|psu|defen[cs]e|capital market|innovation|technolog|momentum|semiconduct|manufactur/i;
+  const isBroad = (h) => !NARROW.test(`${h.name || ""} ${h.symbol || ""}`) && !/^(XL[A-Z]|VNQ|SOXX|SMH|VGT|ARKK)$/i.test(String(h.symbol || ""));
+
+  /** The price history, with the holding's own latest price added when the history source is behind it. */
+  function withLatest(series, latest) {
+    const n = series ? series.closes.length : 0, p = num(latest && latest.price), d = latest && latest.date;
+    if (!n || !(p > 0) || !/^\d{4}-\d\d-\d\d$/.test(d || "") || d < series.dates[n - 1] || Math.abs(p / series.closes[n - 1] - 1) > 0.25) return series;
+    const cut = d === series.dates[n - 1] ? n - 1 : n;
+    return { ...series, dates: series.dates.slice(0, cut).concat(d), closes: series.closes.slice(0, cut).concat(p) };
   }
 
   function benchmarkFor(h) {
@@ -186,7 +199,8 @@
       case "stock": return "stock";
       case "us": return "us";
       case "gold": return "gold";
-      case "fd": case "epf": case "ppf": case "bonds": case "bank": return "safe";
+      case "bonds": return h.isGold ? "gold" : "safe";
+      case "fd": case "epf": case "ppf": case "bank": return "safe";
       default: return "other";
     }
   }
@@ -215,6 +229,14 @@
         headline: r == null ? "Gold price history is not available yet." : `Gold has moved ${signed(r)} over the last year.`,
         reasons: ["Gold is there to protect your wealth in bad times, not to beat the market every year.",
           h.returnPct != null ? `Versus what you paid: ${h.returnPct >= 0 ? "up" : "down"} ${plainPct(h.returnPct)}.` : null].filter(Boolean) };
+    }
+    // A gold or silver ETF is there for the same reason as the gold itself, so it gets the same yardstick, not the share market's
+    if (g !== "gold" && g !== "other" && groupOf(h) === "gold" && hasHistory && m.r1y != null) {
+      const metal = /silver/i.test(`${h.name || ""} ${h.symbol || ""}`) ? "Silver" : "Gold", st = m.r1y >= 10 ? "good" : m.r1y >= -10 ? "ok" : "weak", mv = st === "weak" ? "watch" : "hold";
+      return { status: st, label: STATUS_LABEL[st], move: mv, moveLabel: MOVE_LABEL[mv], headline: `${metal} has moved ${signed(m.r1y)} over the last year.`,
+        reasons: [`${metal} is there to protect your wealth in bad times, not to beat the market every year.`,
+          m.drawdown != null && m.drawdown <= -20 ? `It is ${plainPct(m.drawdown)} below its highest price of the past year.` : null,
+          h.returnPct != null ? `Compared with what you paid: ${h.returnPct >= 0 ? "up" : "down"} ${plainPct(h.returnPct)}.` : null].filter(Boolean) };
     }
     if (g === "other") {
       return { status: "ok", label: STATUS_LABEL.ok, move: "watch", moveLabel: MOVE_LABEL.watch,
@@ -256,7 +278,7 @@
 
     if (h.returnPct != null && hasHistory) reasons.push(`Compared with what you paid: ${h.returnPct >= 0 ? "up " : "down "}${plainPct(h.returnPct)}.`);
     if (h.weight >= 10) reasons.push(`It makes up ${Math.round(h.weight)}% of your investments.`);
-    if (h.kind === "index" && (status === "ok" || status === "good")) reasons.unshift("A market-wide fund: it is meant to move with the market, and it is.");
+    if (h.kind === "index" && isBroad(h) && status === "ok") reasons.unshift("A market-wide fund: it is meant to move with the market, and it is.");
 
     // what to do about it
     if (status === "poor") move = "review";
@@ -360,7 +382,7 @@
       const sr = cash.savingsRate;
       let sc = sr >= 30 ? 100 : sr >= 20 ? 75 : sr >= 10 ? 45 : 20;
       if (num(profile.sipTarget) > 0 && num(mfThisMonth) < num(profile.sipTarget) * 0.9) sc = Math.max(0, sc - 10);
-      P.push({ id: "habit", label: "Saving habit", emoji: "🌱", weight: 15, score: sc, level: lvl(sc), line: `You save about ${r1(sr)}% of your income. ${sr >= 30 ? "That is excellent." : sr >= 20 ? "Good — a little more will speed things up." : "Try to raise this; it matters more than picking investments."}` });
+      P.push({ id: "habit", label: "Saving habit", emoji: "🌱", weight: 15, score: sc, level: lvl(sc), line: `You saved about ${r1(sr)}% of your income over the last 6 months. ${sr >= 30 ? "That is excellent." : sr >= 20 ? "Good — a little more will speed things up." : "Try to raise this; it matters more than picking investments."}` });
     }
     return P;
   }
@@ -397,7 +419,7 @@
 
     // per-holding metrics
     const items = holdings.map((h) => {
-      const sr = series[h.key];
+      const sr = withLatest(series[h.key], h.latest);
       const mom = sr ? momentum(sr, now) : null;
       const bm = bench[benchmarkFor(h)];
       const bmMom = bm ? momentum(bm, now) : null;
@@ -479,7 +501,7 @@
           const over = drift > 0;
           add({ id: "drift-" + k, severity: "watch", action: "REBALANCE", assetKey: k, confidence: "high",
             title: `You hold ${over ? "more" : "less"} ${label} than your plan`,
-            why: [`Now ${r1(allocPct[k])}% of your money; your plan says ${tgt[k]}%.`, over ? "No need to sell. Put new money into the other areas until it evens out." : `Put new money here until it reaches your plan (about ${inr((Math.abs(drift) / 100) * total)} more).`] });
+            why: [`Now ${r1(allocPct[k])}% of your money; your plan says ${tgt[k]}%.`, over ? "No need to sell. Put new money into the other areas until it evens out." : num(tgt[k]) < 100 ? `Put new money here first. With new money alone, and prices as they are, it takes about ${inr((Math.abs(drift) / 100) * total / (1 - num(tgt[k]) / 100))} to reach your plan.` : "Put new money here first."] });
         }
       });
     }
@@ -503,7 +525,7 @@
             why: [`Last 3 months: ${signed(m.r3m)}.`, "Add more only if the reason you bought it still holds and it is a small part of your money."] });
         }
       }
-      if ((h.kind === "index" || h.kind === "etf") && h.group === "equity" && m.drawdown != null && m.drawdown <= CFG.indexBuyDrawdown && allocPct.equity <= num(tgt.equity) + 3) {
+      if ((h.kind === "index" || h.kind === "etf") && isBroad(h) && h.group === "equity" && m.drawdown != null && m.drawdown <= CFG.indexBuyDrawdown && allocPct.equity <= num(tgt.equity) + 3) {
         add({ id: "dip-" + h.key, severity: "info", action: "ADD", assetKey: h.key, confidence: conf,
           title: `${h.name} is ${plainPct(m.drawdown)} below its recent high`,
           why: ["Funds that follow the whole market usually recover over many years.", "If you have spare money, adding a little every month (instead of all at once) is a calm way to buy."] });
@@ -642,7 +664,7 @@
       strengths,
       groups,
       holdings: items.map((h) => ({
-        key: h.key, name: h.name, cls: h.cls, kind: h.kind, group: h.group, groupKey: groupKey(h), owner: h.owner,
+        key: h.key, name: h.name, display: h.display || null, locked: h.locked || null, cls: h.cls, kind: h.kind, group: h.group, groupKey: groupKey(h), owner: h.owner,
         value: r2(h.value), invested: r2(num(h.invested)), weight: r1(h.weight),
         returnPct: h.returnPct != null ? r1(h.returnPct) : null,
         xirr: h.xirr != null ? r1(h.xirr) : null,
@@ -663,5 +685,5 @@
     };
   }
 
-  return { analyze, xirr, momentum, returnOver, annualVol, groupOf, kindOf, benchmarkFor, verdictFor, ACTION_LABEL, STATUS_LABEL, MOVE_LABEL, GROUP_LABEL, DEFAULT_PROFILE, CFG };
+  return { analyze, xirr, momentum, returnOver, annualVol, groupOf, kindOf, isBroad, withLatest, benchmarkFor, verdictFor, ACTION_LABEL, STATUS_LABEL, MOVE_LABEL, GROUP_LABEL, DEFAULT_PROFILE, CFG };
 });

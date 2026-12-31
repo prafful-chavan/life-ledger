@@ -51,7 +51,7 @@ Give at most 6 moves. Give perHolding notes for the 10 largest holdings and for 
       portfolio: result.metrics,
       pillars: (result.pillars || []).map((p) => ({ id: p.id, label: p.label, score: p.score, note: p.line })),
       strengths: result.strengths || [],
-      holdings: top.map((h) => ({ ...h, verdict: h.verdict ? { status: h.verdict.label, headline: h.verdict.headline, suggestedMove: h.verdict.moveLabel } : undefined })),
+      holdings: top.map(({ display, ...h }) => ({ ...h, verdict: h.verdict ? { status: h.verdict.label, headline: h.verdict.headline, suggestedMove: h.verdict.moveLabel } : undefined })),
       moreHoldings: Math.max(0, (result.holdings || []).length - top.length),
       planSetByUser: Boolean(result.profileSet),
       cashFlow: input.cash,
@@ -125,7 +125,7 @@ Give at most 6 moves. Give perHolding notes for the 10 largest holdings and for 
     // Numbers the written advice quotes: asset mix (whole %) and what each goal needs a month. Day-to-day price noise stays out.
     const alloc = result.metrics && result.metrics.allocation ? Object.keys(result.metrics.allocation).sort().map((k) => `${k}${Math.round(result.metrics.allocation[k])}`).join(",") : "";
     const goals = (result.signals || []).filter((s) => /^goal-/.test(s.id)).map((s) => s.title).sort().join("|");
-    return `${result.asOf}#${bucket}#${sig}#${alloc}#${goals}`;
+    return `v2#${result.asOf}#${bucket}#${sig}#${alloc}#${goals}`;
   }
 
   return { SYSTEM_PROMPT, DISCLAIMER, buildBrief, validateReview, fingerprint, ACTIONS };

@@ -4804,6 +4804,22 @@ function advisorYahooTicker(sym) {
   return /\.[A-Z]{1,3}$/.test(t) ? t : `${t}.NS`;
 }
 
+/** "SBI savings account · Archana" for a card, from the first words of the entry's own note. Stays on this device: the AI gets the plain name. */
+function advisorCardName(cls, item) {
+  const label = { fd: "Fixed deposit", epf: "EPF", ppf: "PPF", bonds: "Bond", silver: "Silver", crypto: "Crypto", bank: "Bank savings", others: "Other asset" }[cls] || cls;
+  const first = String(item.note || "").split(/[(:,;]/)[0].trim(), who = { Me: "Prafful", Wife: "Archana" }[normalizeOwner(item.owner)] || "Both";
+  return `${["fd", "bank", "bonds", "others"].includes(cls) && first.length > 3 && first.length <= 40 ? first : label} · ${who}`;
+}
+
+/** Tax-saver (ELSS) units bought in the last 3 years cannot be sold. Oldest units leave first, so what is still held is the newest. */
+function elssLock(name, txns, netUnits, nav, today, dateOf) {
+  if (!/elss|tax saver/i.test(name)) return null;
+  const opens = (d) => { const x = new Date(d + "T00:00:00Z"); x.setUTCFullYear(x.getUTCFullYear() + 3); return x.toISOString().slice(0, 10); };
+  const lots = txns.filter((t) => !isRedemption(t) && dateOf(t) && opens(dateOf(t)) > today).map((t) => ({ units: toNumber(t.units), opens: opens(dateOf(t)) })).sort((a, b) => (a.opens < b.opens ? -1 : 1));
+  const units = Math.min(netUnits, lots.reduce((t, l) => t + l.units, 0));
+  return units > 0 ? { units, value: units * nav, next: lots[0].opens, last: lots[lots.length - 1].opens } : null;
+}
+
 function buildAdvisorInput() {
   const now = istTodayISO();
   const holdings = [];
@@ -4827,6 +4843,8 @@ function buildAdvisorInput() {
       key: `mf:${name}`, cls: "mf", name, owner: owners.length > 1 ? "Both" : owners[0],
       value: basis.netUnits * nav, invested: basis.invested,
       histKey: code ? `mf:${code}` : null,
+      latest: { date: navDateToISO(txns.find((t) => t.navDate)?.navDate || ""), price: nav },
+      locked: elssLock(name, txns, basis.netUnits, nav, now, dateOf),
       flows: txns.filter((t) => dateOf(t) && toNumber(t.invested) > 0)
         .map((t) => ({ date: dateOf(t), amount: isRedemption(t) ? toNumber(t.invested) : -toNumber(t.invested) })),
     });
@@ -4852,6 +4870,7 @@ function buildAdvisorInput() {
         owner: owners.length > 1 ? "Both" : owners[0],
         value: basis.netQty * priced.price * fx, invested: basis.invested * fx,
         histKey: isUS ? sym : advisorYahooTicker(sym),
+        latest: { date: now, price: priced.price },
       });
     });
   };
@@ -4870,7 +4889,7 @@ function buildAdvisorInput() {
   Object.entries(simple).forEach(([stateKey, cls]) => {
     (state[stateKey] || []).forEach((item) => {
       const value = toNumber(item.value);
-      if (value > 0) holdings.push({ key: `${stateKey}:${item.id}`, cls, name: item.name || cls.toUpperCase(), owner: normalizeOwner(item.owner), value, invested: value });
+      if (value > 0) holdings.push({ key: `${stateKey}:${item.id}`, cls, name: item.name || cls.toUpperCase(), display: item.name ? null : advisorCardName(cls, item), isGold: cls === "bonds" && /gold|sgb/i.test(`${item.name || ""} ${item.note || ""}`), owner: normalizeOwner(item.owner), value, invested: value });
     });
   });
 
@@ -17610,6 +17629,8 @@ if (typeof module !== 'undefined' && module.exports) {
     addSystemLog,
     matchHoldingsOwner,
     calcMfCostBasis,
+    elssLock,
+    advisorCardName,
     calculateXIRR,
     isRedemption,
     computeNavVs30dAvg,
