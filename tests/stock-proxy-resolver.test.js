@@ -253,14 +253,14 @@ it('getCaratGoldPrevClose: accurately computes 24K, 22K, and 18K previous close 
   state.goldPrice = {
     price24k: 15000,
     price22k: 13750,
-    prevClose24k: 14700,
+    prevClose24k: 14800,
     prevClose22k: 13475
   };
 
-  assert.strictEqual(getCaratGoldPrevClose('24K'), 14700);
+  assert.strictEqual(getCaratGoldPrevClose('24K'), 14800);
   assert.strictEqual(getCaratGoldPrevClose('22K'), 13475);
-  // 18K is 18/24 of 24K: 14700 * (18/24) = 11025
-  assert.strictEqual(getCaratGoldPrevClose('18K'), 11025);
+  // 18K is 18/24 of 24K: 14800 * (18/24) = 11100
+  assert.strictEqual(getCaratGoldPrevClose('18K'), 11100);
 });
 
 // 17. Gold quote proxy shape verification with prevClose

@@ -108,6 +108,7 @@ The Spending Tracker app writes a daily SQLite backup to Dropbox (`Apps/Spending
 `spending-sync.gs` (Apps Script, read-only Dropbox access) fetches the newest backup through the
 authenticated sync gateway; `spending-import.js` reads it in the browser with sql.js and merges
 new expenses (ids derived from row content; deleted rows are not re-imported).
+A backup made by hand in the Spending app is used too when it is newer than the automatic one (one active device only).
 
 Setup: add `spending-sync.gs` to the Apps Script project, set script properties
 `DROPBOX_APP_KEY` / `DROPBOX_APP_SECRET`, run `dropboxAuthUrl`, approve, set `DROPBOX_AUTH_CODE`,

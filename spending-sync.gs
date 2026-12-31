@@ -94,27 +94,39 @@ var SPENDING_ACTIVE_DAYS = 21;
 // merges them (rows are de-duplicated there).
 function spendingFiles_(source) {
   var page = dropboxRpc_("https://api.dropboxapi.com/2/files/list_folder", { path: SPENDING_ROOT, recursive: true, limit: 2000 }, source);
-  var newestByFolder = {};
-  var newestOverall = null;
-  while (true) {
-    page.entries.forEach(function (e) {
-      if (e[".tag"] !== "file" || e.size < 10000) return;
-      var parts = String(e.path_display).split("/");          // ["", "Apps", "SpendingTracker", folder, file]
-      var folder = parts.length > 4 ? parts[3] : "";
-      if (!newestOverall || e.server_modified > newestOverall.server_modified) newestOverall = e;
-      if (!/^Auto-/i.test(folder)) return;                    // skip Sync, Exports and old manual backups
-      var cur = newestByFolder[folder];
-      if (!cur || e.server_modified > cur.server_modified) newestByFolder[folder] = e;
-    });
-    if (!page.has_more) break;
+  var entries = page.entries;
+  while (page.has_more) {
     page = dropboxRpc_("https://api.dropboxapi.com/2/files/list_folder/continue", { cursor: page.cursor }, source);
+    entries = entries.concat(page.entries);
   }
+  return pickSpendingFiles_(entries);
+}
+
+// "Back up now" in the Spending app saves straight into the main folder as "31-Jan-2026 10:11:12".
+var SPENDING_BY_HAND = /^\d{1,2}-[A-Za-z]{3}-\d{4} \d{1,2}[:.]\d{2}[:.]\d{2}$/;
+
+function pickSpendingFiles_(entries) {
+  var newestByFolder = {}, newestOverall = null, byHand = null;
+  var newer = function (a, b) { return !b || a.server_modified > b.server_modified; };
+  entries.forEach(function (e) {
+    if (e[".tag"] !== "file" || e.size < 10000) return;
+    var parts = String(e.path_display).split("/");          // ["", "Apps", "SpendingTracker", folder, file]
+    var folder = parts.length > 4 ? parts[3] : "";
+    if (newer(e, newestOverall)) newestOverall = e;
+    if (!folder && SPENDING_BY_HAND.test(parts[3])) { if (newer(e, byHand)) byHand = e; return; }
+    if (!/^Auto-/i.test(folder)) return;                    // skip Sync and Exports
+    if (newer(e, newestByFolder[folder])) newestByFolder[folder] = e;
+  });
   if (!newestOverall) throw new Error("No backup files found under " + SPENDING_ROOT);
   var cutoff = new Date(new Date(newestOverall.server_modified).getTime() - SPENDING_ACTIVE_DAYS * 86400000).toISOString();
   var files = Object.keys(newestByFolder).map(function (k) { return newestByFolder[k]; })
     .filter(function (e) { return e.server_modified >= cutoff; })
     .sort(function (a, b) { return a.server_modified < b.server_modified ? 1 : -1; });
-  return files.length ? files : [newestOverall];
+  if (!files.length) return [byHand || newestOverall];
+  // A newer backup made by hand REPLACES the automatic one (merging both would bring back edited rows).
+  // Its name does not say which device made it, so with several active devices only the automatic ones count.
+  if (byHand && files.length === 1 && newer(byHand, files[0]) && byHand.size >= files[0].size / 2) return [byHand];
+  return files;
 }
 
 function spendingNewest_(source) {
