@@ -40,6 +40,15 @@ test("expenses: anything doubtful is left and counted", () => {
   const same = base(); same.expenses.push({ ...exp(1), id: "spw-x", paidBy: "Wife" });
   assert.match(D.planExpenses(same, D.SOURCES[1], [{ hash: "h0" }], many(60), { today: TODAY, at: "now" }).why, /other person/);
 });
+test("expenses: a big re-sort is followed in one go, and a damaged file still cannot empty the app", () => {
+  const resorted = many(60).map((e, i) => (i < 45 ? { ...e, id: "sp-n" + i, category: "Home" } : e));
+  const p = go(base(), resorted); assert.deepEqual([p.added, p.removed, p.waiting, p.app, p.backup], [45, 45, 0, 60, 60]);
+  assert.deepEqual(p.data.expenses.map((e) => e.id).sort(), resorted.map((e) => e.id).sort()); assert.equal(go(p.data, resorted).data, undefined);
+  const stuck = base(); stuck.expenses.push(...resorted.slice(0, 45)); stuck.spendingImport.ids.push(...resorted.slice(0, 45).map((e) => e.id));   // both copies already here
+  const s = go(stuck, resorted); assert.deepEqual([s.added, s.removed, s.waiting], [0, 45, 0]); assert.equal(s.data.expenses.length, 60);
+  const bad = go(base(200), many(200).slice(30).map((e, i) => (i < 40 ? { ...e, id: "sp-n" + i, category: "Home" } : e)));
+  assert.deepEqual([bad.added, bad.removed, bad.waiting, bad.app, bad.backup], [40, 40, 30, 200, 170]); assert.match(bad.why, /gone from the backup/);
+});
 test("the guard: only imported expenses and price fields may change", () => {
   const b = { ...base(3), goals: [1], mutualFunds: [row("a", 101, 100, "06-03-2026")] }; b.expenses.push({ id: "typed-1", amount: 5 });
   const but = (o) => D.onlyRefreshed(b, { ...b, ...o });
@@ -81,6 +90,6 @@ test("whole step: the new expense and the new price are saved, the unconnected p
 test("whole step: without AMFI the expenses still arrive; rows go only after a restore point", async () => {
   const [a, b, c] = await Promise.all([world({ amfiOk: false }), world({ drop: 2 }), world({ drop: 2, snapshotOk: false })]);
   assert.equal(a.data.expenses.length, 31); assert.equal(a.data.mutualFunds[0].latestNav, 108); assert.match(a.log, /AMFI could not be read/);
-  assert.equal(b.data.expenses.length, 29); assert.equal(b.gate.snaps, 1);
+  assert.equal(b.data.expenses.length, 29); assert.equal(b.gate.snaps, 1); assert.match(b.log, /2 removed; app and Dropbox both have 29/);
   assert.ok(c.error); assert.equal(c.gate.rev, 4, "no restore point: nothing is written");
 });

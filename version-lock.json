@@ -260,12 +260,12 @@
     "sha256": "53a4e7d1d54b0c630b31fe8817498437dfdda4adf352b1065d7866dcd7151a6d"
   },
   "spending-core.js": {
-    "version": "1.0.5",
-    "sha256": "229a6d67f6c1b1d52d3dfe0fb409d1cb19f580333fb8099d49190574a0b95408"
+    "version": "1.0.6",
+    "sha256": "e1ed92b45d683957797393fbb767823c7b056b592bd4de28ade2f55552ad614c"
   },
   "spending-import.js": {
-    "version": "1.0.14",
-    "sha256": "e8a60bceb17d3b85966a79b6b9b8868623610443dee35f3483c31d482a827777"
+    "version": "1.0.15",
+    "sha256": "99321bae06d0fb71780e09ea5b84ad8b1d7f3716bbcfda9666d138223ebc6978"
   },
   "spending-insights-core.js": {
     "version": "1.0.2",

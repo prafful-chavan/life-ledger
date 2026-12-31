@@ -282,6 +282,26 @@ function harness(files, opts) {
   await hc.win.LifeLedgerSpending.run({ manual: true });
   assert.strictEqual(hc.state.expenses.length, 70, "after you confirm, the 30 are removed");
 
+  // Re-sorting any number of expenses into other categories is followed at once, without asking
+  const resort = { me: { hash: "r1", bytes: makeBackup(mid) } };
+  const hr = harness(resort);
+  await hr.win.LifeLedgerSpending.run({ manual: true });
+  resort.me = { hash: "r2", bytes: makeBackup(mid.map((r, i) => (i < 50 ? { ...r, cat: 2 } : r))) };
+  hr.ls.setItem("lifeLedgerSpendingLastCheck", "0");
+  hr.win.LifeLedgerSpending.autoCheck();
+  await new Promise((r) => setTimeout(r, 300));
+  assert.strictEqual(hr.state.expenses.length, 100, "50 edits replace 50 old copies, nothing is counted twice");
+  assert.strictEqual(hr.state.expenses.filter((e) => e.category === "Travel").length, 50);
+  assert.strictEqual(hr.win.__snapshots, 1, "one restore point first");
+  assert.ok(/50 removed/.test(hr.els.spendingSyncStatus.textContent), hr.els.spendingSyncStatus.textContent);
+  // edits together with too many vanished rows: the edits go through, the vanished ones wait for a yes
+  resort.me = { hash: "r3", bytes: makeBackup(mid.slice(30).map((r) => ({ ...r, cat: r.amount < 50 ? 1 : 2 }))) };
+  hr.ls.setItem("lifeLedgerSpendingLastCheck", "0");
+  hr.win.LifeLedgerSpending.autoCheck();
+  await new Promise((r) => setTimeout(r, 300));
+  assert.strictEqual(hr.state.expenses.length, 100, "70 in the backup and the 30 that wait");
+  assert.ok(/30 expenses are gone/.test(hr.els.spendingSyncStatus.textContent), hr.els.spendingSyncStatus.textContent);
+
   // A device whose backup went missing must not look like "everything there was deleted"
   const da = makeBackup([{ amount: 100, date: day("2026-10-01"), name: "Milk", cat: 1 }, { amount: 40, date: day("2026-10-12"), name: "Only on A", cat: 1 }]);
   const db2 = makeBackup([{ amount: 100, date: day("2026-10-01"), name: "Milk", cat: 1 }, { amount: 90, date: day("2026-10-13"), name: "Only on B", cat: 1 }]);

@@ -61,11 +61,14 @@ function planExpenses(data, src, files, incoming, { today, at }) {
   if (rem.stale.length) {
     if (had && files.length < had) out.why = "a device's backup is missing";
     else if (rem.tooFewRows) out.why = "the backup looks incomplete";
-    else if (rem.large) out.why = "many rows differ, so the household decides";
-    else gone = new Set(rem.stale.map((e) => e.id));
-    if (!gone.size) out.waiting = rem.stale.length;
+    else {
+      if (rem.large) out.why = "many rows are gone from the backup, so the household decides";
+      gone = new Set(rem.auto.map((e) => e.id));   // old copies of edited rows always go; a few deletions too
+    }
+    out.waiting = rem.stale.length - gone.size;
   }
   out.added = plan.toAdd.length; out.removed = gone.size;
+  out.app = mine.length + out.added - out.removed; out.backup = incoming.filter((e) => e.date <= today).length;
   if (!plan.handledIds.length && !gone.size) return out;
   const next = { ...imp, ids: (imp.ids || []).filter((id) => !gone.has(id)).concat(plan.handledIds) };
   if (src.key === "me") Object.assign(next, { file: fileKey, importedAt: at, sources: { ...sources, meFileHash: fileKey, meDevices: files.length } });
@@ -137,7 +140,7 @@ async function refresh({ gatewayUrl, password, fetchImpl = fetch, now = Date.now
     const r = await V.updateWith({ gatewayUrl, password, fetchImpl, now, make, guard: onlyRefreshed, expectCount: (b) => V.countEntries(b) + last.spend.reduce((t, p) => t + p.added - p.removed, 0) });
     saved = !r.unchanged;
   }
-  for (const p of last.spend) log(`${p.name} expenses: ${p.added} new, ${p.removed} removed${p.waiting ? `, ${p.waiting} waiting (${p.why})` : p.why ? ` (${p.why})` : ""}`);
+  for (const p of last.spend) log(`${p.name} expenses: ${p.added} new, ${p.removed} removed${p.waiting ? `, ${p.waiting} waiting (${p.why})` : p.why ? ` (${p.why})` : ""}${p.backup === undefined ? "" : p.app === p.backup ? `; app and Dropbox both have ${p.app}` : `; app has ${p.app}, Dropbox has ${p.backup}`}`);
   if (last.nav) log(`fund prices: ${last.nav.updated ? `${last.nav.updated} funds moved to ${last.nav.newest}` : "already the newest"}${last.nav.refused.length ? `; not believed: ${last.nav.refused.join(", ")}` : ""}`);
   log(dry ? "Dry run, nothing saved." : saved ? "Saved to the vault." : "Nothing to save.");
   return last;

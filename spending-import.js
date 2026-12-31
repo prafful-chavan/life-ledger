@@ -162,24 +162,30 @@
     let removeIds = [];
     let removeNote = "";
     if (rem.stale.length) {
-      const sample = rem.stale.slice(0, 5).map((e) => "  • " + e.date + "  ₹" + Number(e.amount).toLocaleString("en-IN") + "  " + (e.category || "")).join("\n");
+      const sample = rem.missing.slice(0, 5).map((e) => "  • " + e.date + "  ₹" + Number(e.amount).toLocaleString("en-IN") + "  " + (e.category || "")).join("\n");
       if (prevDevices && files.length < prevDevices) {
         removeNote = " — " + rem.stale.length + " expense(s) are not in the backup, left untouched because a device's backup is missing";
       } else if (rem.tooFewRows) {
         removeNote = " — " + rem.stale.length + " expense(s) are not in the backup, left untouched because the backup looks incomplete";
-      } else if (rem.large && !manual) {
-        removeNote = " — " + rem.stale.length + " expenses differ from your Spending app; tap “Import now” to review them";
-      } else if (rem.large && !confirm(
-        src.label + ": " + rem.stale.length + " expenses in Life Ledger are no longer in the Spending backup (edited or deleted there).\n\n" +
-        "Remove them so Life Ledger matches the Spending app exactly?\n\n" + sample + (rem.stale.length > 5 ? "\n  … and " + (rem.stale.length - 5) + " more" : "") +
-        "\n\nA restore point is saved first (Settings → Version history).")) {
-        removeNote = " — " + rem.stale.length + " differing expenses left as they are";
       } else {
-        try {
-          await Sync.snapshotNow();   // restore point before anything is removed
-          removeIds = rem.stale.map((e) => e.id);
-        } catch (err) {
-          removeNote = " — could not save a restore point, so nothing was removed (" + err.message + ")";
+        // Old copies of edited expenses always go. Only expenses that vanished in unusual numbers need a yes.
+        let going = rem.auto;
+        if (rem.large && !manual) {
+          removeNote = " — " + rem.missing.length + " expenses are gone from your Spending app; tap “Import now” to review them";
+        } else if (rem.large) {
+          if (confirm(
+            src.label + ": " + rem.missing.length + " expenses in Life Ledger are no longer in the Spending backup.\n\n" +
+            "Remove them so Life Ledger matches the Spending app exactly?\n\n" + sample + (rem.missing.length > 5 ? "\n  … and " + (rem.missing.length - 5) + " more" : "") +
+            "\n\nA restore point is saved first (Settings → Version history).")) going = rem.stale;
+          else removeNote = " — " + rem.missing.length + " expenses that are gone from the Spending app left as they are";
+        }
+        if (going.length) {
+          try {
+            await Sync.snapshotNow();   // restore point before anything is removed
+            removeIds = going.map((e) => e.id);
+          } catch (err) {
+            removeNote = " — could not save a restore point, so nothing was removed (" + err.message + ")";
+          }
         }
       }
     }

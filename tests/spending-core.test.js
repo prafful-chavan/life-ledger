@@ -98,6 +98,25 @@ assert.strictEqual(wp.matchedExisting, 0);
   assert.strictEqual(C.planRemovals(many, many.slice(0, 85), "sp-").large, false, "a handful of edits is applied automatically");
   assert.strictEqual(C.planRemovals(null, null, "sp-").stale.length, 0, "bad input never throws");
 }
+// an edited expense (same date and amount still in the backup) is not a vanished one
+{
+  const ex = (id, i, more) => ({ id: "sp-" + id + i, date: "2026-02-" + String((i % 27) + 1).padStart(2, "0"), amount: 10 + i, category: "Old", ...more });
+  const list = (id, n) => Array.from({ length: n }, (_, i) => ex(id, i));
+  const old = list("a", 60), now = list("b", 60);
+  const all = C.planRemovals(old.concat(now), now, "sp-");
+  assert.deepStrictEqual([all.stale.length, all.edited.length, all.missing.length, all.large, all.auto.length], [60, 60, 0, false, 60], "any number of edits is safe");
+  const mix = C.planRemovals(old.concat(now), now.slice(0, 35), "sp-");
+  assert.deepStrictEqual([mix.edited.length, mix.missing.length, mix.large], [35, 50, true], "one backup row answers for one old copy; the rest are missing");
+  assert.deepStrictEqual(mix.auto, mix.edited, "when too many vanished only the edited ones go");
+  const few = C.planRemovals(old.concat(now), now.slice(0, 55), "sp-");
+  assert.deepStrictEqual([few.missing.length, few.large, few.auto.length], [10, false, 65], "a few deletions go together with the edits");
+  const twice = [ex("x", 1), { ...ex("x", 1), id: "sp-x1-2" }, { ...ex("x", 1), id: "sp-x1-3" }];
+  const one = C.planRemovals(twice, [{ ...ex("y", 1) }], "sp-");
+  assert.deepStrictEqual([one.edited.length, one.missing.length], [1, 2], "one entry cannot stand in for three");
+  assert.strictEqual(C.planRemovals([ex("a", 1)], [ex("b", 1, { amount: 12 })], "sp-").edited.length, 0, "another amount is another expense");
+  assert.strictEqual(C.planRemovals([ex("a", 1)], [ex("b", 1, { date: "2026-02-03" })], "sp-").edited.length, 0, "another day is another expense");
+  assert.strictEqual(C.planRemovals([{ id: "sp-q" }], [{ id: "sp-r" }], "sp-").edited.length, 0, "rows without a date never pair up");
+}
 
 
 // ── category spelling variants merge ──
