@@ -1,7 +1,7 @@
 {
   "advisor-ai.js": {
-    "version": "2.0.2",
-    "sha256": "e70ad432e572ae025b31a5efc6844c52c4a088a21ca7a305c03bee6e329c6254"
+    "version": "2.0.3",
+    "sha256": "1552b64ebb140393c250c1ece35b364b71b81b30644e64088ae92aed0e3403d9"
   },
   "advisor-context.js": {
     "version": "1.0.4",
@@ -12,8 +12,8 @@
     "sha256": "2d9b6d952516f95298d985a22063d6f1b4b3f4b953bd59b164024f72c5c24583"
   },
   "advisor.js": {
-    "version": "2.0.11",
-    "sha256": "128829333188342f9f6f03ce5c897296d2997e1205dea84a3e38e46f88bc5bd9"
+    "version": "2.0.12",
+    "sha256": "db2410825306dc65df2064d1b4eef86fb63848c2fea28e7e582977ac8389e602"
   },
   "ai-agent.js": {
     "version": "1.0.51",
@@ -24,8 +24,8 @@
     "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
   },
   "app.js": {
-    "version": "1.0.204",
-    "sha256": "51913c1c56f1d7517582b20971f160b6757afb7f60cfb04360ce2105fd1ecd97"
+    "version": "1.0.205",
+    "sha256": "08a1fe162b9ae1dec66a31a729e6f7bc26e1ceec3ecf68586d0074d78f47d865"
   },
   "ask-core.js": {
     "version": "1.0.1",

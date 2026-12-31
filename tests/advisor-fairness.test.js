@@ -51,4 +51,18 @@ assert.strictEqual(app.advisorCardName("bank", { note: "Sample savings account (
 assert.strictEqual(app.advisorCardName("fd", { note: "", owner: "Me" }), "Fixed deposit · Prafful"); assert.strictEqual(app.advisorCardName("epf", { note: "Long statement text", owner: "Me" }), "EPF · Prafful");
 const r = run([H({ key: "k", cls: "bank", name: "BANK", display: "Sample savings account · Archana", value: 10 })]);
 assert.strictEqual(r.holdings[0].display, "Sample savings account · Archana"); assert.ok(!JSON.stringify(AI.buildBrief(r, {})).includes("Sample savings"));
+
+// amounts the AI writes are checked against what it was given
+{
+  const known = AI.knownAmounts({ a: 30000000, t: "₹6,12,345 a month", n: -500 }), ok = (t) => AI.amountsOk(t, known);
+  for (const t of ["", "no amounts", "needs ₹3,00,00,000", "about ₹3 crore", "₹3 Cr by then", "Rs. 6,12,345", "about ₹6.1 lakh", "above ₹1.25 lakh a year", "a loss of ₹500"]) assert.strictEqual(ok(t), true, t);
+  for (const t of ["needs ₹30,00,000", "₹3 lakh", "₹30 crore", "₹6,12,345 and ₹77,777"]) assert.strictEqual(ok(t), false, t);
+  const res = { signals: [{ id: "g", title: "Rule title", why: ["Rule reason ₹3,00,00,000"], severity: "info" }], holdings: [{ key: "k" }] };
+  const bad = "needs ₹30,00,000", v = AI.validateReview({ summary: bad, good: [bad, "fine"], watchOut: [bad], taxNote: bad, nextMonthPlan: [bad, "save"], perHolding: [{ key: "k", comment: bad }], moves: [{ signalIds: ["g"], action: "REVIEW", title: bad, whatToDo: bad, why: bad, risk: bad }] }, res).review;
+  assert.ok(!JSON.stringify(v).includes("30,00,000\"") && !JSON.stringify(v).includes(bad)); assert.deepStrictEqual([v.summary, v.good, v.watchOut, v.nextMonthPlan, v.holdingNotes], ["", ["fine"], [], ["save"], {}]);
+  assert.deepStrictEqual([v.moves[0].title, v.moves[0].whatToDo, v.moves[0].why], ["Rule title", "", "Rule reason ₹3,00,00,000"], "the rule's own words take over");
+  assert.strictEqual(AI.validateReview({ summary: "you have ₹900", moves: [] }, res, { cash: 900 }).review.summary, "you have ₹900", "figures from the brief count");
+}
+// advice written under older rules is not shown
+assert.strictEqual(AI.writtenUnderTheseRules({ fingerprint: AI.fingerprint(r) }), true); for (const x of [null, {}, { fingerprint: "2026-10-15#1" }, { fingerprint: "v2#x" }]) assert.strictEqual(AI.writtenUnderTheseRules(x), false);
 console.log("advisor-fairness tests passed");

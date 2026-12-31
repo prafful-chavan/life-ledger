@@ -4804,7 +4804,7 @@ function advisorYahooTicker(sym) {
   return /\.[A-Z]{1,3}$/.test(t) ? t : `${t}.NS`;
 }
 
-/** "SBI savings account · Archana" for a card, from the first words of the entry's own note. Stays on this device: the AI gets the plain name. */
+/** "Sample savings account · Name" for a card, from the first words of the entry's own note. Stays on this device: the AI gets the plain name. */
 function advisorCardName(cls, item) {
   const label = { fd: "Fixed deposit", epf: "EPF", ppf: "PPF", bonds: "Bond", silver: "Silver", crypto: "Crypto", bank: "Bank savings", others: "Other asset" }[cls] || cls;
   const first = String(item.note || "").split(/[(:,;]/)[0].trim(), who = { Me: "Prafful", Wife: "Archana" }[normalizeOwner(item.owner)] || "Both";

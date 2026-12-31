@@ -63,14 +63,31 @@ Give at most 6 moves. Give perHolding notes for the 10 largest holdings and for 
     };
   }
 
+  // Raised whenever the engine's rules change: advice written under older rules is not shown any more.
+  const RULES = "v3";
+  const writtenUnderTheseRules = (review) => Boolean(review && String(review.fingerprint || "").startsWith(RULES + "#"));
+
+  const UNIT = { crore: 1e7, cr: 1e7, lakh: 1e5, lac: 1e5, thousand: 1e3, k: 1e3 };
+  const rupees = (text) => [...String(text || "").matchAll(/(?:₹|\bRs\.?)\s*(\d[\d,]*(?:\.\d+)?)\s*(crore|cr|lakh|lac|thousand|k)?(?![a-z])/gi)].map((m) => Number(m[1].replace(/,/g, "")) * (UNIT[String(m[2] || "").toLowerCase()] || 1));
+
+  /** Every amount the model was given, as numbers and inside sentences (plus the yearly tax-free ₹1.25 lakh from its rules). */
+  function knownAmounts(data) {
+    const out = [125000];
+    const walk = (v) => { if (typeof v === "number") out.push(Math.abs(v)); else if (typeof v === "string") out.push(...rupees(v)); else if (v && typeof v === "object") Object.values(v).forEach(walk); };
+    walk(data); return out;
+  }
+  /** True when each rupee amount in the text is one the model was given (rounding up to 2% allowed): a slipped zero never reaches the screen. */
+  const amountsOk = (text, known) => rupees(text).every((a) => known.some((k) => Math.abs(a - k) <= Math.max(1, k * 0.02)));
+
   /**
    * Accepts the model's JSON, keeps only what is well-formed and grounded in real signals.
    * Returns { ok, review, dropped } — or throws if nothing usable came back.
    */
-  function validateReview(raw, result) {
+  function validateReview(raw, result, brief) {
     if (!raw || typeof raw !== "object") throw new Error("The AI answer was not a JSON object.");
     const byId = new Map((result.signals || []).map((s) => [s.id, s]));
     const byKey = new Map((result.holdings || []).map((h) => [h.key, h]));
+    const known = knownAmounts([brief || null, result]), ok = (t) => amountsOk(t, known), sure = (t) => (ok(t) ? t : "");
     const dropped = [];
     const moves = [];
     const rawMoves = Array.isArray(raw.moves) ? raw.moves : Array.isArray(raw.actions) ? raw.actions : [];
@@ -85,10 +102,10 @@ Give at most 6 moves. Give perHolding notes for the 10 largest holdings and for 
         signalIds: ids.slice(0, 4),
         action,
         actionLabel: primary.actionLabel || action,
-        title: trunc(a.title || a.summary || primary.title, 160),
-        whatToDo: trunc(a.whatToDo || a.summary, 260),
-        why: trunc(a.why || a.rationale, 480),
-        risk: trunc(a.risk, 240),
+        title: trunc(sure(a.title || a.summary) || primary.title, 160),
+        whatToDo: trunc(sure(a.whatToDo || a.summary), 260),
+        why: trunc(sure(a.why || a.rationale) || (primary.why || [])[0], 480),
+        risk: trunc(sure(a.risk), 240),
         confidence: CONF.includes(String(a.confidence).toLowerCase()) ? String(a.confidence).toLowerCase() : primary.confidence || "medium",
         severity: primary.severity,
         evidence: ids.slice(0, 4).flatMap((id) => byId.get(id).why || []).slice(0, 6), // numbers come from the engine, not the model
@@ -97,21 +114,21 @@ Give at most 6 moves. Give perHolding notes for the 10 largest holdings and for 
     moves.sort((x, y) => x.priority - y.priority);
     const holdingNotes = {};
     (Array.isArray(raw.perHolding) ? raw.perHolding : []).forEach((n) => {
-      if (n && byKey.has(n.key) && n.comment) holdingNotes[n.key] = trunc(n.comment, 280);
+      if (n && byKey.has(n.key) && n.comment && ok(n.comment)) holdingNotes[n.key] = trunc(n.comment, 280);
     });
     if (!moves.length && !(raw.summary || raw.headline || raw.nextMonthPlan)) throw new Error("The AI answer had nothing usable.");
-    const list = (v, n, len) => (Array.isArray(v) ? v : []).slice(0, n).map((x) => trunc(x, len)).filter(Boolean);
+    const list = (v, n, len) => (Array.isArray(v) ? v : []).filter(ok).slice(0, n).map((x) => trunc(x, len)).filter(Boolean);
     return {
       ok: true,
       dropped,
       review: {
-        summary: trunc(raw.summary || raw.headline, 520),
+        summary: trunc(sure(raw.summary || raw.headline), 520),
         good: list(raw.good, 4, 200),
         watchOut: list(raw.watchOut, 4, 200),
         moves: moves.slice(0, 6),
         holdingNotes,
         nextMonthPlan: list(raw.nextMonthPlan, 6, 240),
-        taxNote: trunc(raw.taxNote, 300),
+        taxNote: trunc(sure(raw.taxNote), 300),
         disclaimer: DISCLAIMER,
       },
     };
@@ -125,8 +142,8 @@ Give at most 6 moves. Give perHolding notes for the 10 largest holdings and for 
     // Numbers the written advice quotes: asset mix (whole %) and what each goal needs a month. Day-to-day price noise stays out.
     const alloc = result.metrics && result.metrics.allocation ? Object.keys(result.metrics.allocation).sort().map((k) => `${k}${Math.round(result.metrics.allocation[k])}`).join(",") : "";
     const goals = (result.signals || []).filter((s) => /^goal-/.test(s.id)).map((s) => s.title).sort().join("|");
-    return `v2#${result.asOf}#${bucket}#${sig}#${alloc}#${goals}`;
+    return `${RULES}#${result.asOf}#${bucket}#${sig}#${alloc}#${goals}`;
   }
 
-  return { SYSTEM_PROMPT, DISCLAIMER, buildBrief, validateReview, fingerprint, ACTIONS };
+  return { SYSTEM_PROMPT, DISCLAIMER, buildBrief, validateReview, writtenUnderTheseRules, amountsOk, knownAmounts, fingerprint, ACTIONS };
 });

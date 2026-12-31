@@ -114,7 +114,7 @@
     if (Date.now() < aiBackoffUntil) return;
     const rev = stored();
     if (rev && rev.fingerprint === AI().fingerprint(result)) return;
-    if (rev && Date.now() - new Date(rev.at).getTime() < AI_MIN_GAP_MS) return;
+    if (rev && AI().writtenUnderTheseRules(rev) && Date.now() - new Date(rev.at).getTime() < AI_MIN_GAP_MS) return;
     generateReview();
   }
 
@@ -124,14 +124,15 @@
     aiRunning = true;
     render();
     try {
+      const about = result, brief = AI().buildBrief(result, input);
       const raw = await window.LifeLedgerAI.generateStructured({
         system: AI().SYSTEM_PROMPT,
-        user: "PORTFOLIO DATA (JSON):\n" + JSON.stringify(AI().buildBrief(result, input)),
+        user: "PORTFOLIO DATA (JSON):\n" + JSON.stringify(brief),
         temperature: 0.3,
       });
-      const v = AI().validateReview(raw, result);
+      const v = AI().validateReview(raw, about, brief);
       await window.LifeLedgerApp.setAdvisorState({
-        review: { at: new Date().toISOString(), fingerprint: AI().fingerprint(result), review: v.review, dropped: v.dropped.length, provider: window.LifeLedgerAI.getActiveProvider() },
+        review: { at: new Date().toISOString(), fingerprint: AI().fingerprint(about), review: v.review, dropped: v.dropped.length, provider: window.LifeLedgerAI.getActiveProvider() },
       });
       lastError = "";
     } catch (err) {
@@ -166,7 +167,7 @@
 
   function currentReview() {
     const rev = stored();
-    if (!rev || !rev.review || !rev.review.moves) return { review: null, stale: false, at: null };
+    if (!rev || !rev.review || !rev.review.moves || !AI().writtenUnderTheseRules(rev)) return { review: null, stale: false, at: null };
     return { review: rev.review, stale: rev.fingerprint !== AI().fingerprint(result), at: rev.at };
   }
 
