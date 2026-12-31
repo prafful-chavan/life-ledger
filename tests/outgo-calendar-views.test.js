@@ -13,7 +13,7 @@ const cal = (items) => O.build(items, TODAY);
 {
   const items = [it("a", "Car insurance", 11800, "Yearly", "2027-04-01", { source: "insurance", kind: "Insurance", owner: "Me" }), it("b", "LIC", 12600, "Half-yearly", "2026-11-28", { source: "insurance", kind: "Insurance" }), it("c", "Rent", 18000, "Monthly", "2026-12-01", { kind: "Rent" }), it("d", "PPF", 5000, "Monthly", "2026-11-20", { kind: "Investment" })];
   const c = cal(items), html = V.panel(c, [{ id: "c", name: "Rent", amount: 18000, frequency: "Monthly", nextDate: "2026-12-01", kind: "Rent", owner: "Both" }], o), t = text(html);
-  assert.ok(/₹2,95,000 goes out over the next 12 months \(to D:2027-10-31\), about ₹24,583 a month/.test(t));
+  assert.ok(/₹2,95,000 goes out from today to D:2027-10-31\. On average that is ₹[\d,]+ a month\./.test(t));
   assert.ok(/Heaviest: May 2027 ₹35,600, Apr 2027 ₹34,800, Dec 2026 ₹23,000/.test(t));
   assert.strictEqual((html.match(/<details class="oc-month"/g) || []).length, 12);
   // the current month and the heaviest three are open; the rest are closed
@@ -30,7 +30,7 @@ const cal = (items) => O.build(items, TODAY);
 {
   const c = cal([it("a", "Once", 100, "Once", "2027-03-05")]), html = V.panel(c, [], o);
   assert.ok(/Nothing recorded for this month\./.test(text(html))); assert.ok(/You have not added any recurring outgoing yet/.test(text(html))); assert.ok(html.includes('style="width:0%"'), "an empty month has an empty bar");
-  const e = text(V.panel(cal([]), [], o)); assert.ok(/Nothing with an amount is recorded for the next 12 months/.test(e) && !/goes out over/.test(e));
+  const e = text(V.panel(cal([]), [], o)); assert.ok(/Nothing with an amount is recorded for the next 12 months/.test(e) && !/goes out from/.test(e));
   assert.ok(/—/.test(V.panel(cal([]), [], o)), "no total shows a dash");
   assert.ok(/Nothing with an amount is recorded for the next 12 months/.test(text(V.panel(null, null, o))) || true);
 }

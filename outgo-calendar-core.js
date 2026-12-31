@@ -106,9 +106,13 @@
     let run = 0;
     for (const m of months) { m.items.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.name < b.name ? -1 : 1)); run = r2(run + m.total); m.cumulative = run; }
     const total = run;
+    // The first month holds only what is left of it, so total / n reads low late in a month. The average is over n whole months from today.
+    const spanEnd = addMonthsAnchored(from, n);
+    let span = 0;
+    for (const it of items || []) if (it && num(it.amount) > 0) span += num(it.amount) * dates(it, from, spanEnd).list.filter((d) => d < spanEnd).length;
     const heaviest = months.filter((m) => m.total > 0).slice().sort((a, b) => b.total - a.total || (a.key < b.key ? -1 : 1)).slice(0, 3).map((m) => ({ key: m.key, label: m.label, total: m.total }));
     overdue.sort((a, b) => (a.date < b.date ? -1 : 1));
-    return { months, total, perMonthAverage: r2(total / n), heaviest, overdue, missing, undated, from, to };
+    return { months, total, perMonthAverage: r2(span / n), heaviest, overdue, missing, undated, from, to };
   }
 
   // ── turning what the app already holds into items ───────────────────────────────────────────

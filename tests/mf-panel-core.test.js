@@ -31,6 +31,9 @@ pf = P.portfolio(r, deps()); assert.strictEqual(pf.current, 15 * 120, "15 units 
 pf = P.portfolio([buy("A", 10, 100, "2026-01-05", { prevNav: null, latestNav: 120 })], deps()); assert.deepStrictEqual([pf.oneDayChange, pf.oneDayHasPrev, pf.oneDayPct], [0, false, 0]);
 // a fund with a previous NAV on one row is enough
 pf = P.portfolio([buy("A", 5, 100, "2026-01-05", { prevNav: null }), buy("A", 5, 100, "2026-02-05", { prevNav: 110 })], deps()); assert.strictEqual(pf.oneDayHasPrev, true); assert.strictEqual(pf.oneDayChange, 10 * (120 - 110));
+// most of the money without a previous NAV: no part-sum is shown; a sliver without one does not hide the rest
+pf = P.portfolio([buy("A", 10, 100, "2026-01-05", { prevNav: 118 }), buy("B", 10, 100, "2026-01-05", { prevNav: null })], deps()); assert.deepStrictEqual([pf.oneDayChange, pf.oneDayHasPrev, pf.oneDayPct], [0, false, 0]);
+assert.deepStrictEqual([[95, 5], [94, 6], [0, 0], [0, 5], [10, 0]].map(([k, u]) => P.dayChangeKnown(k, u)), [true, false, false, false, true]);
 // nothing held: zeros and no division by zero
 pf = P.portfolio([], deps()); assert.deepStrictEqual([pf.invested, pf.current, pf.gain, pf.roi, pf.oneDayPct], [0, 0, 0, 0, 0]);
 pf = P.portfolio([buy("A", 10, 100, "2026-01-05"), sell("A", 10, 150, "2026-02-05")], deps()); assert.strictEqual(pf.current, 0, "sold out"); assert.ok(Number.isFinite(pf.xirr));

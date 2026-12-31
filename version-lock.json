@@ -24,8 +24,8 @@
     "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
   },
   "app.js": {
-    "version": "1.0.201",
-    "sha256": "ff341a5eb8fc6b7937160462aa99e60bc4e2202e8124c7b24df6df4fe2c335a7"
+    "version": "1.0.202",
+    "sha256": "d5d9b58328a73cec442a4084e16252d335799690440e100a1967e8bf169867d3"
   },
   "ask-core.js": {
     "version": "1.0.1",
@@ -168,8 +168,8 @@
     "sha256": "f85a15be1821daa9c18b589e14ed6c6582894588983d2f9858102b0adf398ff6"
   },
   "mf-panel-core.js": {
-    "version": "1.0.0",
-    "sha256": "06fe7270092e50fec5be267b682d5fc4ec97ecc0c1b8dff11cb8e0e488e593e5"
+    "version": "1.0.1",
+    "sha256": "1629b71134b4a2ee024e7c6e9e43ffd24ec9d9eff68d37ec7e6a79554d5dc5c8"
   },
   "nav.js": {
     "version": "1.1.10",
@@ -192,12 +192,12 @@
     "sha256": "efbb44474b0f41a232f1a0284e0181b43158589c3f19d387ac7b88f3b0fe5a1c"
   },
   "outgo-calendar-core.js": {
-    "version": "1.0.1",
-    "sha256": "0b6c5b5c69abb034534b0ad5eb0022dfb0ef730341f4ae476c0b41f97ffda7af"
+    "version": "1.0.2",
+    "sha256": "409f58737f25c153ef1b4ec38533c8f7556c1edc22ed4f9131d7b1837af1a281"
   },
   "outgo-calendar-views.js": {
-    "version": "1.0.2",
-    "sha256": "b0a2b1b25227289728083b2eabe36d95238e8caf5fbce49034b7ea8f6917f7e5"
+    "version": "1.0.3",
+    "sha256": "7435a51ac38b9887b2fcc05e9fa08ac836958bdaf9a4d7ad830d11380da39f4e"
   },
   "pnl-core.js": {
     "version": "1.0.1",

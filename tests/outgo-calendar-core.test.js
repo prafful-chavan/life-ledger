@@ -60,7 +60,7 @@ const HOUSEHOLD = [
   assert.strictEqual(tot["2027-10"], 20000);
   // totals add up, cumulative runs, average is over the 12 months
   assert.strictEqual(c.total, c.months.reduce((t, m) => t + m.total, 0)); assert.strictEqual(c.months[11].cumulative, c.total); assert.strictEqual(c.months[0].cumulative, 17600); assert.strictEqual(c.months[1].cumulative, 17600 + 20000);
-  assert.strictEqual(c.perMonthAverage, Math.round((c.total / 12) * 100) / 100);
+  assert.strictEqual(c.perMonthAverage, Math.round(((15000 * 12 + 5000 * 12 + 9000 + 12600 * 2) / 12) * 100) / 100, "a whole year from today: 12 rents, 12 deposits, the yearly and both half-yearly premiums");
   assert.deepStrictEqual(c.heaviest.map((m) => m.key), ["2027-05", "2027-04", "2026-12"], "the three heaviest months, biggest first; ties by the earlier month");
   assert.strictEqual(c.heaviest[0].total, 32600);
   // a premium with no amount is listed, not counted, and still appears in its month
@@ -71,8 +71,13 @@ const HOUSEHOLD = [
   assert.deepStrictEqual(april.items.map((i) => i.date), [...april.items.map((i) => i.date)].sort());
   assert.strictEqual(c.overdue.length, 0); assert.strictEqual(c.undated.length, 0);
 }
+// the average does not depend on how much of this month is left: the 1st and the last day give the same figure
+for (const day of ["2026-12-01", "2026-12-15", "2026-12-31"]) {
+  const paid = [item({ id: "r", name: "Rent", kind: "Rent", amount: 12000, frequency: "Monthly", nextDate: day === "2026-12-01" ? "2026-12-01" : "2027-01-01" }), item({ id: "y", name: "Fee", kind: "Other", amount: 1200, frequency: "Yearly", nextDate: "2027-06-10" })];
+  assert.strictEqual(O.build(paid, day).perMonthAverage, 12100, day);
+}
 // the window is by calendar month: the 12th month ends on the last day, and a different length works
-{ const c3 = O.build(HOUSEHOLD, TODAY, { months: 3 }); assert.deepStrictEqual(c3.months.map((m) => m.key), ["2026-11", "2026-12", "2027-01"]); assert.strictEqual(c3.to, "2027-01-31"); assert.strictEqual(c3.perMonthAverage, Math.round((c3.total / 3) * 100) / 100);
+{ const c3 = O.build(HOUSEHOLD, TODAY, { months: 3 }); assert.deepStrictEqual(c3.months.map((m) => m.key), ["2026-11", "2026-12", "2027-01"]); assert.strictEqual(c3.to, "2027-01-31"); assert.strictEqual(c3.perMonthAverage, Math.round(((15000 * 3 + 5000 * 3 + 12600) / 3) * 100) / 100);
   for (const bad of [0, -1, 1.5, 37, "x", null]) assert.strictEqual(O.build([], TODAY, { months: bad }).months.length, 12, String(bad));
   assert.strictEqual(O.build([], TODAY, { months: 36 }).months.length, 36); assert.strictEqual(O.build([], TODAY, { months: 1 }).months.length, 1);
   assert.strictEqual(O.build(HOUSEHOLD, "2026-12-31").months[0].items.length, 0, "on the last day only what is due that day is left"); }

@@ -4708,7 +4708,7 @@ function calculatePortfolio1DayChange() {
     if (t.navDate) mfByFund[key].navDate = t.navDate;
     if (t.navFetchedAt) mfByFund[key].fetchedAt = toNumber(t.navFetchedAt);
   });
-  let oldestNavISO = '';
+  let oldestNavISO = '', mfKnown = 0;
   Object.values(mfByFund).forEach(fund => {
     const netUnits = calcMfCostBasis(fund.txns).netUnits;
     if (netUnits > 0 && fund.latestNav > 0) {
@@ -4720,10 +4720,11 @@ function calculatePortfolio1DayChange() {
       if (iso && (!oldestNavISO || iso < oldestNavISO)) oldestNavISO = iso;
       if (fund.prevNav > 0) {
         c.change += netUnits * (fund.latestNav - fund.prevNav);
-        c.hasChange = true;
+        mfKnown += netUnits * fund.latestNav;
       }
     }
   });
+  classes.mutualFunds.hasChange = MFP.dayChangeKnown(mfKnown, classes.mutualFunds.value - mfKnown);
   classes.mutualFunds.asOf = oldestNavISO;
   if (classes.mutualFunds.held && !classes.mutualFunds.fetchedAt) classes.mutualFunds.fetchedAt = 0;
 
@@ -16618,10 +16619,11 @@ const navDayNumber = (d) => { const m = /^(\d\d)-(\d\d)-(\d{4})$/.exec(String(d 
 /** Puts a fetched NAV on a fund row. The cloud run reads AMFI's official list, so a newer price already there is never replaced by an older one. */
 function applyNavToRow(item, got) {
   if (!(toNumber(item.latestNav) > 0 && navDayNumber(item.navDate) > navDayNumber(got.date))) {
+    const sameDay = Boolean(got.date) && item.navDate === got.date;
     item.latestNav = got.nav;
     item.navDate = got.date || null;
     item.navFetchedAt = got.timestamp || 0;
-    item.prevNav = got.prevNav || null;
+    item.prevNav = got.prevNav || (sameDay && toNumber(item.prevNav) > 0 ? item.prevNav : null);
   }
   item.currentValue = toNumber(item.units) * toNumber(item.latestNav);
 }

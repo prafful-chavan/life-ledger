@@ -21,6 +21,9 @@
       .sort((a, b) => new Date(b.purchaseDate || b.date || "1970-01-01") - new Date(a.purchaseDate || a.date || "1970-01-01"));
   }
 
+  /** Is a day's change complete enough to show? known / unknown = value held with / without a previous price. */
+  const dayChangeKnown = (known, unknown) => known > 0 && unknown <= (known + unknown) * 0.05;
+
   /**
    * The portfolio across the given transactions. Average-cost method (like Groww): a redemption's `invested` is its proceeds, not
    * its cost, so cost comes from d.costBasis. Redemptions are inflows in the XIRR.
@@ -55,11 +58,16 @@
       if (!prev[key]) prev[key] = { txns: [], latestNav: t.latestNav || t.nav || 0, prevNav: t.prevNav || null };
       prev[key].txns.push(t);
       if (t.latestNav) prev[key].latestNav = d.num(t.latestNav);
-      if (t.prevNav) { prev[key].prevNav = d.num(t.prevNav); oneDayHasPrev = true; }
+      if (t.prevNav) { prev[key].prevNav = d.num(t.prevNav); }
     }
+    let known = 0, unknown = 0;
     for (const f of Object.values(prev)) {
-      if (f.prevNav) oneDayChange += d.costBasis(f.txns).netUnits * (f.latestNav - f.prevNav);
+      const units = d.costBasis(f.txns).netUnits, value = Math.max(0, units * d.num(f.latestNav));
+      if (f.prevNav) { oneDayChange += units * (f.latestNav - f.prevNav); known += value; } else unknown += value;
     }
+    // part of a sum is not the day's change: without a previous NAV for more than 5% of the money, none is shown
+    oneDayHasPrev = dayChangeKnown(known, unknown);
+    if (!oneDayHasPrev) oneDayChange = 0;
     return {
       invested, current, gain, roi, xirr: d.xirr(flows),
       oneDayChange, oneDayHasPrev, oneDayPct: oneDayHasPrev && current > 0 ? (oneDayChange / (current - oneDayChange)) * 100 : 0,
@@ -137,5 +145,5 @@
     return diffPct <= 1.5 ? "near" : diffPct <= 4 ? "fair" : "high";
   }
 
-  return { panelRows, portfolio, sipBudget, holdings, investSignal };
+  return { panelRows, portfolio, dayChangeKnown, sipBudget, holdings, investSignal };
 });

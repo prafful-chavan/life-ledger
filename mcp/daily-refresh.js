@@ -8,6 +8,8 @@
 const fs = require("node:fs"), path = require("node:path");
 const Core = require("../spending-core.js");
 const AMFI_URL = "https://portal.amfiindia.com/spages/NAVAll.txt";
+const AMFI_HISTORY_URL = "https://portal.amfiindia.com/DownloadNAVHistoryReport_Po.aspx";   // ?frmdt=23-Dec-2026&todt=30-Dec-2026
+const HISTORY_DAYS = 12;   // long enough to reach the working day before, over any run of holidays
 const MAX_NAV_MOVE = 0.15;   // a bigger move than this since the last NAV is not believed
 const SOURCES = [
   { key: "me", name: "Prafful", paidBy: "Me", idPrefix: "sp-", poolFilter: (e) => !/wife/i.test(e.paidBy || "") },
@@ -32,6 +34,27 @@ function parseAmfi(text) {
     if (mon >= 0 && nav > 0) out.set(Number(p[0]), { nav, date: `${m[1]}-${String(mon + 1).padStart(2, "0")}-${m[3]}` });
   }
   return out;
+}
+
+/** AMFI's history report: the same kind of rows as the daily list, one per scheme per day. -> Map(code, [{ nav, date }]) */
+function parseAmfiHistory(text) {
+  const out = new Map();
+  for (const line of String(text || "").split("\n")) for (const [code, a] of parseAmfi(line)) { if (!out.has(code)) out.set(code, []); out.get(code).push(a); }
+  return out;
+}
+const historyUrl = (base, now) => { const f = (t) => { const d = new Date(t + 5.5 * 3600e3), m = MONTHS[d.getUTCMonth()]; return `${String(d.getUTCDate()).padStart(2, "0")}-${m[0].toUpperCase()}${m.slice(1)}-${d.getUTCFullYear()}`; }; return `${base}?frmdt=${f(now - HISTORY_DAYS * 864e5)}&todt=${f(now)}`; };
+
+/** Fills a missing previous-day price: the official NAV of the last day before the one shown. A price already there is kept. */
+function fillPrevNavs(funds, history) {
+  const filled = new Set();
+  const rows = (funds || []).map((r) => {
+    const code = parseInt(r.schemeCode || r.amfiCode, 10), day = dayNo(r.navDate), nav = Number(r.latestNav);
+    if (Number(r.prevNav) > 0 || !(nav > 0) || !Number.isFinite(day)) return r;
+    let p = null; for (const a of history.get(code) || []) { const n = dayNo(a.date); if (n < day && (!p || n > dayNo(p.date))) p = a; }
+    if (!p || Math.abs(nav / p.nav - 1) > MAX_NAV_MOVE) return r;
+    filled.add(code); return { ...r, prevNav: p.nav };
+  });
+  return { rows, filled: filled.size };
 }
 
 function planNavs(funds, amfi, { now, today }) {
@@ -117,7 +140,7 @@ async function openSql() {
   return { SQL: await require(dir + "sql-wasm.js")({ locateFile: (f) => dir + f }), query: [...m[1].matchAll(/"([^"]*)"/g)].map((x) => x[1]).join("") };
 }
 
-async function refresh({ gatewayUrl, password, fetchImpl = fetch, now = Date.now(), log = console.log, dry = false, amfiUrl = AMFI_URL }) {
+async function refresh({ gatewayUrl, password, fetchImpl = fetch, now = Date.now(), log = console.log, dry = false, amfiUrl = AMFI_URL, historyBase = AMFI_HISTORY_URL }) {
   const V = require("./vault-client.js"), token = await V.authToken(password), today = new Date(now + 5.5 * 3600e3).toISOString().slice(0, 10);
   const gateway = async (op, extra) => {
     let last;
@@ -125,13 +148,15 @@ async function refresh({ gatewayUrl, password, fetchImpl = fetch, now = Date.now
     throw new Error(last || "the gateway did not answer");
   };
   const amfi = (async () => { const r = await fetchImpl(amfiUrl, { signal: AbortSignal.timeout(45000) }); if (!r.ok) throw new Error("HTTP " + r.status); const m = parseAmfi(await r.text()); if (m.size < 1000 && !dry && amfiUrl === AMFI_URL) throw new Error("the list looks incomplete"); return m; })().catch((e) => { log(`fund prices: AMFI could not be read (${e.message})`); return null; });
+  const history = (async () => { const r = await fetchImpl(historyUrl(historyBase, now), { signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error("HTTP " + r.status); return parseAmfiHistory(await r.text()); })().catch((e) => { log(`fund prices: the day before could not be read (${e.message})`); return null; });
   const sql = await openSql().catch((e) => { log(`expenses: ${e.message}`); return null; });
   const backups = await Promise.all(SOURCES.map((s) => (sql ? readBackup(gateway, sql.SQL, sql.query, s).catch((e) => { log(`${s.name} expenses: could not be read (${e.message})`); return null; }) : null)));
-  const navs = await amfi; let last, saved = false;
+  const navs = await amfi, past = await history; let last, saved = false;
   const make = (before) => {
     let data = before; last = { spend: [], nav: null };
     SOURCES.forEach((s, i) => { if (!backups[i]) return; const p = planExpenses(data, s, backups[i].files, backups[i].rows, { today, at: new Date(now).toISOString() }); if (p.data) data = p.data; last.spend.push(p); });
     if (navs) { last.nav = planNavs(data.mutualFunds, navs, { now, today }); if (last.nav.updated) data = { ...data, mutualFunds: last.nav.rows }; }
+    if (past) { const f = fillPrevNavs(data.mutualFunds, past); last.filled = f.filled; if (f.filled) data = { ...data, mutualFunds: f.rows }; }
     const waiting = last.spend.reduce((t, p) => t + p.waiting, 0), imp = data.spendingImport;
     if (imp && last.spend.length === SOURCES.length && (imp.waiting || 0) !== waiting) data = { ...data, spendingImport: { ...imp, waiting } };
     // what the evening health check reads: does each person's app match, and is the phone still backing up?
@@ -151,6 +176,7 @@ async function refresh({ gatewayUrl, password, fetchImpl = fetch, now = Date.now
   }
   for (const p of last.spend) log(`${p.name} expenses: ${p.added} new, ${p.removed} removed${p.waiting ? `, ${p.waiting} waiting (${p.why})` : p.why ? ` (${p.why})` : ""}${p.backup === undefined ? "" : p.app === p.backup ? `; app and Dropbox both have ${p.app}` : `; app has ${p.app}, Dropbox has ${p.backup}`}`);
   if (last.nav) log(`fund prices: ${last.nav.updated ? `${last.nav.updated} funds moved to ${last.nav.newest}` : "already the newest"}${last.nav.refused.length ? `; not believed: ${last.nav.refused.join(", ")}` : ""}`);
+  if (last.filled) log(`fund prices: the day before was missing for ${last.filled} funds, now filled`);
   log(dry ? "Dry run, nothing saved." : saved ? "Saved to the vault." : "Nothing to save.");
   return last;
 }
@@ -161,7 +187,7 @@ async function safely(login, log = console.log) {
   try { return await Promise.race([refresh({ ...login, log }), limit]); } catch (e) { log(`Expenses and fund prices were not refreshed: ${e.message}`); return null; } finally { clearTimeout(t); }
 }
 
-module.exports = { parseAmfi, planNavs, planExpenses, onlyRefreshed, weekdaysBetween, dayNo, refresh, safely, SOURCES };
+module.exports = { parseAmfi, parseAmfiHistory, historyUrl, fillPrevNavs, planNavs, planExpenses, onlyRefreshed, weekdaysBetween, dayNo, refresh, safely, SOURCES };
 
 if (require.main === module) {
   const { gatewayUrl, password } = require("./cloud-common.js").login(process.env);
