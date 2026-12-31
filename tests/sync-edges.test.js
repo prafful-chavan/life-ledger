@@ -55,6 +55,15 @@ const both = (a, b, now) => [E.merge(a, b, now), E.merge(b, a, now)];
   assert.strictEqual(get(same, "m1", "mutualFunds").latestNav, 100, "prices refreshed at the same moment: the row's own (latest-edited) side is kept");
   const fresh = E.merge(dev({ mutualFunds: [row(100, "N")] }, { u: { mutualFunds: { "i:m1": 900 } }, p: { mutualFunds: { "i:m1": 900 } } }), dev({ mutualFunds: [row(150, "N")] }, { u: { mutualFunds: { "i:m1": 800 } }, p: { mutualFunds: { "i:m1": 100 } } }));
   assert.strictEqual(get(fresh, "m1", "mutualFunds").latestNav, 100, "the winner's own newer prices are not replaced");
+  // a source stuck on an old day, asked again later: the price of the later day stays, whichever device merges and whoever edited the row
+  const at = (nav, navDate, edited, priced) => ({ data: { mutualFunds: [rec("m1", { fundName: "F", units: 10, latestNav: nav, navDate, currentValue: nav * 10 })] }, meta: { ...E.emptyMeta(), u: { mutualFunds: { "i:m1": edited } }, p: { mutualFunds: { "i:m1": priced } } } });
+  const nav = (a, b) => [E.merge(a, b, 9000), E.merge(b, a, 9000)].map((m) => { const r = get(m, "m1", "mutualFunds"); return [r.latestNav, r.navDate, r.currentValue].join(); });
+  for (const [e1, e2] of [[1, 2], [2, 1], [1, 1]]) {
+    assert.deepStrictEqual(nav(at(110, "30-01-2026", e1, 10), at(100, "24-01-2026", e2, 99)), Array(2).fill("110,30-01-2026,1100"), "a later fetch of an older day never wins");
+    assert.deepStrictEqual(nav(at(110, "02-02-2026", e1, 10), at(100, "30-01-2026", e2, 99)), Array(2).fill("110,02-02-2026,1100"), "days are compared as dates, not as text");
+  }
+  assert.deepStrictEqual(nav(at(111, "30-01-2026", 1, 10), at(110, "30-01-2026", 1, 99)), Array(2).fill("110,30-01-2026,1100"), "the same day corrected later: the last fetch wins");
+  assert.deepStrictEqual(nav(at(111, "30-01-2026", 1, 10), at(110, "", 1, 99)), Array(2).fill("110,,1100"), "without a day the last fetch decides");
   const none = E.merge(dev({ mutualFunds: [row(100, "A")] }), dev({ mutualFunds: [row(150, "A")] }));
   assert.ok(get(none, "m1", "mutualFunds"), "rows with no stamps at all still merge to one row");
   assert.strictEqual(none.data.mutualFunds.length, 1);

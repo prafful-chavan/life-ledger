@@ -115,9 +115,9 @@
         const t = priceTime(x.priceDate);
         if (Number.isFinite(t) && now - t > 5 * DAY) old.push(`${x.symbol} (${x.priceDate})`);
       });
-      [...new Set((s.mutualFunds || []).map((x) => x.navDate))].forEach((d) => {
-        const t = priceTime(d);
-        if (Number.isFinite(t) && now - t > 6 * DAY) old.push(`NAV dated ${d}`);
+      (s.mutualFunds || []).forEach((x) => {
+        const t = priceTime(x.navDate);
+        if (Number.isFinite(t) && now - t > 6 * DAY) old.push(`${x.fundName}: fund price (NAV) from ${x.navDate}`);
       });
       const all = [...new Set(missing)].concat(mfMissing);
       if (all.length) checks.push(warn("prices-missing", `${all.length} holding${all.length > 1 ? "s have" : " has"} no price`, "These are counted at zero until a price arrives. Use Refresh prices; if one stays empty its ticker may need fixing.", all.slice(0, 8)));

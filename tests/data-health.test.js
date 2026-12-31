@@ -131,6 +131,7 @@ assert.doesNotThrow(() => H.run(null));
   assert.strictEqual(get(slightly, "prices-old").status, "ok", "five days old is still fine");
   const old = H.run({ state: withNav("01-11-2026"), now: "2026-11-09", reported: null, categoryKey: key });
   assert.strictEqual(get(old, "prices-old").status, "warn", "eight days old is flagged");
+  assert.ok(get(old, "prices-old").items.some((t) => /^A: fund price \(NAV\) from /.test(t)), "the warning names the fund");
   const spelled = H.run({ state: withNav("2026-11-01"), now: "2026-11-02", reported: null, categoryKey: key });
   assert.strictEqual(get(spelled, "prices-old").status, "ok", "other date spellings still parse");
 })();

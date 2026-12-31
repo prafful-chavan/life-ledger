@@ -128,6 +128,14 @@
     return out;
   }
 
+  /** "24-12-2026" -> 20261224; 0 when unknown. */
+  const navDay = (d) => { const m = /^(\d\d)-(\d\d)-(\d{4})$/.exec(String(d || "")); return m ? Number(m[3] + m[2] + m[1]) : 0; };
+  /** A fund's price carries its own day: the later day wins, however recently an older one was fetched. Otherwise the last refresh wins. */
+  function priceIsNewer(coll, a, aStamp, b, bStamp) {
+    if (coll === "mutualFunds") { const x = navDay(a.navDate), y = navDay(b.navDate); if (x && y && x !== y) return x > y; }
+    return aStamp > bStamp;
+  }
+
   function newer(aItem, aTs, bItem, bTs) {
     if (aTs !== bTs) return aTs > bTs ? "a" : "b";
     return JSON.stringify(aItem) >= JSON.stringify(bItem) ? "a" : "b";
@@ -188,7 +196,7 @@
             const other = lWins ? rmap.get(key) : lmap.get(key);
             const winP = lWins ? (lp[key] || 0) : (rp[key] || 0);
             const othP = lWins ? (rp[key] || 0) : (lp[key] || 0);
-            if (othP > winP && VOLATILE[field]) item = { ...item, ...split(field, other)[1] };
+            if (VOLATILE[field] && priceIsNewer(field, other, othP, item, winP)) item = { ...item, ...split(field, other)[1] };
           } else if (hasL) { item = lmap.get(key); ts = lu[key] || 0; }
           else { item = rmap.get(key); ts = ru[key] || 0; }
           const tomb = Math.max(ldel[key] || 0, rdel[key] || 0);
