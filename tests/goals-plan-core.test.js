@@ -27,7 +27,7 @@ assert.strictEqual(farm.remaining, 14000000);
 assert.strictEqual(farm.days, 1520);
 assert.strictEqual(farm.perDay, Math.ceil((14000000 / 1520 * 30.4375) / 30.4375));   // 9,211
 assert.strictEqual(farm.perDay, 9211);
-assert.strictEqual(farm.perMonth, Math.ceil(14000000 / 1520 * 30.4375));
+assert.strictEqual(farm.perMonth, Math.ceil(14000000 / 50), "whole months, rounded up: the same as the goal card");
 // saved reduces it
 assert.strictEqual(G.perDay({ target: 100000, saved: 40000, dueDate: "2027-11-02" }, TODAY).remaining, 60000);
 // done at exactly the target and above it
@@ -86,7 +86,7 @@ assert.deepStrictEqual(P.needsDate.map((x) => x.id), ["c"]);
 assert.deepStrictEqual(P.notMoney.map((x) => x.id), ["e", "f"]);
 assert.strictEqual(P.savePerDay, 9211, "the done goal asks for nothing");
 assert.strictEqual(P.earn.needPerMonth, 100000 + P.savePerMonth);
-assert.strictEqual(P.earn.needPerDay, Math.ceil((100000 + P.savePerMonth) / 30.4375));
+assert.strictEqual(P.earn.needPerDay, Math.ceil(100000 / 30.4375 + P.savePerDay), "living costs a day plus what the goals ask a day");
 assert.strictEqual(P.earn.havePerDay, Math.round(300000 / 30.4375));
 assert.strictEqual(P.earn.gapPerDay, Math.max(0, P.earn.needPerDay - P.earn.havePerDay));
 assert.strictEqual(P.earn.canSavePerMonth, 200000);

@@ -76,7 +76,7 @@ function goalsView(state, today = todayISO()) {
     // Goals counted in kg, hours, days or income are not money: they carry the app's own wording instead of rupee amounts
     if ((g.unit && g.unit !== "₹") || g.kind === "measure" || g.kind === "score" || g.kind === "income") {
       const v = Measure.view(g, today, { inr });
-      return { name: g.name, category: g.category, owner: g.owner, dueDate: g.dueDate, progressPct: v.pct, measured: { headline: v.headline, detail: v.detail, done: v.done } };
+      return { name: g.name, category: g.category, owner: g.owner, dueDate: g.dueDate, progressPct: v.pct, measured: { headline: v.headline, detail: v.detail, done: v.done && !v.ongoing, ...(v.ongoing ? { metThisPeriod: v.done } : {}) } };
     }
     const live = trackedSaved(state, g);
     const saved = live == null ? g.saved : Math.round(live);

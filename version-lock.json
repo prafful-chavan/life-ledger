@@ -24,8 +24,8 @@
     "sha256": "aab25e11c286e8edfed928732322856f3f6b2bd628884709e2795c1e7e388509"
   },
   "app.js": {
-    "version": "1.0.206",
-    "sha256": "a0d494e24da9903dbeb5934daceb497dcde4148c05e355224d439261523d9e0d"
+    "version": "1.0.207",
+    "sha256": "774e16cdca3bab93c63358fab664d726535ac14e6740ab11a588f6ec5a38cb3d"
   },
   "ask-core.js": {
     "version": "1.0.1",
@@ -128,12 +128,12 @@
     "sha256": "8932edaeaa23896e12cb2a3a2483e7351f8b8b9175cd0e10885b32433c1d8a0e"
   },
   "goals-measure-core.js": {
-    "version": "1.0.1",
-    "sha256": "e0ffa735ab79c0dd77e9b8382b96c88a770dd7a5d3b9719949a73be9c93d87b7"
+    "version": "1.0.2",
+    "sha256": "f08bac7712852b60a020317dfe110fdc03d75892611a7ef0b559491a205f6c5d"
   },
   "goals-plan-core.js": {
-    "version": "1.0.6",
-    "sha256": "41ca14e2b52c86590f39a7194edf773d7459e775c711c8db1b0fc2df0fa2f30e"
+    "version": "1.0.7",
+    "sha256": "114bf4e4d16248de890ea93ed9ca401f6b0ea1351537c845cd69e1e921b965a1"
   },
   "hero-series.js": {
     "version": "1.0.1",

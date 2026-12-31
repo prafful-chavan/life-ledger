@@ -48,11 +48,16 @@
     if (remaining === 0) return { counted: true, remaining: 0, done: true, days, perDay: 0, perMonth: 0 };
     if (days == null) return { counted: false, needsDate: true, remaining, done: false, days: null, perDay: null, perMonth: null };
     if (days <= 0) return { counted: true, remaining, done: false, overdue: true, days: 0, perDay: remaining, perMonth: remaining };
+    if (!grows) {
+      // The same rule as the goal's own card and the advisor: whole months, rounded up. The daily figure spreads it over the days.
+      const months = Math.max(1, Math.ceil(days / MONTH_DAYS));
+      return { counted: true, remaining, done: false, days, perDay: Math.ceil(remaining / days), perMonth: Math.ceil(remaining / months) };
+    }
     let monthly;
-    if (grows) {
+    {
       const r = Math.pow(1 + growth / 100, 1 / 12) - 1, n = days / MONTH_DAYS;
       monthly = (remaining * r) / (Math.pow(1 + r, n) - 1);
-    } else monthly = (remaining / days) * MONTH_DAYS;
+    }
     return { counted: true, remaining, done: false, days, perDay: Math.ceil(monthly / MONTH_DAYS), perMonth: Math.ceil(monthly) };
   }
 
@@ -80,17 +85,17 @@
     const totalRemaining = open.reduce((s, x) => s + x.remaining, 0);
     const take = Math.max(0, num(o.takeHomeMonthly)), spend = Math.max(0, num(o.spendMonthly));
     const haveInputs = take > 0 && spend > 0;
-    const needMonthly = spend + savePerMonth;
+    const needMonthly = spend + savePerMonth, needPerDay = Math.ceil(spend / MONTH_DAYS + savePerDay);
     const canSaveMonthly = haveInputs ? Math.max(0, take - spend) : null;
     return {
       items: items.sort((a, b) => (b.perDay || 0) - (a.perDay || 0)),
       needsAmount, needsDate, notMoney, networth,
       savePerDay, savePerMonth, totalRemaining,
       earn: !haveInputs ? null : {
-        needPerDay: Math.ceil(needMonthly / MONTH_DAYS), needPerMonth: Math.ceil(needMonthly),
+        needPerDay, needPerMonth: Math.ceil(needMonthly),
         havePerDay: Math.round(take / MONTH_DAYS), havePerMonth: Math.round(take),
         spendPerDay: Math.round(spend / MONTH_DAYS), spendPerMonth: Math.round(spend),
-        gapPerDay: Math.max(0, Math.ceil(needMonthly / MONTH_DAYS) - Math.round(take / MONTH_DAYS)),
+        gapPerDay: Math.max(0, needPerDay - Math.round(take / MONTH_DAYS)),
         canSavePerMonth: Math.round(canSaveMonthly),
         // how long everything would take if the household kept saving what it saves now (no growth), in years
         yearsAtCurrentSaving: totalRemaining > 0 && canSaveMonthly > 0 ? Math.round((totalRemaining / (canSaveMonthly * 12)) * 10) / 10 : null,

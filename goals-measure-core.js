@@ -133,7 +133,8 @@
 
   /**
    * One goal as the page shows it, in its own unit. `inr` formats rupees; the page passes its own formatter.
-   * Returns { cat, type, pct, done, headline, detail, notes[] }.
+   * Returns { cat, type, pct, done, headline, detail, notes[] }. A goal counted per week, month or year is `ongoing`: its `done`
+   * speaks only of the current period, so it is never a completed goal.
    */
   function view(goal, today, opts) {
     const o = opts || {}, inr = o.inr || ((n) => "₹" + Math.round(n)), g = goal || {}, cat = categoryOf(g);
@@ -162,7 +163,7 @@
       const per = { week: "this week", month: "this month", year: "this year" }[p.period];
       const unit = { "hours/week": "h", "days/week": "days", "count/month": "", "count/year": "", "check-ups/year": "check-ups" }[g.unit];
       const sum = `${p.sum}${unit ? " " + unit : ""}`, tgt = `${p.target}${unit ? " " + unit : ""}`;
-      return { cat, type: "periodic", pct: p.pct, done: p.met, headline: p.atMost ? `${sum} ${per}, at most ${tgt}` : `${sum} of ${tgt} ${per}`, detail: p.atMost ? (p.met ? "Within the limit" : "Over the limit") : p.met ? "Done for this period" : `${round(Math.max(0, p.target - p.sum), 2)}${unit ? " " + unit : ""} to go ${per}`, notes: [], period: p.period };
+      return { cat, type: "periodic", pct: p.pct, done: p.met, ongoing: true, headline: p.atMost ? `${p.sum === 0 ? "None logged" : sum} ${per}, at most ${tgt}` : `${sum} of ${tgt} ${per}`, detail: p.atMost ? (p.met ? "Within the limit" : "Over the limit") : p.met ? "Done for this period" : `${round(Math.max(0, p.target - p.sum), 2)}${unit ? " " + unit : ""} to go ${per}`, notes: [], period: p.period };
     }
     return { cat, type: "other", pct: Math.min(100, Math.round(num(g.saved))), done: num(g.saved) >= 100, headline: `${Math.round(num(g.saved))} of 100 done`, detail: "", notes: [] };
   }

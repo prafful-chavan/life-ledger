@@ -11451,9 +11451,13 @@ const goalsPlanCore = () => (typeof window !== "undefined" && window.LifeLedgerG
 const goalsMeasureCore = () => (typeof window !== "undefined" && window.LifeLedgerGoalsMeasure) || (typeof require === "function" ? require("./goals-measure-core.js") : null);
 /** A goal measured in its own unit (kg, hours a week, income) rather than as a pile of money. */
 const goalIsMeasured = (g) => Boolean(g) && (g.kind === "measure" || g.kind === "income");
-function goalView(goal) { return goalsMeasureCore().view(goal, istTodayISO(), { inr: formatINR }); }
+function goalView(goal) { return goalsMeasureCore().view(goal, istTodayISO(), { inr: rupees0 }); }
+/** How far along a goal is, 0 to 100, in its own unit: the figure on its card and the one the list is sorted by. */
+function goalProgressPct(goal) {
+  return goalIsMeasured(goal) ? goalView(goal).pct : clamp((toNumber(goal.saved) / Math.max(1, toNumber(goal.target))) * 100, 0, 100);
+}
 function goalDone(goal) {
-  if (goalIsMeasured(goal)) return goalView(goal).done;
+  if (goalIsMeasured(goal)) { const v = goalView(goal); return v.done && !v.ongoing; }   // a weekly or monthly habit is met for a while, never finished
   return (goal.saved || 0) >= (goal.target || 1) && (goal.target || 0) > 0;
 }
 /** The newest weigh-in (by date, then time of day) that has a weight, or null. The array order is never trusted: new readings are appended. */
@@ -11489,7 +11493,13 @@ function goalsPlan() {
   const G = goalsPlanCore();
   return G ? G.plan(liveGoals(), istTodayISO(), goalsPlanOptions()) : null;
 }
-const inrPerDay = (n) => formatINR(Math.round(n));
+const inrPerDay = (n) => rupees0(n);
+/** "payslips up to Nov 2026 (Prafful) and Oct 2026 (Archana)": how recent the income behind the plan is. */
+function payslipMonths() {
+  const last = (who) => (state.income || []).filter((i) => (i.person || "Me") === who && (!i.type || /salary/i.test(i.type)) && /^\d{4}-\d{2}/.test(String(i.date || ""))).map((i) => String(i.date).slice(0, 7)).sort().pop();
+  const bits = [["Me", "Prafful"], ["Wife", "Archana"]].map(([w, n]) => [last(w), n]).filter(([m]) => m).map(([m, n]) => `${new Date(m + "-01T00:00:00Z").toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" })} (${n})`);
+  return bits.length ? `payslips up to ${bits.join(" and ")}` : "your payslips";
+}
 
 function renderGoalsPlan() {
   const box = document.getElementById("goalsPlanPanel");
@@ -11498,33 +11508,33 @@ function renderGoalsPlan() {
   if (!p) { box.innerHTML = ""; return; }
   const growth = toNumber((state.ruleSettings || {}).goalGrowthPct);
   const names = (list) => list.map((x) => escapeHTML(x.name)).join(", ");
-  const rows = p.items.filter((x) => !x.done && x.kind !== "networth").slice(0, 6).map((x) => `<tr><td>${escapeHTML(x.name)}</td><td>${x.overdue ? "overdue" : formatDate(x.dueDate)}</td><td><b>${inrPerDay(x.perDay)}</b></td><td>${formatINR(x.perMonth)}</td></tr>`).join("");
+  const rows = p.items.filter((x) => !x.done && x.kind !== "networth").slice(0, 6).map((x) => `<tr><td>${escapeHTML(x.name)}</td><td>${x.overdue ? "overdue" : formatDate(x.dueDate)}</td><td><b>${inrPerDay(x.perDay)}</b></td><td>${rupees0(x.perMonth)}</td></tr>`).join("");
   const e = p.earn;
   const earnLine = !e
     ? `<p class="goals-plan-note">Add your salary and expenses to see what you need to earn each day.</p>`
-    : `<div class="goals-plan-headline"><span>To finish these goals on time, take home about</span><b>${inrPerDay(e.needPerDay)} a day</b><span>(${formatINR(e.needPerMonth)} a month: ${formatINR(e.spendPerMonth)} living costs + ${formatINR(p.savePerMonth)} for goals)</span></div>
-       <p class="goals-plan-note">You take home about <b>${inrPerDay(e.havePerDay)}</b> a day now${e.gapPerDay > 0 ? `, so the gap is <b>${inrPerDay(e.gapPerDay)}</b> a day.` : ", which covers it."} At today's income you can set aside about ${formatINR(e.canSavePerMonth)} a month, which is ${e.coveragePct}% of what the goals ask.</p>
+    : `<div class="goals-plan-headline"><span>To finish these goals on time, take home about</span><b>${inrPerDay(e.needPerDay)} a day</b><span>(${rupees0(e.needPerMonth)} a month: ${rupees0(e.spendPerMonth)} living costs + ${rupees0(p.savePerMonth)} for goals)</span></div>
+       <p class="goals-plan-note">You take home about <b>${inrPerDay(e.havePerDay)}</b> a day now${e.gapPerDay > 0 ? `, so the gap is <b>${inrPerDay(e.gapPerDay)}</b> a day.` : ", which covers it."} At today's income you can set aside about ${rupees0(e.canSavePerMonth)} a month, which is ${e.coveragePct}% of what the goals ask.</p>
        ${e.yearsAtCurrentSaving != null ? `<p class="goals-plan-note"><b>Reality check:</b> at that saving rate, with no growth, everything above would take about <b>${e.yearsAtCurrentSaving} years</b>. Moving dates or dropping goals changes the daily number most.</p>` : ""}`;
   box.innerHTML = `<div class="goals-plan-card">
       <h3>What your goals ask each day</h3>
-      <p class="goals-plan-sub">Put aside <b>${inrPerDay(p.savePerDay)} a day</b> (${formatINR(p.savePerMonth)} a month) for every goal that has an amount and a date.</p>
+      <p class="goals-plan-sub">Put aside <b>${inrPerDay(p.savePerDay)} a day</b> (${rupees0(p.savePerMonth)} a month) for every goal that has an amount and a date.</p>
       ${earnLine}
       ${(() => {
         const n = goalsMeasureCore().needs(liveGoals(), istTodayISO());
         const bits = [];
         bits.push(`<div><span>Money</span><b>${inrPerDay(p.savePerDay)} a day</b></div>`);
-        if (n.incomeGapPerMonth > 0) bits.push(`<div><span>Income</span><b>${formatINR(n.incomeGapPerMonth)} a month more</b></div>`);
+        if (n.incomeGapPerMonth > 0) bits.push(`<div><span>Income</span><b>${rupees0(n.incomeGapPerMonth)} a month more</b></div>`);
         for (const w of n.weights) bits.push(`<div><span>${escapeHTML(w.name.replace(/^Weight [\d.]+ kg /, "Weight "))}</span><b>${w.kgPerMonth} kg a month</b></div>`);
         if (n.hoursPerWeek > 0) bits.push(`<div><span>Time with people and skills</span><b>${n.hoursPerDay} h a day (${n.hoursPerWeek} h a week)</b></div>`);
         return `<div class="goals-plan-cats"><h4>What each category asks</h4>${bits.join("")}</div>`;
       })()}
-      ${(p.networth || []).filter((x) => !x.done).map((x) => `<p class="goals-plan-note">Your net-worth goal <b>${escapeHTML(x.name)}</b> asks about <b>${inrPerDay(x.perDay)}</b> a day (${formatINR(x.perMonth)} a month) on its own. It is the same money as the goals above, so it is not added to the totals.</p>`).join("")}
+      ${(p.networth || []).filter((x) => !x.done).map((x) => `<p class="goals-plan-note">Your net-worth goal <b>${escapeHTML(x.name)}</b> asks about <b>${inrPerDay(x.perDay)}</b> a day (${rupees0(x.perMonth)} a month) on its own. It is the same money as the goals above, so it is not added to the totals.</p>`).join("")}
       ${rows ? `<table class="goals-plan-table"><thead><tr><th>Biggest asks</th><th>By</th><th>Per day</th><th>Per month</th></tr></thead><tbody>${rows}</tbody></table>` : ""}
       ${p.needsAmount.length ? `<p class="goals-plan-note">No amount yet, so not counted: ${names(p.needsAmount)}.</p>` : ""}
       ${p.needsDate.length ? `<p class="goals-plan-note">No due date yet, so not counted: ${names(p.needsDate)}.</p>` : ""}
       ${p.notMoney.length ? `<p class="goals-plan-note">${p.notMoney.length} income and personal goals are listed below but not added in.</p>` : ""}
       <label class="goals-plan-growth"><span>Expected yearly growth on the portfolio goal (%)</span><input type="number" id="goalGrowthInput" min="0" max="30" step="0.5" value="${growth || ""}" placeholder="0" inputmode="decimal" /><small>0 means no growth is assumed. Only the portfolio goal uses it.</small></label>
-      <p class="goals-plan-note">Estimates from your latest steady salary and your last six months of spending. Not advice.</p>
+      <p class="goals-plan-note">Estimates from ${payslipMonths()} and your last six months of spending. If someone has changed or left a job since, the income here is out of date. Not advice.</p>
     </div>`;
   box.querySelector("#goalGrowthInput")?.addEventListener("change", (ev) => {
     const v = Math.min(30, Math.max(0, toNumber(ev.target.value)));
@@ -11545,7 +11555,7 @@ function importSheetGoals() {
   if (res.add.length) lines.push(`Add ${res.add.length} goal${res.add.length === 1 ? "" : "s"} to start from, all due 31 Dec 2030.`);
   const up = res.update.filter((u) => u.measure);
   if (up.length) lines.push(`Give ${up.length} goal${up.length === 1 ? "" : "s"} their own unit and category (kg, hours a week, days a week, income) instead of "out of 100". Check the height on the weight goals; it is an example.`);
-  for (const u of res.update.filter((x) => !x.measure)) lines.push(`Raise "${u.name}" from ${formatINR(u.from)} to ${formatINR(u.changes.target)}.`);
+  for (const u of res.update.filter((x) => !x.measure)) lines.push(`Raise "${u.name}" from ${rupees0(u.from)} to ${rupees0(u.changes.target)}.`);
   lines.push("The amounts are only examples; edit any of them on its card.", "Nothing else changes.");
   if (!confirm(lines.join("\n\n"))) return;
   state.goals.push(...res.add);
@@ -11635,15 +11645,15 @@ function renderGoals() {
   const statMonthlyEl = document.getElementById("goalStatMonthly");
   if (statMonthlyEl) {
     const gp = goalsPlan();
-    const open = gp ? gp.items.filter((x) => !x.done) : [];
-    statMonthlyEl.textContent = open.length ? formatINR(gp.savePerMonth) : "—";
+    const open = gp ? gp.items.filter((x) => !x.done && x.kind !== "networth") : [];   // the same goals the amount adds up
+    statMonthlyEl.textContent = open.length ? rupees0(gp.savePerMonth) : "—";
     const sub = document.getElementById("goalStatMonthlySub");
     if (sub) sub.textContent = open.length ? `${inrPerDay(gp.savePerDay)} a day, for ${open.length} goal${open.length === 1 ? "" : "s"} on time` : "Set amounts and due dates to see this";
   }
   renderGoalsPlan();
   if (statActiveEl) statActiveEl.textContent = activeCount;
   if (statCompletedEl) statCompletedEl.textContent = completedCount;
-  if (statProgressEl) statProgressEl.textContent = `${formatINR(totalSaved)} / ${formatINR(totalTarget)}`;
+  if (statProgressEl) statProgressEl.textContent = `${rupees0(totalSaved)} / ${rupees0(totalTarget)}`;
   if (statProgressPercentEl) {
     const pct = totalTarget > 0 ? Math.round((totalSaved / totalTarget) * 100) : 0;
     statProgressPercentEl.textContent = `${pct}% overall progress`;
@@ -11688,14 +11698,10 @@ function renderGoals() {
       return new Date(a.dueDate || "2999-12-31") - new Date(b.dueDate || "2999-12-31");
     }
     if (sortVal === "progressDesc") {
-      const pctA = (a.saved || 0) / Math.max(1, a.target || 1);
-      const pctB = (b.saved || 0) / Math.max(1, b.target || 1);
-      return pctB - pctA;
+      return goalProgressPct(b) - goalProgressPct(a);
     }
     if (sortVal === "progressAsc") {
-      const pctA = (a.saved || 0) / Math.max(1, a.target || 1);
-      const pctB = (b.saved || 0) / Math.max(1, b.target || 1);
-      return pctA - pctB;
+      return goalProgressPct(a) - goalProgressPct(b);
     }
     if (sortVal === "targetDesc") {
       return (b.target || 0) - (a.target || 0);
@@ -11715,7 +11721,7 @@ function renderGoals() {
   const planNow = goalsPlan(), needsNow = MC.needs(liveGoals(), istTodayISO());
   const groupLine = (g) => {
     if (g.id === "money") return planNow && planNow.savePerDay > 0 ? `${inrPerDay(planNow.savePerDay)} a day to put aside` : "";
-    if (g.id === "income") return needsNow.incomeGapPerMonth > 0 ? `${formatINR(needsNow.incomeGapPerMonth)} a month still to add` : "";
+    if (g.id === "income") return needsNow.incomeGapPerMonth > 0 ? `${rupees0(needsNow.incomeGapPerMonth)} a month still to add` : "";
     if (g.id === "body") return needsNow.weights.map((w) => `${escapeHTML(w.name.replace(/^Weight [\d.]+ kg /, ""))} ${w.kgPerMonth} kg a month`).join(" · ");
     const hrs = g.goals.reduce((a, x) => a + (x.unit === "hours/week" && x.direction !== "atMost" ? toNumber(x.target) : 0), 0);
     return hrs > 0 ? `${Math.round(hrs * 10) / 10} hours a week, about ${Math.round((hrs / 7) * 10) / 10} a day` : "";
@@ -11731,13 +11737,13 @@ function renderGoals() {
     }
     const measured = goalIsMeasured(goal), gv = measured ? goalView(goal) : null;
     const isCompleted = goalDone(goal);
-    const progress = measured ? gv.pct : clamp(((goal.saved || 0) / Math.max(1, goal.target || 1)) * 100, 0, 100);
+    const progress = goalProgressPct(goal);
     const catConfig = getGoalCategoryConfig(goal.category);
-    const timeInfo = isCompleted ? { text: "✅ Completed!", class: "completed-tag" } : calculateTimeRemaining(goal.dueDate);
+    const timeInfo = isCompleted ? { text: "✅ Completed!", class: "completed-tag" } : gv && gv.ongoing && gv.done ? { text: `${goal.direction === "atMost" ? "✓ Within the limit" : "✓ Done"} this ${gv.period}`, class: "" } : calculateTimeRemaining(goal.dueDate);
 
     const GPc = goalsPlanCore(), gKind = GPc.kindOf(goal), gMoney = GPc.isMoney(goal);
-    const savedText = measured ? escapeHTML(gv.headline) : gKind === "score" ? `${Math.round(goal.saved || 0)} of 100 done` : `${formatINR(goal.saved || 0)} saved`;
-    const targetText = measured ? `${escapeHTML(gv.detail)}${goal.dueDate ? ` · by ${formatDate(goal.dueDate)}` : ""}${gv.notes.map((n) => `<div class="goal-note">${escapeHTML(n)}</div>`).join("")}` : gKind === "score" ? "" : `Target: ${formatINR(goal.target || 0)} ${goal.dueDate ? `by ${formatDate(goal.dueDate)}` : ""}`;
+    const savedText = measured ? escapeHTML(gv.headline) : gKind === "score" ? `${Math.round(goal.saved || 0)} of 100 done` : `${rupees0(goal.saved || 0)} saved`;
+    const targetText = measured ? `${escapeHTML(gv.detail)}${goal.dueDate ? ` · by ${formatDate(goal.dueDate)}` : ""}${gv.notes.map((n) => `<div class="goal-note">${escapeHTML(n)}</div>`).join("")}` : gKind === "score" ? "" : `Target: ${rupees0(goal.target || 0)} ${goal.dueDate ? `by ${formatDate(goal.dueDate)}` : ""}`;
     const logUnit = { "hours/week": "Hours", "days/week": "Days", "count/month": "Count", "count/year": "Count", "check-ups/year": "Check-ups" }[goal.unit];
     const measureAction = !measured ? "" : goal.tracked ? `<div class="goal-quick-contribute goal-follows"><span>🔗 ${goal.unit === "kg" ? "Follows your latest body measurement" : "Follows your latest payslip (gross × 12)"}</span></div>`
       : goal.unit === "kg" ? `<div class="goal-quick-contribute"><span>Update weight (kg):</span><form class="measure-form" data-id="${goal.id}" data-mode="weight"><input type="number" class="quick-contribute-input" placeholder="kg" required min="1" step="0.1" inputmode="decimal" /><button type="submit" class="quick-contribute-btn">✓</button></form></div>`
@@ -11776,14 +11782,14 @@ function renderGoals() {
           const plan = goalNeedPerMonth(goal);
           if (plan.done) return "";
           const gday = GPc.perDay(goal, istTodayISO(), goalsPlanOptions());
-          if (gKind === "networth" && gday.counted && !gday.overdue) return `<div class="goal-need"><span><b>${formatINR(gday.remaining)}</b> to go</span><span><b>${inrPerDay(gday.perDay)}</b> a day, ${formatINR(gday.perMonth)} a month</span></div>`;
-          const togo = `<span><b>${formatINR(plan.remaining)}</b> to go</span>`;
-          const per = plan.perMonth == null ? "" : plan.overdue ? `<span class="goal-need-warn">Overdue — needs the full amount now</span>` : `<span><b>${inrPerDay(gday.perDay)}</b> a day, <b>${formatINR(plan.perMonth)}</b> a month for ${plan.months} month${plan.months === 1 ? "" : "s"} <button type="button" class="explain-btn" data-explain="goal:${escapeHTML(String(goal.id))}" aria-label="How this is worked out">How?</button></span>`;
+          if (gKind === "networth" && gday.counted && !gday.overdue) return `<div class="goal-need"><span><b>${rupees0(gday.remaining)}</b> to go</span><span><b>${inrPerDay(gday.perDay)}</b> a day, ${rupees0(gday.perMonth)} a month</span></div>`;
+          const togo = `<span><b>${rupees0(plan.remaining)}</b> to go</span>`;
+          const per = plan.perMonth == null ? "" : plan.overdue ? `<span class="goal-need-warn">Overdue — needs the full amount now</span>` : `<span><b>${inrPerDay(gday.perDay)}</b> a day, <b>${rupees0(plan.perMonth)}</b> a month for ${plan.months} month${plan.months === 1 ? "" : "s"} <button type="button" class="explain-btn" data-explain="goal:${escapeHTML(String(goal.id))}" aria-label="How this is worked out">How?</button></span>`;
           return `<div class="goal-need">${togo}${per}</div>`;
         })()}
       </div>
       
-      ${measured ? measureAction : goal.tracked ? `<div class="goal-quick-contribute goal-follows"><span>🔗 Follows your ${escapeHTML(String(goal.track).toLowerCase())} automatically</span></div>` : `<div class="goal-quick-contribute">
+      ${measured ? measureAction : goal.tracked ? `<div class="goal-quick-contribute goal-follows"><span>🔗 Follows ${goal.track === "All my assets" ? "everything you own" : `your ${escapeHTML(String(goal.track).toLowerCase())}`} automatically</span></div>` : `<div class="goal-quick-contribute">
         <span>Add progress:</span>
         <form class="quick-contribute-form" data-id="${goal.id}">
           <input type="number" class="quick-contribute-input" placeholder="Amount" required min="1" step="any" inputmode="decimal" />
@@ -11827,7 +11833,7 @@ function renderGoals() {
         real.saved = (real.saved || 0) + amount;
         goalLiveCache.at = 0;
         renderGoalsOnly();
-        toast(`Added ${formatINR(amount)} to "${goal.name}". Progress updated! 🎯`);
+        toast(`Added ${rupees0(amount)} to "${goal.name}". Progress updated! 🎯`);
         saveData(true, "goal");
       }
     });
@@ -17646,6 +17652,9 @@ if (typeof module !== 'undefined' && module.exports) {
     getActivityDefaults,
     repairPhantomSteps,
     goalNeedPerMonth,
+    goalDone,
+    goalProgressPct,
+    payslipMonths,
     insightsPlan,
     findStepsEntryFor,
     calcCyclingSpeed,
