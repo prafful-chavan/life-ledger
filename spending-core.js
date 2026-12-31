@@ -100,7 +100,8 @@
    * edited or deleted there. Returns them as `stale`, split in two:
    *   edited  — the backup still has an expense of the same date and amount (each backup row answers for one
    *             old copy only), so this is an old copy of something that is still there: safe however many;
-   *   missing — nothing like it is left. A few are deletions; more than `limit` looks like a damaged backup (`large`).
+   *   missing — nothing like it is left: deleted, or its amount or date was changed. Followed too, unless there are
+   *             more than `limit` AND the backup is over a tenth smaller than what we hold: that looks damaged (`large`).
    * `auto` is what may go without asking, unless the backup itself looks incomplete.
    * Rows you typed in yourself never carry the import prefix, so they are never candidates.
    */
@@ -117,7 +118,7 @@
       if (n) { left.set(k, n - 1); edited.push(e); } else missing.push(e);
     }
     const limit = opts && Number.isFinite(opts.limit) ? opts.limit : Math.max(20, Math.ceil(mine.length * 0.02));
-    const large = missing.length > limit;                                            // unusually many: ask, never auto-apply
+    const large = missing.length > limit && (incoming || []).length < mine.length * 0.9;   // ask, never auto-apply
     return {
       stale,
       edited,

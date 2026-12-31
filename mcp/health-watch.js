@@ -18,6 +18,7 @@ const isoOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 const hrs = (n) => (n >= 48 ? `${Math.round(n / 24)} days` : Math.round(n) === 1 ? "1 hour" : `${Math.round(n)} hours`);
 
 /** Prices are expected to be fresh on a working day; over a weekend or on Monday morning they can be ~3 days old. */
+const BACKUP_DAYS = 3;       // the Spending app saves to Dropbox about once a day
 const HAND_KEPT_DAYS = 45;   // a balance only the household can update is asked about after this long
 const FIRST_BRIEF_DUE = "2026-11-19";   // the cloud brief's first scheduled run is 18 Nov at 10 am; one day of grace
 
@@ -58,7 +59,16 @@ function check(input) {
   }
   // 2c. Expenses changed in the Spending app that nobody has confirmed
   const waiting = num((state.spendingImport || {}).waiting);
-  if (waiting) add("expenses-waiting", "warn", `${waiting} changed expenses are waiting`, "They were edited or deleted in the Spending app, so the old copies may be counted twice here.", "In the app: Settings, Spending app import, Import now, then confirm.");
+  if (waiting) add("expenses-waiting", "warn", `${waiting} changed expenses are waiting`, "The newest Spending app backup is much smaller than before, so nothing was removed. If you really changed or deleted that many, the old copies are counted twice here.", "In the app: Settings, Spending app import, Import now, then confirm.");
+  // 2d. The Spending app backups themselves: a phone that stopped saving, or an expense that is only on one side
+  const seen = Object.entries((state.spendingImport || {}).seen || {});
+  for (const [name, s] of seen) {
+    if (!Number.isFinite(Date.parse(s.savedAt))) continue;
+    const age = daysBetween(isoOf(Date.parse(s.savedAt) + 5.5 * 3600e3), today);
+    if (age > BACKUP_DAYS) add("spending-backup-" + name, "warn", `${name}'s Spending app has stopped backing up`, `The last backup in Dropbox is from ${dateLong(isoOf(Date.parse(s.savedAt) + 5.5 * 3600e3))}, so newer expenses are not in Life Ledger.`, `Open the Spending app on ${name}'s phone and take a backup to Dropbox.`);
+    if (num(s.absent)) add("spending-absent-" + name, "warn", `${num(s.absent)} of ${name}'s expenses are not in Life Ledger`, "They are in the Spending app but were deleted here.", "Delete them in the Spending app too, or ask Claude to bring them back.");
+  }
+  if (seen.length && !waiting && !items.some((i) => /^spending-/.test(i.id))) add("spending", "ok", "Expenses match the Spending apps", "Every expense in the newest backups is here.");
 
   // 3. Holdings without a price (a purchase that never got priced is silently valued at cost or zero)
   const noPriceStocks = (state.stocks || []).filter((s) => num(s.quantity) > 0 && !(num(s.currentPrice) > 0));

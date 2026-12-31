@@ -69,6 +69,9 @@ function planExpenses(data, src, files, incoming, { today, at }) {
   }
   out.added = plan.toAdd.length; out.removed = gone.size;
   out.app = mine.length + out.added - out.removed; out.backup = incoming.filter((e) => e.date <= today).length;
+  const held = new Set(mine.map((e) => e.id).concat(plan.toAdd.map((e) => e.id)));
+  out.absent = incoming.filter((e) => e.date <= today && !held.has(e.id)).length;   // e.g. deleted by hand in Life Ledger only
+  out.savedAt = files.map((f) => f.modified || "").sort().pop();
   if (!plan.handledIds.length && !gone.size) return out;
   const next = { ...imp, ids: (imp.ids || []).filter((id) => !gone.has(id)).concat(plan.handledIds) };
   if (src.key === "me") Object.assign(next, { file: fileKey, importedAt: at, sources: { ...sources, meFileHash: fileKey, meDevices: files.length } });
@@ -131,6 +134,12 @@ async function refresh({ gatewayUrl, password, fetchImpl = fetch, now = Date.now
     if (navs) { last.nav = planNavs(data.mutualFunds, navs, { now, today }); if (last.nav.updated) data = { ...data, mutualFunds: last.nav.rows }; }
     const waiting = last.spend.reduce((t, p) => t + p.waiting, 0), imp = data.spendingImport;
     if (imp && last.spend.length === SOURCES.length && (imp.waiting || 0) !== waiting) data = { ...data, spendingImport: { ...imp, waiting } };
+    // what the evening health check reads: does each person's app match, and is the phone still backing up?
+    if (data.spendingImport) {
+      const seen = { ...(data.spendingImport.seen || {}) };
+      for (const p of last.spend) if (p.savedAt) seen[p.name] = { savedAt: p.savedAt, absent: p.absent };
+      if (JSON.stringify(seen) !== JSON.stringify(data.spendingImport.seen || {})) data = { ...data, spendingImport: { ...data.spendingImport, seen } };
+    }
     return data === before ? null : data;
   };
   if (dry) make((await V.fetchState({ gatewayUrl, password, fetchImpl })).data);

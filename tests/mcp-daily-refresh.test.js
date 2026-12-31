@@ -49,6 +49,11 @@ test("expenses: a big re-sort is followed in one go, and a damaged file still ca
   const bad = go(base(200), many(200).slice(30).map((e, i) => (i < 40 ? { ...e, id: "sp-n" + i, category: "Home" } : e)));
   assert.deepEqual([bad.added, bad.removed, bad.waiting, bad.app, bad.backup], [40, 40, 30, 200, 170]); assert.match(bad.why, /gone from the backup/);
 });
+test("expenses: what is only in the backup is counted, and the backup's time is kept", () => {
+  const d = base(); d.expenses = d.expenses.slice(1);   // deleted in Life Ledger, still in the Spending app
+  const p = go(d, many(60), [{ hash: "h1", modified: "2026-03-09T03:00:00Z" }, { hash: "h2", modified: "2026-03-10T03:00:00Z" }]);
+  assert.deepEqual([p.added, p.absent, p.savedAt], [0, 1, "2026-03-10T03:00:00Z"]); assert.equal(go(base(), many(60).concat(exp(901, { date: "2026-03-11" }))).absent, 0, "tomorrow's is not missing");
+});
 test("the guard: only imported expenses and price fields may change", () => {
   const b = { ...base(3), goals: [1], mutualFunds: [row("a", 101, 100, "06-03-2026")] }; b.expenses.push({ id: "typed-1", amount: 5 });
   const but = (o) => D.onlyRefreshed(b, { ...b, ...o });
@@ -73,7 +78,7 @@ async function world({ amfiOk = true, snapshotOk = true, drop = 0 } = {}) {
     if (m.op === "pull") out = { ok: true, rev: gate.rev, vault: gate.vault };
     if (m.op === "push") { gate.vault = m.vault; out = { ok: true, rev: ++gate.rev }; }
     if (m.op === "snapshotNow" && snapshotOk) { gate.snaps++; out = { ok: true }; }
-    if (m.op === "spendingMeta" && m.source === "me") out = { ok: true, source: "me", files: [{ id: "f", hash: "h1" }] };
+    if (m.op === "spendingMeta" && m.source === "me") out = { ok: true, source: "me", files: [{ id: "f", hash: "h1", modified: "2026-03-10T03:00:00Z" }] };
     if (m.op === "spendingLatest" && m.source === "me") out = { ok: true, source: "me", data: backup };
     r.end(JSON.stringify(out)); }); });
   await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
@@ -85,7 +90,7 @@ async function world({ amfiOk = true, snapshotOk = true, drop = 0 } = {}) {
 test("whole step: the new expense and the new price are saved, the unconnected person is only reported", async () => {
   const w = await world(); assert.equal(w.error, null);
   assert.equal(w.data.expenses.length, 31, w.log); assert.equal(w.data.expenses.at(-1).amount, 777); assert.equal(w.data.mutualFunds[0].latestNav, 110.5);
-  assert.deepEqual(w.data.goals, [{ id: "g" }]); assert.equal(w.gate.rev, 5); assert.equal(w.gate.snaps, 0); assert.match(w.log, /Archana expenses: could not be read/);
+  assert.deepEqual(w.data.goals, [{ id: "g" }]); assert.equal(w.gate.rev, 5); assert.deepEqual(w.data.spendingImport.seen, { Prafful: { savedAt: "2026-03-10T03:00:00Z", absent: 0 } }); assert.equal(w.gate.snaps, 0); assert.match(w.log, /Archana expenses: could not be read/);
 });
 test("whole step: without AMFI the expenses still arrive; rows go only after a restore point", async () => {
   const [a, b, c] = await Promise.all([world({ amfiOk: false }), world({ drop: 2 }), world({ drop: 2, snapshotOk: false })]);

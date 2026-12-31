@@ -6,8 +6,8 @@
 (function () {
   const SQLJS_BASE = "vendor/sqljs-1.8.0/";   // served from this site, pinned by hash in vendor/VERSIONS.md
   const AUTO_CHECK_KEY = "lifeLedgerSpendingLastCheck";
-  const AUTO_EVERY_MS = 30 * 60 * 1000;      // at most one Dropbox check per device every 30 min
-  const AUTO_POLL_MS = 10 * 60 * 1000;       // while the app stays open and visible
+  const AUTO_EVERY_MS = 3 * 60 * 1000;       // at most one Dropbox check per device every 3 min (the gateway keeps its listing for 2)
+  const AUTO_POLL_MS = 3 * 60 * 1000;        // while the app stays open and visible
   const QUERY =
     "SELECT t.Z_PK AS pk, t.ZAMOUNT AS amount, t.ZDATE AS date, t.ZDISPLAYNAME AS name, t.ZNOTE AS note, c.ZNAME AS category " +
     "FROM ZTRANSACTION t LEFT JOIN ZCATEGORY c ON c.Z_PK = t.ZCATEGORY WHERE t.ZTYPE = 'Expense' ORDER BY t.ZDATE, t.Z_PK";
@@ -161,6 +161,7 @@
     const prevDevices = src.key === "me" ? (prev.sources || {}).meDevices : ((prev.sources || {}).wife || {}).devices;
     let removeIds = [];
     let removeNote = "";
+    let retry = false;   // the old copies could not go this time: forget the file, so the next check tries again
     if (rem.stale.length) {
       const sample = rem.missing.slice(0, 5).map((e) => "  • " + e.date + "  ₹" + Number(e.amount).toLocaleString("en-IN") + "  " + (e.category || "")).join("\n");
       if (prevDevices && files.length < prevDevices) {
@@ -185,6 +186,7 @@
             removeIds = going.map((e) => e.id);
           } catch (err) {
             removeNote = " — could not save a restore point, so nothing was removed (" + err.message + ")";
+            retry = true;
           }
         }
       }
@@ -198,8 +200,9 @@
     const baseIds = (wiped ? (cur.ids || []).filter((id) => !id.startsWith(src.idPrefix)) : (cur.ids || [])).filter((id) => !gone.has(id));
     const next = { ...cur, ids: baseIds.concat(plan.handledIds) };
     const at = new Date().toISOString();
-    if (src.key === "me") { next.file = fileKey; next.importedAt = at; next.sources = { ...(cur.sources || {}), meFileHash: fileKey, meDevices: files.length }; }
-    else next.sources = { ...(next.sources || cur.sources || {}), wife: { file: fileKey, importedAt: at, devices: files.length } };
+    const doneKey = retry ? "" : fileKey;
+    if (src.key === "me") { next.file = doneKey; next.importedAt = at; next.sources = { ...(cur.sources || {}), meFileHash: fileKey, meDevices: files.length }; }
+    else next.sources = { ...(next.sources || cur.sources || {}), wife: { file: doneKey, importedAt: at, devices: files.length } };
     live.spendingImport = next;
     app.renderAll();
     await app.saveData(true);

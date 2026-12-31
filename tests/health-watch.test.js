@@ -41,6 +41,12 @@ const navOn = (navDate, extra) => { const g = good(); g.state = { ...g.state, mu
   assert.strictEqual(HW.check(navOn(back(3))).problems.length, base); assert.ok(/nav-date/.test(ids(HW.check(navOn(back(4))))));
   assert.ok(/expenses-waiting/.test(ids(HW.check(navOn(back(1), { spendingImport: { ids: [], waiting: 36 } }))))); }
 
+// the Spending app backups: a phone that stopped saving, an expense that is only there
+{ const at = (n, absent = 0) => ({ savedAt: day(n) + "T05:00:00Z", absent }), on = (seen) => { const g = good(); g.state = { ...g.state, spendingImport: { ids: [], seen } }; return HW.check(g); };
+  assert.strictEqual(on({ A: at(3), B: at(0) }).problems.length, 0); assert.ok(on({ A: at(3) }).items.some((i) => i.id === "spending" && i.level === "ok"));
+  assert.strictEqual(ids(on({ A: at(4), B: at(0) })), "spending-backup-A"); assert.strictEqual(ids(on({ A: at(0), B: at(0, 2) })), "spending-absent-B");
+  assert.strictEqual(on({ A: { savedAt: "?" } }).problems.length, 0, "an unreadable date never stops the check"); }
+
 // a card statement that never arrived: a month after the last one, plus a week's grace
 const cardOn = (date) => { const g = good(); g.state.cardStatements = [{ card: "Test Card", date, opening: 0, movement: 10, payments: 0, closing: 10 }]; return HW.check(g); };
 assert.strictEqual(cardOn("2026-09-14").problems.length, 0); assert.strictEqual(ids(cardOn("2026-09-13")), "card-statements");

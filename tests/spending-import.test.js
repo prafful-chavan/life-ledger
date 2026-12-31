@@ -294,6 +294,16 @@ function harness(files, opts) {
   assert.strictEqual(hr.state.expenses.filter((e) => e.category === "Travel").length, 50);
   assert.strictEqual(hr.win.__snapshots, 1, "one restore point first");
   assert.ok(/50 removed/.test(hr.els.spendingSyncStatus.textContent), hr.els.spendingSyncStatus.textContent);
+  // so are many changed amounts, as long as the backup is as big as before
+  resort.me = { hash: "r2b", bytes: makeBackup(mid.map((r, i) => ({ ...r, cat: i < 50 ? 2 : 1, amount: i >= 60 ? r.amount + 1000 : r.amount }))) };
+  hr.ls.setItem("lifeLedgerSpendingLastCheck", "0");
+  hr.win.LifeLedgerSpending.autoCheck();
+  await new Promise((r) => setTimeout(r, 300));
+  assert.deepStrictEqual([hr.state.expenses.length, hr.state.expenses.filter((e) => e.amount > 1000).length], [100, 40], "40 changed amounts replace 40 old copies");
+  resort.me = { hash: "r2c", bytes: makeBackup(mid.map((r, i) => (i < 50 ? { ...r, cat: 2 } : r))) };
+  hr.ls.setItem("lifeLedgerSpendingLastCheck", "0");
+  hr.win.LifeLedgerSpending.autoCheck();
+  await new Promise((r) => setTimeout(r, 300));
   // edits together with too many vanished rows: the edits go through, the vanished ones wait for a yes
   resort.me = { hash: "r3", bytes: makeBackup(mid.slice(30).map((r) => ({ ...r, cat: r.amount < 50 ? 1 : 2 }))) };
   hr.ls.setItem("lifeLedgerSpendingLastCheck", "0");
@@ -321,6 +331,12 @@ function harness(files, opts) {
   await hs.win.LifeLedgerSpending.run({ manual: true });
   assert.strictEqual(hs.state.expenses.length, 3);
   assert.ok(/restore point/.test(hs.els.spendingSyncStatus.textContent));
+  // … and the very next check tries the same backup again
+  hs.win.LifeLedgerSync.snapshotNow = async () => {};
+  hs.ls.setItem("lifeLedgerSpendingLastCheck", String(Date.now() - 4 * 60000));   // four minutes later
+  hs.win.LifeLedgerSpending.autoCheck();
+  await new Promise((r) => setTimeout(r, 300));
+  assert.strictEqual(hs.state.expenses.length, 1, "removed as soon as the restore point works");
 
   console.log("spending-import tests passed");
 })().catch((e) => { console.error(e); process.exit(1); });
