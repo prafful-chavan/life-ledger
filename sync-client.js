@@ -61,7 +61,7 @@
     return token;
   }
 
-  async function post(body) {
+  async function post(body, timeoutMs) {
     const url = proxyUrl();
     if (!url) throw new Error("no-gateway");
     const res = await fetch(url, {
@@ -69,6 +69,7 @@
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(body),
       redirect: "follow",
+      ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),   // without one, script-gate.js applies its own limit
     });
     if (!res.ok) throw new Error("Gateway HTTP " + res.status);
     const json = await res.json();
@@ -211,9 +212,9 @@
     },
 
     /** Authenticated gateway call for add-on features (e.g. spending import). */
-    async call(op, extra) {
+    async call(op, extra, timeoutMs) {
       const t = await tokenOf();
-      return post({ op, token: t, ...(extra || {}) });
+      return post({ op, token: t, ...(extra || {}) }, timeoutMs);
     },
 
     async listBackups() {

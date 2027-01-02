@@ -12,13 +12,38 @@
     "SELECT t.Z_PK AS pk, t.ZAMOUNT AS amount, t.ZDATE AS date, t.ZDISPLAYNAME AS name, t.ZNOTE AS note, c.ZNAME AS category " +
     "FROM ZTRANSACTION t LEFT JOIN ZCATEGORY c ON c.Z_PK = t.ZCATEGORY WHERE t.ZTYPE = 'Expense' ORDER BY t.ZDATE, t.Z_PK";
 
+  const READ_TIMEOUT_MS = 60 * 1000;         // Google sometimes needs over 30 s to answer
+  const READ_TRIES = 3;
+  const READ_WAIT_MS = 2000;
+  const RETRY_MS = 60 * 1000;                // after a failed check, look again this soon instead of waiting for the timer
+  const MAX_QUICK_RETRIES = 3;               // in a row; after that the normal timer carries on
+
   let sqlPromise = null;
   let busy = false;
+  let failedRuns = 0;
   const $ = (id) => document.getElementById(id);
 
   function say(text) {
     const el = $("spendingSyncStatus");
     if (el) el.textContent = text;
+  }
+
+  /** A slow or garbled answer from Google, or a dropped connection: asking again can help. Anything else cannot. */
+  function isPassing(err) {
+    return /^(AbortError|TimeoutError|TypeError|SyntaxError)$/.test(err.name) || /^Gateway HTTP (429|5\d\d)$/.test(err.message);
+  }
+
+  /** Reads from Dropbox through the gateway. It only reads, so asking again is always safe. */
+  async function readGateway(op, extra) {
+    for (let i = 1; ; i++) {
+      try {
+        return await window.LifeLedgerSync.call(op, extra, READ_TIMEOUT_MS);
+      } catch (err) {
+        if (!isPassing(err)) throw err;
+        if (i >= READ_TRIES) throw Object.assign(new Error("Google did not answer in time"), { passing: true });
+        await new Promise((r) => setTimeout(r, READ_WAIT_MS * i));
+      }
+    }
   }
 
   function loadSqlJs() {
@@ -54,6 +79,10 @@
 
   function stamp() {
     try { localStorage.setItem(AUTO_CHECK_KEY, String(Date.now())); } catch { /* ignore */ }
+  }
+
+  function unstamp() {
+    try { localStorage.removeItem(AUTO_CHECK_KEY); } catch { /* ignore */ }
   }
 
   // "me" keeps its original ids/tag so already-imported rows are untouched.
@@ -94,7 +123,7 @@
 
     let metaRes;
     try {
-      metaRes = await Sync.call("spendingMeta", { source: src.key });
+      metaRes = await readGateway("spendingMeta", { source: src.key });
     } catch (err) {
       if (src.optional && /not connected/i.test(err.message)) return; // wife not linked yet
       throw err;
@@ -118,7 +147,7 @@
     const byId = new Map(); // merged rows from every device, de-duplicated by content id
     for (let i = 0; i < files.length; i++) {
       say("Downloading " + src.label + (files.length > 1 ? " (device " + (i + 1) + " of " + files.length + ")" : "") + "…");
-      const full = await Sync.call("spendingLatest", { source: src.key, fileId: files[i].id });
+      const full = await readGateway("spendingLatest", { source: src.key, fileId: files[i].id });
       const rows = readRows(SQL, b64ToBytes(full.data));
       for (const e of Core.rowsToExpenses(rows, { paidBy: src.paidBy, idPrefix: src.idPrefix })) {
         if (!byId.has(e.id)) byId.set(e.id, e);
@@ -279,6 +308,7 @@
     }
     busy = true;
     const summary = [];
+    let passing = false;
     try {
       say("Checking Dropbox…");
       stamp();
@@ -287,13 +317,16 @@
         try {
           await importSource(src, manual, summary);
         } catch (err) {
-          summary.push(src.label + " failed: " + err.message);
+          if (err.passing) { passing = true; summary.push(src.label + ": " + err.message + ", trying again by itself"); }
+          else summary.push(src.label + " failed: " + err.message);
         }
       }
       say(summary.length ? summary.join(" · ") : "Up to date.");
     } finally {
       busy = false;
     }
+    failedRuns = passing ? failedRuns + 1 : 0;
+    if (passing && failedRuns <= MAX_QUICK_RETRIES) setTimeout(() => { unstamp(); autoCheck(); }, RETRY_MS);
   }
 
   // After a reload the card should still say when things were last imported

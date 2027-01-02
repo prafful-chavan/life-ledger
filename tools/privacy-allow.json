@@ -4,5 +4,7 @@
  "tests/mcp-statements-ingest.test.js|15641",
  "tests/mcp-xlsx-read.test.js|19999",
  "tests/salary-ledger-core.test.js|24998",
- "tools/tax/run-audit.js|audit-results.json"
+ "tools/tax/run-audit.js|audit-results.json",
+ "tax-oracle.js|15625",
+ "tests/networth-delta.test.js|11000.9"
 ]

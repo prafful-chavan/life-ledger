@@ -37,18 +37,25 @@ async function encryptVault(inner, password, { compress = true, salt: keepSalt }
   return { v: 1, salt: salt.toString("base64"), iv: iv.toString("base64"), ciphertext: body.toString("base64"), compressed: compress };
 }
 
-/** POST once, then follow Apps Script's redirect(s) with plain GETs (the result is served from the redirect target). */
-async function postFollow(url, body, fetchImpl) {
-  let res = await fetchImpl(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "manual", body });
+const ANSWER_MS = 60 * 1000;   // a request that hangs is dropped after this, so the caller can ask again
+
+/**
+ * POST once, then follow Apps Script's redirect(s) with plain GETs (the result is served from the redirect target).
+ * timeoutMs limits each step. Leave it out for anything that must not be repeated (an email that was sent, but whose
+ * answer came late, would go out twice).
+ */
+async function postFollow(url, body, fetchImpl, timeoutMs) {
+  const limit = () => (timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {});
+  let res = await fetchImpl(url, { ...limit(), method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "manual", body });
   for (let hop = 0; hop < 5 && res.status >= 300 && res.status < 400 && res.headers.get("location"); hop++) {
-    res = await fetchImpl(new URL(res.headers.get("location"), url).toString(), { method: "GET", redirect: "manual" });
+    res = await fetchImpl(new URL(res.headers.get("location"), url).toString(), { ...limit(), method: "GET", redirect: "manual" });
   }
   return res;
 }
 
 /** One pull attempt. Throws {retry:true} errors for the transient failures Apps Script produces now and then. */
 async function pullOnce({ gatewayUrl, password, fetchImpl }) {
-  const res = await postFollow(gatewayUrl, JSON.stringify({ op: "pull", token: await authToken(password), sinceRev: 0 }), fetchImpl);
+  const res = await postFollow(gatewayUrl, JSON.stringify({ op: "pull", token: await authToken(password), sinceRev: 0 }), fetchImpl, ANSWER_MS);
   if (!res.ok) throw Object.assign(new Error("Gateway HTTP " + res.status), { retry: true });
   const text = await res.text();
   let j;
@@ -81,7 +88,7 @@ async function fetchState({ gatewayUrl, password, fetchImpl = fetch, attempts = 
       return got;
     } catch (e) {
       last = e;
-      if (!e.retry && !(e.name === "TypeError" || e.name === "AbortError")) throw e; // wrong password etc: no point retrying
+      if (!e.retry && !(e.name === "TypeError" || e.name === "AbortError" || e.name === "TimeoutError")) throw e; // wrong password etc: no point retrying
       if (i < attempts - 1) await new Promise((r) => setTimeout(r, waitMs * (i + 1)));
     }
   }
@@ -126,7 +133,7 @@ async function updateWith({ gatewayUrl, password, make, guard, expectCount, fetc
     let last;
     for (let t = 0; t < 4; t++) {
       try {
-        const res = await postFollow(gatewayUrl, JSON.stringify(body), fetchImpl);
+        const res = await postFollow(gatewayUrl, JSON.stringify(body), fetchImpl, ANSWER_MS);
         const j = JSON.parse(await res.text());
         if (j.ok || j.error === "unauthorized") return j;
         last = new Error(j.error || "Gateway error");
@@ -157,4 +164,4 @@ async function updateWith({ gatewayUrl, password, make, guard, expectCount, fetc
   throw new Error(`Another device kept saving; gave up after ${attempts} tries`);
 }
 
-module.exports = { authToken, decryptVault, encryptVault, fetchState, updateField, updateWith, countEntries, postFollow };
+module.exports = { authToken, decryptVault, encryptVault, fetchState, updateField, updateWith, countEntries, postFollow, ANSWER_MS };

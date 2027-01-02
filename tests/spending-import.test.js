@@ -59,8 +59,8 @@ function harness(files, opts) {
     },
   };
   const ctx = {
-    window: win, console, setInterval: () => 0, setTimeout, atob: (s) => Buffer.from(s, "base64").toString("binary"), confirm: () => true,
-    localStorage: (() => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; })(), Date, Math, JSON, Promise, Uint8Array, Object, Error, String, Number, Array, Set, Map, RegExp,
+    window: win, console, setInterval: () => 0, setTimeout: (opts && opts.setTimeout) || setTimeout, atob: (s) => Buffer.from(s, "base64").toString("binary"), confirm: () => true,
+    localStorage: (() => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; })(), Date, Math, JSON, Promise, Uint8Array, Object, Error, String, Number, Array, Set, Map, RegExp,
     document: {
       hidden: false, activeElement: null, addEventListener() {}, querySelector: () => null,
       getElementById: getEl,
@@ -338,5 +338,80 @@ function harness(files, opts) {
   await new Promise((r) => setTimeout(r, 300));
   assert.strictEqual(hs.state.expenses.length, 1, "removed as soon as the restore point works");
 
+  // ── Google slow or dropping a request: asked again by itself, and never shown as a raw technical error ──
+  const named = (name, msg) => Object.assign(new Error(msg || "signal is aborted without reason"), { name });
+  const flaky = (fail) => {
+    const waits = [];   // every wait the app asks for; the one-minute follow-up is kept aside so the test can fire it
+    const later = [];
+    const h = harness({ me: { hash: "f1", bytes: mine }, wife: { hash: "fw", bytes: hers } }, { setTimeout: (fn, ms) => {
+      waits.push(ms || 0);
+      if (ms >= 60000) { later.push(fn); return 0; }
+      return setTimeout(fn, 0);
+    } });
+    const real = h.win.LifeLedgerSync.call;
+    const calls = [];
+    h.win.LifeLedgerSync.call = async (op, extra, timeoutMs) => {
+      calls.push({ op, source: extra.source, timeoutMs });
+      const err = fail(op, extra.source, calls);
+      if (err) throw err;
+      return real(op, extra);
+    };
+    return { h, calls, waits, later, text: () => h.els.spendingSyncStatus.textContent, mine: () => h.state.expenses.filter((e) => e.id.startsWith("sp-")).length };
+  };
+
+  for (const e of [named("AbortError"), named("TimeoutError"), named("TypeError"), named("SyntaxError"), new Error("Gateway HTTP 503"), new Error("Gateway HTTP 429")]) {
+    for (const where of ["spendingMeta", "spendingLatest"]) {
+      let left = 2;
+      const f = flaky((op, src) => (op === where && src === "me" && left-- > 0 ? e : null));
+      await f.h.win.LifeLedgerSpending.run({ manual: true });
+      assert.strictEqual(f.mine(), 2, where + " " + e.name + " twice, then an answer: the expenses still arrive");
+      assert.ok(!/failed|in time/.test(f.text()), f.text());
+      assert.strictEqual(f.later.length, 0, "no follow-up needed");
+      assert.ok(f.calls.every((c) => c.timeoutMs === 60000), "Google gets a full minute to answer");
+      assert.deepStrictEqual(f.waits.filter((w) => w >= 1000), [2000, 4000], "a short, growing pause between tries");
+    }
+  }
+
+  // No answer at all: three tries, plain words, her side still runs, and a fresh check one minute later brings the rows
+  let down = true;
+  const out = flaky((op, src) => (down && src === "me" ? named("AbortError") : null));
+  await out.h.win.LifeLedgerSpending.run({ manual: true });
+  assert.strictEqual(out.calls.filter((c) => c.source === "me").length, 3);
+  assert.ok(/Google did not answer in time, trying again by itself/.test(out.text()) && !/signal|aborted/.test(out.text()), out.text());
+  assert.ok(out.h.state.expenses.some((e) => e.id.startsWith("spw-")), "her expenses are not held up by mine");
+  assert.strictEqual(out.later.length, 1);
+  out.h.state.expenses.push({ id: "sp-old", amount: 1, date: "2026-09-01", paidBy: "Me" });   // an automatic check needs an earlier import
+  out.h.state.spendingImport.ids.push("sp-old");
+  down = false;
+  out.later.shift()();
+  await new Promise((r) => setTimeout(r, 300));
+  assert.ok(out.h.state.expenses.some((e) => e.amount === 250), "the follow-up check brought them in: " + out.text());
+  assert.strictEqual(out.later.length, 0, "and then stops");
+
+  // Down for long: three quick follow-ups, then only the normal timer
+  const long = flaky((op, src) => (src === "me" ? named("AbortError") : null));
+  await long.h.win.LifeLedgerSpending.run({ manual: false });
+  for (let i = 0; i < 3; i++) { assert.strictEqual(long.later.length, 1, "follow-up " + (i + 1)); long.later.shift()(); await new Promise((r) => setTimeout(r, 120)); }
+  assert.strictEqual(long.later.length, 0, "no endless hammering");
+
+  // A real refusal is not repeated
+  const no = flaky((op, src) => (src === "me" ? new Error("unauthorized") : null));
+  await no.h.win.LifeLedgerSpending.run({ manual: true });
+  assert.strictEqual(no.calls.filter((c) => c.source === "me").length, 1);
+  assert.ok(/failed: unauthorized/.test(no.text()), no.text());
+  assert.strictEqual(no.later.length, 0);
+
+  // The real sync client hands the time limit to the request; without one it leaves the limit to script-gate.js
+  const inits = [];
+  const w = { addEventListener() {} };
+  const cx = vm.createContext({ window: w, document: { addEventListener() {} }, AbortSignal, JSON, Error, Date, localStorage: { getItem: () => "https://example.test/exec" },
+    fetch: async (u, init) => { inits.push(init); return { ok: true, json: async () => ({ ok: true }) }; } });
+  vm.runInContext(read("sync-client.js"), cx);
+  w.LifeLedgerSync.init({ getToken: () => "t" });
+  await w.LifeLedgerSync.call("spendingMeta", { source: "me" }, 60000);
+  await w.LifeLedgerSync.call("spendingMeta", { source: "me" });
+  assert.ok(inits[0].signal instanceof AbortSignal && !("signal" in inits[1]));
+
   console.log("spending-import tests passed");
+  process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

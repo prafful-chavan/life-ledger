@@ -144,7 +144,7 @@ async function refresh({ gatewayUrl, password, fetchImpl = fetch, now = Date.now
   const V = require("./vault-client.js"), token = await V.authToken(password), today = new Date(now + 5.5 * 3600e3).toISOString().slice(0, 10);
   const gateway = async (op, extra) => {
     let last;
-    for (let i = 0; i < 3; i++) { try { const j = JSON.parse(await (await V.postFollow(gatewayUrl, JSON.stringify({ op, token, ...extra }), fetchImpl)).text()); if (j.ok) return j; last = j.error; } catch (e) { last = e.message; } }
+    for (let i = 0; i < 3; i++) { try { const j = JSON.parse(await (await V.postFollow(gatewayUrl, JSON.stringify({ op, token, ...extra }), fetchImpl, V.ANSWER_MS)).text()); if (j.ok) return j; last = j.error; } catch (e) { last = e.message; } }
     throw new Error(last || "the gateway did not answer");
   };
   const amfi = (async () => { const r = await fetchImpl(amfiUrl, { signal: AbortSignal.timeout(45000) }); if (!r.ok) throw new Error("HTTP " + r.status); const m = parseAmfi(await r.text()); if (m.size < 1000 && !dry && amfiUrl === AMFI_URL) throw new Error("the list looks incomplete"); return m; })().catch((e) => { log(`fund prices: AMFI could not be read (${e.message})`); return null; });
